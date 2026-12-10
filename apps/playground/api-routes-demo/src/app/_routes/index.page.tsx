@@ -142,7 +142,7 @@ function Registry() {
         <footer className="foot-note">
           <span>Guarded by an x-api-key middleware.ts on /api/users/*</span>
           <span aria-hidden="true">·</span>
-          <span>proposals/RFC-0008-Api-Routes.md</span>
+          <span>docs/proposals/RFC-0008-Api-Routes.md</span>
         </footer>
       </div>
 

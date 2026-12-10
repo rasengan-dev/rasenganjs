@@ -6,7 +6,7 @@
 
 Cloudflare Workers deploy adapter for [Rasengan.js](https://rasengan.dev). Bundles SSR builds into a single Worker script, serves static output through Cloudflare's modern **Workers Assets** feature, and generates a ready-to-deploy `wrangler.toml`.
 
-See [RFC-0009](https://github.com/rasengan-dev/rasenganjs/blob/main/proposals/RFC-0009-Cloudflare-Workers-Adapter.md) for the full design.
+See [RFC-0009](https://github.com/rasengan-dev/rasenganjs/blob/main/docs/proposals/RFC-0009-Cloudflare-Workers-Adapter.md) for the full design.
 
 ## Installation
 

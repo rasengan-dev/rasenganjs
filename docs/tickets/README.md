@@ -1,0 +1,38 @@
+# Tickets
+
+Working documents that split an accepted [proposal](../proposals/README.md) into steps that an agent carries out
+from start to finish, each in one commit. One folder per piece of work (`rfc-NNNN/`), with an index (`README.md`)
+that tracks the state of each ticket.
+
+They are **deleted when the work is finished**: the reasons stay in the decisions and the proposal, the state in
+the living documents, the detail in the git history.
+
+| Piece of work | State |
+| ------------- | ----- |
+| _None yet._   |       |
+
+## Template of a ticket
+
+```markdown
+# NN: Title
+
+|            |                     |
+| ---------- | ------------------- |
+| Depends on | NN                  |
+| Where      | The folders touched |
+| RFC-NNNN   | The section         |
+
+## Context
+
+## Read before starting
+
+## To do
+
+## Out of scope
+
+## Finished when
+
+## Documentation to update
+
+## Commit
+```

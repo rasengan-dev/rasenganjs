@@ -1,7 +1,7 @@
 # api-routes-demo
 
 Playground exercising `_api/` file-based API routes (RFC-0008 —
-`proposals/RFC-0008-Api-Routes.md`). `ssr: true` with `prerender`
+`docs/proposals/RFC-0008-Api-Routes.md`). `ssr: true` with `prerender`
 disabled is required — that's the only build shape that produces
 `dist/server/api-router.js`; anything else fails the build with an
 explicit error (RFC-0008 §9).

@@ -2,7 +2,7 @@
 
 Deploy adapter for hosting a Rasengan.js app on [Uzubase](https://uzubase.dev), a Cloudflare-native BaaS. Bundles SSR builds into a single Worker script and serves static output through Cloudflare's **Workers Assets** feature — same mechanism [`@rasenganjs/cloudflare`](https://www.npmjs.com/package/@rasenganjs/cloudflare) uses, minus `wrangler.toml`: Uzubase's own build runner and deploy API take it from here, there is nothing to run locally beyond `npm run build`.
 
-See [RFC-0009](https://github.com/rasengan-dev/rasenganjs/blob/main/proposals/RFC-0009-Cloudflare-Workers-Adapter.md) for the bundling design this shares with `@rasenganjs/cloudflare` (the dynamic-`import()`-on-workerd problem, pre-loaded `modules`, static-asset separation).
+See [RFC-0009](https://github.com/rasengan-dev/rasenganjs/blob/main/docs/proposals/RFC-0009-Cloudflare-Workers-Adapter.md) for the bundling design this shares with `@rasenganjs/cloudflare` (the dynamic-`import()`-on-workerd problem, pre-loaded `modules`, static-asset separation).
 
 ## Installation
 

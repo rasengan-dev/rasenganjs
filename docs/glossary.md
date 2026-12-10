@@ -1,0 +1,175 @@
+# Glossary
+
+> **Living document.** One word, one meaning, in the documentation, the code and the discussions. When a term
+> changes meaning or replaces another, it is corrected here first. In parentheses: the name in the code, when it
+> differs.
+>
+> Last updated: 2026-12-10.
+
+## The project
+
+**Rasengan.js**: the whole family of packages, and the name of the project. When it needs to be told apart from
+the rest, the frontend framework is called "the frontend framework" or `rasengan`.
+
+**Frontend framework** (`rasengan`): the React framework built on Vite and React Router.
+
+**Server framework** (`@rasenganjs/server`, folder `rasengan-server`): the backend framework made of modules,
+controllers and providers. Also called Rasengan Server.
+
+**Futon** (`@rasenganjs/futon`): the HTTP layer both frameworks are built on. Only Web standards, no runtime
+dependency.
+
+**Runtime platform** (`@rasenganjs/runtime`): the runtime adapters and the runtime utilities.
+
+**Ecosystem package**: a package that adds a feature to one of the frameworks without being part of it, under
+`packages/ecosystem/`.
+
+**Playground**: a small application under `apps/playground/` used to try a feature by hand.
+
+## The frontend framework
+
+**Application configuration** (`AppConfig`, file `rasengan.config.js`): the settings of a frontend application,
+written with `defineConfig()`.
+
+**Rendering mode**: how a frontend application produces its pages. One of three:
+
+- **server rendering** (`ssr: true`, the default): each request renders the page on the server, then the browser
+  hydrates it;
+- **static generation** (`prerender`): every page is rendered once, at build time, into an HTML file;
+- **single-page application** (`ssr: false`): the server sends one empty shell, the browser renders everything.
+
+**Hydration**: attaching React to markup that the server already rendered, instead of rendering it again.
+
+**Router** (`RouterComponent`): a tree of pages, layouts and nested routers. Written by hand with `defineRouter()`,
+or built from files with `flatRoutes()`.
+
+**File-based routing**: routes built from the files under `src/app/_routes/`. A `*.page.tsx` or `*.page.mdx` file
+is a page, a `layout.tsx` file is a layout. Folder names follow these rules: `[name]` is a dynamic segment,
+`[_name]` an optional dynamic segment, `(name)` a group that does not appear in the path, `_name` an optional static
+segment.
+
+**Configuration-based routing** (`config-based` in the templates): routes written in code with `defineRouter()` and
+`defineRoutesGroup()`.
+
+**Page** (`PageComponent`): a React component bound to a path, with optional `loader`, `metadata` and
+`generatePaths`.
+
+**Layout** (`LayoutComponent`): a component that wraps the pages below it in the route tree.
+
+**Loader**: a function that runs on the server before a page renders. It returns props, a redirect or metadata.
+
+**Data request**: a request for a loader's data instead of the page, recognized by a `.data` suffix on the path or
+an `Accept: application/json` header.
+
+**Metadata**: the title, description, Open Graph and Twitter fields, links and meta tags of a page or a layout.
+
+**API route**: a server route built from a file under `src/app/_api/`, exporting one handler per HTTP method
+(RFC-0008).
+
+**Template** (`src/template.tsx`): the component that shapes the HTML document, receiving `Head`, `Body` and
+`Script`.
+
+**Virtual module**: a module that does not exist on disk and that a Vite plugin generates, such as
+`virtual:rasengan/router`.
+
+**Build environment**: one of the three Vite builds a frontend build runs: client, server rendering, static
+generation.
+
+**Sage mode** (`sageMode`): the setting that turns on the React Compiler.
+
+## The server framework
+
+**Module** (`defineModule()`, `ModuleConfig`): a group of controllers and providers, with a path prefix, middleware,
+imports, exports and an optional `global` flag.
+
+**Controller**: a class that declares routes on a router.
+
+**Provider**: a class created and shared by the container, with optional `onInit()` and `onDestroy()` hooks.
+
+**Container** (`Container`): the dependency injection container. It creates providers and gives each class the
+providers its constructor asks for, matched by parameter name.
+
+**Scope**: the set of providers a module can see: its own, those exported by the modules it imports, and those of
+global modules (RFC-0003).
+
+**Value provider** (`useValue`): a provider given as a ready-made value instead of a class.
+
+**Module plugin** (`ModulePlugin`): an extension that claims an extra key of a module definition and registers what
+it holds, such as gateways or queues.
+
+**Compilation** (`compile()`): the step that turns registered modules into a Futon application, before the first
+request.
+
+**Gateway**: a class that handles WebSocket messages for a path, declared in a module (`@rasenganjs/ws`).
+
+**Queue**: a class that declares background jobs and their handler, declared in a module (`@rasenganjs/queue`).
+
+**Data source** (`DataSource`): the provider that gives access to the database connection (`@rasenganjs/drizzle`).
+
+## Runtimes and deployment
+
+**Runtime**: the JavaScript engine and platform that runs the code: Node.js, Bun or workerd.
+
+**workerd**: the runtime of Cloudflare Workers. It has no file system, no long-lived process, and forbids using an
+input or output object (a socket, a stream) across two requests.
+
+**Isolate**: one running instance of a Worker on workerd. It can serve many requests, and disappears without
+warning.
+
+**Binding**: a resource that Cloudflare hands to a Worker with each request, such as a D1 database, a KV namespace,
+an R2 bucket or a Hyperdrive configuration. Read through `ctx.runtime.env`.
+
+**Runtime adapter** (`RuntimeAdapter`): the object that runs a Futon application on one runtime.
+
+**Preset**: the runtime a server framework build targets: `node`, `bun` or `workerd`.
+
+**Deployment adapter** (`AdapterConfig`): the object a frontend build hands its output to, so it becomes what a
+hosting platform expects.
+
+**Deployment platform**: the hosting service a build runs on: Vercel, Netlify, Cloudflare, Uzubase, or a local
+machine.
+
+**WinterCG**: the "Web-interoperable Runtimes Community Group", which defines the Web standard interfaces
+(`Request`, `Response`, `fetch`) that runtimes share. "WinterCG-compatible" means "uses only those interfaces".
+
+**Execution context** (`executionCtx`): the handle that lets work continue after a response is sent, through
+`waitUntil()`.
+
+**Assets** (`Assets`): the file store a runtime adapter gives to Futon. Backed by the file system on Node.js and
+Bun, empty on workerd.
+
+## The ecosystem packages
+
+**Database adapter** (`DrizzleAdapter`): the object that connects Drizzle to one database driver, such as
+`node-postgres` or D1.
+
+**Connection source** (`ConnectionSource`): either a fixed configuration, or a function that reads the
+configuration from the first request.
+
+**Queue adapter** (`QueueAdapter`): the storage of a queue: memory or Redis.
+
+**Gateway adapter** (`GatewayAdapter`): the relay that carries broadcasts between processes: memory or Redis.
+
+## How the project works
+
+**RFC-NNNN**: the identifier of a proposal. RFC stands for "Request for Comments". The identifier is kept because
+the code refers to it in many places; in prose, write "proposal".
+
+**Proposal**: a document written before an important piece of work, to think it through and decide. See
+[proposals/](proposals/README.md).
+
+**Decision** (`Decision NNNN`): the record of one decision, with its context, what was set aside and what follows.
+Never rewritten, only replaced. See [decisions/](decisions/README.md).
+
+**Experiment**: a measurement or prototype made to answer an open question. See [experiments/](experiments/README.md).
+
+**Ticket**: one step of an accepted proposal, done in one commit. Deleted when the work is finished. See
+[tickets/](tickets/README.md).
+
+**Invariant**: a rule that no change may break. See [invariants.md](invariants.md).
+
+**Open question**: something not yet decided. Lives only in the [roadmap](roadmap.md).
+
+**Living document**: a document that describes the current state and changes with the code.
+
+**Frozen document**: a document that records a reason or a result and is never rewritten.
