@@ -29,13 +29,14 @@
   },
   "scripts": {
     "build:clean": "rimraf ./dist",
-    "build": "pnpm build:clean && tsup",
+    "build": "pnpm build:clean && tsdown",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "pack": "pnpm pack --pack-destination ./release",
     "deploy": "pnpm publish --access public",
-    "deploy:beta": "pnpm run deploy --tag beta"
+    "deploy:beta": "pnpm run deploy --tag beta",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "esbuild": "^0.28.1",
@@ -46,7 +47,10 @@
     "@rasenganjs/validators": "workspace:^"
   },
   "devDependencies": {
-    "@rasenganjs/validators": "workspace:*"
+    "@rasenganjs/validators": "workspace:*",
+    "@types/node": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:"
   },
   "files": [
     "dist/",

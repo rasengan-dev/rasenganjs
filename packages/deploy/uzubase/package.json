@@ -23,10 +23,11 @@
   },
   "scripts": {
     "build:clean": "rimraf ./dist",
-    "build": "pnpm run build:clean && tsup",
+    "build": "pnpm run build:clean && tsdown",
     "deploy": "pnpm publish --access public",
     "deploy:beta": "pnpm run deploy --tag beta",
-    "pack": "pnpm pack --pack-destination ./release/"
+    "pack": "pnpm pack --pack-destination ./release/",
+    "typecheck": "tsc --noEmit"
   },
   "peerDependencies": {
     "rasengan": "workspace:^"
@@ -39,5 +40,9 @@
   ],
   "dependencies": {
     "esbuild": "^0.28.1"
+  },
+  "devDependencies": {
+    "tsdown": "catalog:",
+    "typescript": "catalog:"
   }
 }

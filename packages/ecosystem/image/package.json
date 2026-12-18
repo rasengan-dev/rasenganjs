@@ -11,7 +11,10 @@
       "import": "./dist/index.js",
       "require": "./dist/index.cjs"
     },
-    "./css": "./dist/styles/index.css"
+    "./css": {
+      "types": "./css.d.ts",
+      "default": "./dist/styles/index.css"
+    }
   },
   "author": {
     "name": "dilane3",
@@ -29,9 +32,10 @@
   "scripts": {
     "build:clean": "rimraf ./dist",
     "copy:styles": "npx ncp src/styles dist/styles",
-    "build": "pnpm run build:clean && tsup && pnpm run copy:styles",
+    "build": "pnpm run build:clean && tsdown && pnpm run copy:styles",
     "pack": "pnpm pack --pack-destination ./release",
-    "deploy": "pnpm publish --access public"
+    "deploy": "pnpm publish --access public",
+    "typecheck": "tsc --noEmit"
   },
   "peerDependencies": {
     "react": "^19.2.0"
@@ -40,6 +44,7 @@
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "ncp": "^2.0.0",
-    "tsup": "^8.5.1"
+    "tsdown": "catalog:",
+    "typescript": "catalog:"
   }
 }

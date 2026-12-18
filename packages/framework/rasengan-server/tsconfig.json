@@ -5,6 +5,7 @@
     "rootDir": "src",
     "target": "ESNext",
     "lib": ["ESNext", "dom", "dom.iterable"],
+    "types": ["node"],
     "skipLibCheck": true,
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,

@@ -19,18 +19,19 @@
       "require": "./dist/index.cjs"
     },
     "./css": {
-      "import": "./dist/styles/index.min.css",
-      "require": "./dist/styles/index.min.css"
+      "types": "./css.d.ts",
+      "default": "./dist/styles/index.min.css"
     },
     "./package.json": "./package.json"
   },
   "scripts": {
     "build:clean": "rimraf ./dist",
     "build:css": "node ./src/scripts/compile-css.js",
-    "build": "pnpm run build:clean && tsup && pnpm run build:css",
+    "build": "pnpm run build:clean && tsdown && pnpm run build:css",
     "deploy": "pnpm publish --access public",
     "deploy:beta": "pnpm run deploy --tag beta",
-    "pack": "pnpm pack --pack-destination ./release/"
+    "pack": "pnpm pack --pack-destination ./release/",
+    "typecheck": "tsc --noEmit"
   },
   "peerDependencies": {
     "react": "^18.3.1 || ^19.2.0",
@@ -41,10 +42,12 @@
     "@types/react": "^18.3.1 || ^19.2.0",
     "@types/react-dom": "^18.3.1 || ^19.0.0",
     "clean-css": "^5.3.3",
-    "tsup": "^8.5.1"
+    "tsdown": "catalog:",
+    "typescript": "catalog:"
   },
   "files": [
     "dist/",
+    "css.d.ts",
     "CHANGELOG.md",
     "LICENSE.md",
     "README.md"

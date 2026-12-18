@@ -11,6 +11,11 @@ packages:
   - apps/examples/**
   - bench
 
+catalog:
+  '@types/node': ^22.19.3
+  tsdown: ^0.23.10
+  typescript: ^7.1.2
+
 overrides:
   '@vitejs/plugin-react': ^6.0.0
   react: ^19.1.1
