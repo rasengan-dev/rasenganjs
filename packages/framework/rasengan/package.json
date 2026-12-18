@@ -121,7 +121,7 @@
     "tsdown": "catalog:",
     "typescript": "catalog:",
     "vite": "^8.2.1",
-    "vitest": "^4.1.9"
+    "vitest": "^4.1.12"
   },
   "license": "MIT",
   "engines": {

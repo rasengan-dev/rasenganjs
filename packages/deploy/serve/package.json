@@ -41,7 +41,7 @@
     "@types/source-map-support": "^0.5.10",
     "tsdown": "catalog:",
     "typescript": "catalog:",
-    "vitest": "^4.1.9"
+    "vitest": "^4.1.12"
   },
   "files": [
     "dist/",

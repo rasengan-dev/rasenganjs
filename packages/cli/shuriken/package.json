@@ -34,7 +34,7 @@
     "commander": "^11.1.0",
     "ncp": "^2.0.0",
     "ora": "^7.0.1",
-    "rimraf": "^6.0.1",
+    "rimraf": "^6.1.5",
     "simple-git": "^4.0.2"
   },
   "devDependencies": {
