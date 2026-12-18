@@ -33,11 +33,6 @@
 4. **Run the tests in continuous integration.** Every pull request is already type-checked
    (`.github/workflows/typecheck.yml`). The tests are not run yet. Fix `vitest.workspace.ts` first, which points at
    a folder that no longer exists. See Q6.
-5. **Update the status written inside each proposal.** RFC-0006, RFC-0007, RFC-0009, RFC-0010, RFC-0011,
-   RFC-0012 and RFC-0015 still say "Draft" although their code exists. The
-   [proposals list](proposals/README.md) has the checked states.
-6. **Make the remaining root documents point here**: `CONTRIBUTING.md`, `RELEASE.md` and `PUBLISH_PLAN.md`
-   repeat or predate this documentation. `CLAUDE.md` and `AGENTS.md` already do.
 
 ## Open questions
 

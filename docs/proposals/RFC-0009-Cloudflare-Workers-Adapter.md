@@ -1,6 +1,6 @@
 # RFC 0009 — `@rasenganjs/cloudflare`: a Deploy Adapter for Cloudflare Workers
 
-**Status:** Draft
+**Status:** Implemented, in beta (`@rasenganjs/cloudflare` 1.0.0-beta.1)
 **Author:** Rasengan.js Core Team
 **Date:** 2026-08-08
 

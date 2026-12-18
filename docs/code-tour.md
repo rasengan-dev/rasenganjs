@@ -187,9 +187,6 @@ application). They depend on the workspace packages, so a change can be tried ri
   `shuriken`.
 - **Database connections on workerd** are kept for the whole life of the isolate, which is wrong for socket
   connections such as PostgreSQL through Hyperdrive (see the [roadmap](roadmap.md)).
-- **The statuses written inside several proposals are out of date**: some say "Draft" although the code exists.
-- **Root documents overlap**: `CONTRIBUTING.md`, `RELEASE.md` and `PUBLISH_PLAN.md` repeat or predate
-  [running/](running/README.md).
 
 ## 11. Things to know before changing the code
 

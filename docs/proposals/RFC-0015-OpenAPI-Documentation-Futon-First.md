@@ -1,6 +1,6 @@
 # RFC 0015 - OpenAPI Documentation, Futon-Native First (`@rasenganjs/openapi`)
 
-**Status:** Draft
+**Status:** Implemented, not released yet (`@rasenganjs/openapi` 0.2.1 in the workspace)
 **Author:** Rasengan.js Core Team
 **Date:** 2026-09-19
 

@@ -1,6 +1,6 @@
 # RFC 0017 - Capacity-Gated Reservation, Lease Renewal, FIFO Dispatch and Release on Shutdown (`@rasenganjs/queue`)
 
-**Status:** Implemented (2026-10-09, branch `feat/queue-rfc-0017`; not yet released)
+**Status:** Implemented, released in `@rasenganjs/queue` 1.0.0-beta.2 (2026-10-09)
 **Author:** Rasengan.js Core Team (drafted from a downstream production-readiness review — Hiraiship, RFC-0005/RFC-0031)
 **Date:** 2026-09-29
 **Revised:** 2026-10-09: adds §4 (release on shutdown) and §5 (reserve and ack failures), from Hiraiship's RFC-0063 live test and the shutdown crash it traced to `tick()`

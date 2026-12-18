@@ -40,7 +40,7 @@ documentation site, in `apps/docs-v2`, published at https://rasengan.dev.
 - **Living**: the current state. Documents: `architecture.md`, `invariants.md`, `glossary.md`, `roadmap.md`,
   `code-tour.md`, `running/`. Updated **in the same commit** as the code that makes them wrong. Each one says when
   it was last updated.
-- **Frozen**: the reasons. Documents: `design/` (once written), `decisions/`, `experiments/`. Never rewritten. A
+- **Frozen**: the reasons. Documents: `design/` (once accepted), `decisions/`, `experiments/`. Never rewritten. A
   decision that changes gets a new decision record that replaces the old one. `experiments/` keeps the results of
   experiments made to decide.
 - **Proposals**: before deciding. Documents: `proposals/`. Draft, then Under discussion, then Accepted (which

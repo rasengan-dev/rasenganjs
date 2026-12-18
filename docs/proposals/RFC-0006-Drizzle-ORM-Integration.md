@@ -1,6 +1,6 @@
 # RFC 0006 — Drizzle ORM Integration (`@rasenganjs/drizzle`)
 
-**Status:** Draft
+**Status:** Implemented, in beta (`@rasenganjs/drizzle` 1.0.0-beta.3)
 **Author:** Rasengan.js Core Team
 **Date:** 2026-07-21
 

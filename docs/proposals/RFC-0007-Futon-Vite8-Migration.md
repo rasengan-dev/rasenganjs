@@ -1,6 +1,6 @@
 # RFC 0007 — Migrating `rasengan` from Express/Vite 7 to Futon/Vite 8
 
-**Status:** Draft  
+**Status:** Implemented in `rasengan` 2.0.0. Sections 6 to 8 (middleware files, a typed `context` in loaders, actions) are still open  
 **Author:** Rasengan.js Core Team  
 **Date:** 2026-08-06
 

@@ -1,135 +1,60 @@
-# Contributing to RasenganJS
+# Contributing to Rasengan.js
 
-First off, thank you for your interest in contributing to **RasenganJS**! We welcome contributions that help us improve the project, whether through new features, bug fixes, documentation improvements, or better tests. Below you'll find our guidelines for contributing.
+Thank you for your interest in Rasengan.js. Contributions of every size are welcome: bug fixes, new features,
+documentation and tests.
 
-## Table of Contents
+This guide covers the steps every contribution follows. The details live in the engineering documentation, in
+[`docs/`](docs/README.md).
 
-- [Repository Structure](#repository-structure)
-- [Getting Started](#getting-started)
-- [Branching and Workflow](#branching-and-workflow)
-- [Coding Standards and Commit Messages](#coding-standards-and-commit-messages)
-- [Running Tests](#running-tests)
-- [Pull Request Process](#pull-request-process)
-- [Issues and Bug Reports](#issues-and-bug-reports)
-- [Code of Conduct](#code-of-conduct)
-- [Additional Resources](#additional-resources)
+## Before you start
 
-## Repository Structure
+- Read [how the repository is organized](docs/code-tour.md) and, for a deeper change,
+  [the architecture](docs/architecture.md) and [the rules that must never be broken](docs/invariants.md).
+- For an important change (a new package, a new public interface, a change that touches several packages), open an
+  issue first. It may need a [proposal](docs/proposals/README.md) before any code is written.
 
-Our repository is organized as a pnpm workspace, and here’s an overview of the main folders:
+## Set up the repository
 
-- **`packages/`**: This folder contains all our individual packages for the React framework. Each package is self-contained and has its own `package.json`.
-- **`apps/playground/`**: This folder holds example projects that showcase how to use the packages. Use these examples to test new changes or explore the project in a real-world context.
-- **Other files/folders**: At the root, you’ll also find configuration files like `pnpm-workspace.yaml`, a central `package.json`, and a `.github/` directory that may contain issue and pull request templates.
+1. Fork the repository on GitHub, then clone your fork.
+2. Install the dependencies with pnpm, the only package manager the repository accepts:
 
-## Getting Started
+   ```bash
+   pnpm install
+   pnpm run build
+   ```
 
-1. **Fork and Clone the Repository**
+The requirements, the toolchain and how to try a change in a playground application are in
+[docs/running/developing.md](docs/running/developing.md).
 
-   - Fork the repository on GitHub.
-   - Clone your fork locally:
-     ```bash
-     git clone https://github.com/your-username/rasenganjs.git
-     cd rasenganjs
-     ```
+## Make your change
 
-2. **Install Dependencies**
+- Create a branch from `main`, with a descriptive name such as `fix/router-trailing-slash` or `feat/i18n-plurals`.
+- Write commits in the [Conventional Commits](https://www.conventionalcommits.org) format:
+  `type(scope): description`, for example `fix(futon): keep the query string on redirects`.
+- Add a line under `## Unreleased` in the `CHANGELOG.md` of each package whose users will notice the change.
+- Update the engineering documentation in the same pull request when your change makes it wrong
+  ([what to update](docs/README.md#when-to-update-what)).
 
-   - Since we use pnpm workspaces, run:
-     ```bash
-     pnpm install
-     ```
+## Check your change
 
-3. **Familiarize Yourself with the Project**
-   - Review the repository structure.
-   - Look at the existing code in both the `packages/` and `apps/playground/` folders to understand how the project is organized.
+```bash
+pnpm run typecheck
+```
 
-## Branching and Workflow
+Then run the tests of each package you changed, from its folder, with `pnpm run test`. For a rendering change,
+also check a production build of a playground application, not only the development server.
 
-- **Branching Strategy**
+## Open a pull request
 
-  - For new features or fixes, please create a branch from the `main` branch (or the default branch if otherwise noted).
-  - Use descriptive branch names, e.g., `feature/new-component` or `bugfix/fix-issue-123`.
+- Open it against `main` and fill in the pull request template.
+- The title follows the Conventional Commits format too: it is checked automatically.
+- Continuous integration type-checks every pull request. A maintainer reviews it and may ask for changes.
 
-- **Creating a Branch**
+## Report a bug or ask for a feature
 
-  ```bash
-  git checkout -b feature/your-feature-name
-  ```
+Use the [issue templates](https://github.com/rasengan-dev/rasenganjs/issues/new/choose), and give as much detail
+as you can: versions, a minimal reproduction, what you expected and what happened.
 
-- **Commit Guidelines**
-  - Write clear, concise commit messages.
-  - Follow the commit message convention:
-    ```
-    [type]: short description
-    ```
-    where **type** could be `feat` (new feature), `fix` (bug fix), `docs` (documentation), etc.
-  - Example commit:
-    ```
-    feat: add support for custom hook in package XYZ
-    ```
+## Code of conduct
 
-## Coding Standards and Commit Messages
-
-- **Code Style**
-
-  - Follow the established coding conventions in the repository.
-  - Please check for any linting or style configuration files (e.g., `.eslintrc`) to ensure consistency.
-
-- **Commit Messages**
-  - Ensure commit messages are descriptive.
-  - If needed, add a detailed description in the commit body, including references to any issues the commit addresses.
-
-## Running Tests
-
-- **Unit and Integration Tests**
-
-  - Before submitting your pull request, make sure all tests pass.
-  - Run tests from the root of the repository using:
-    ```bash
-    pnpm test
-    ```
-
-- **Playground Testing**
-  - Test your changes in the `apps/playground/` examples to ensure that your modifications work in real-world scenarios.
-
-## Pull Request Process
-
-1. **Submit a Pull Request**
-   - Once your changes are complete and all tests pass, open a pull request (PR) against the `dev` branch (or as specified).
-2. **PR Description**
-
-   - Provide a clear description of your changes.
-   - Link any related issues and explain your rationale.
-
-3. **Review and Feedback**
-
-   - Your PR will be reviewed by the maintainers.
-   - Be prepared to address feedback or make further changes.
-
-4. **Merging**
-   - We may ask you to rebase or squash your commits before merging to keep the history clean.
-
-## Issues and Bug Reports
-
-- **Reporting Issues**
-  - Please use our issue template (located in the `.github/ISSUE_TEMPLATE` folder) when reporting bugs or suggesting features.
-  - Provide as much detail as possible to help us understand and resolve the issue.
-
-## Code of Conduct
-
-- We are committed to creating a friendly, respectful, and inclusive community.
-- Please review our [Code of Conduct](CODE_OF_CONDUCT.md) before contributing.
-
-## Additional Resources
-
-- **Documentation**
-  - Refer to the project README and other documentation for more details.
-- **Questions or Help**
-  - If you have any questions or need additional help, feel free to open an issue or reach out via our community channels.
-
----
-
-We appreciate your contributions to making **RasenganJS** a success. Happy coding!
-
----
+Everyone taking part in the project follows the [Code of Conduct](CODE_OF_CONDUCT.md).
