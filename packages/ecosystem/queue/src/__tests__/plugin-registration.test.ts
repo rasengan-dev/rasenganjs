@@ -26,8 +26,8 @@ describe('createQueuePlugin — registration validation', () => {
 
   it('throws when a Queue subclass is missing `name`', () => {
     class NoName extends Queue {
-      // @ts-expect-error — deliberately omitted for the runtime check.
-      name = undefined;
+      // Deliberately missing, for the runtime check.
+      name = undefined as unknown as string;
       jobs(_router: JobRouter) {}
     }
 
@@ -41,8 +41,8 @@ describe('createQueuePlugin — registration validation', () => {
   it('throws when a Queue subclass is missing a `jobs(router)` method', () => {
     class NoJobs extends Queue {
       name = 'no-jobs';
-      // @ts-expect-error — deliberately omitted for the runtime check.
-      jobs = undefined;
+      // Deliberately missing, for the runtime check.
+      jobs = undefined as unknown as Queue['jobs'];
     }
 
     const app = new ServerApp();

@@ -29,19 +29,20 @@
   },
   "scripts": {
     "build:clean": "rimraf ./dist",
-    "build": "pnpm build:clean && tsup",
+    "build": "pnpm build:clean && tsdown",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "pack": "pnpm pack --pack-destination ./release",
     "deploy": "pnpm publish --access public",
-    "deploy:beta": "pnpm run deploy --tag beta"
+    "deploy:beta": "pnpm run deploy --tag beta",
+    "typecheck": "tsc --noEmit"
   },
   "peerDependencies": {
     "@rasenganjs/futon": "workspace:*",
     "@rasenganjs/server": "workspace:*",
     "@rasenganjs/validators": "workspace:*",
-    "zod": "^3.24.0"
+    "zod": "^4.6.6"
   },
   "peerDependenciesMeta": {
     "@rasenganjs/futon": {
@@ -55,20 +56,20 @@
     }
   },
   "dependencies": {
-    "@asteasolutions/zod-to-openapi": "^7.3.4",
+    "@asteasolutions/zod-to-openapi": "^9.3.0",
     "openapi3-ts": "^4.6.1"
   },
   "devDependencies": {
     "@rasenganjs/futon": "workspace:*",
     "@rasenganjs/server": "workspace:*",
     "@rasenganjs/validators": "workspace:*",
-    "@types/node": "^22.10.0",
-    "@vitest/coverage-v8": "^4.1.9",
-    "rimraf": "^6.1.3",
-    "tsup": "^8.5.1",
-    "typescript": "^5.9.3",
-    "vitest": "^4.1.9",
-    "zod": "^3.24.0"
+    "@types/node": "catalog:",
+    "@vitest/coverage-v8": "^4.1.12",
+    "rimraf": "^6.1.5",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "^4.1.12",
+    "zod": "^4.6.6"
   },
   "files": [
     "dist/",

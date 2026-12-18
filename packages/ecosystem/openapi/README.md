@@ -12,8 +12,9 @@ A thin Rasengan Server adapter (`@rasenganjs/openapi/server`) builds
 pnpm add @rasenganjs/openapi zod
 ```
 
-`zod` is a peer dependency and must resolve to the same instance your
-app's schemas are built from — see "Known limitations" below.
+`zod` is a peer dependency: this package needs **zod 4** (`^4.6.6`). It
+must resolve to the same instance your app's schemas are built from (see
+"Known limitations" below).
 
 ## Futon, no DI, no Module
 
@@ -116,7 +117,11 @@ docs.post('/widgets', [], this.create, createWidgetSchema, {
   'x-internal': false,
   bodyExample: { name: 'Gear' },
   responses: {
-    201: { description: 'Created', schema: WidgetSchema, example: { id: 'wdg_1', name: 'Gear' } },
+    201: {
+      description: 'Created',
+      schema: WidgetSchema,
+      example: { id: 'wdg_1', name: 'Gear' },
+    },
   },
 });
 ```

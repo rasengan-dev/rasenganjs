@@ -7,6 +7,7 @@
     "outDir": "dist",
     "target": "ESNext",
     "lib": ["ESNext"],
+    "types": ["node"],
     "skipLibCheck": true,
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,

@@ -61,16 +61,17 @@
   },
   "homepage": "https://rasengan.dev",
   "scripts": {
-    "build:compile": "tsup",
+    "build:compile": "tsdown",
     "build:clean": "rimraf ./dist",
     "build:copy-assets": "mkdir -p dist/routing/error-overlay && cp src/routing/error-overlay/error-overlay.css dist/routing/error-overlay/",
-    "build": "pnpm run build:clean & pnpm run build:compile && pnpm run build:copy-assets",
+    "build": "pnpm run build:clean && pnpm run build:compile && pnpm run build:copy-assets",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "deploy": "pnpm publish --access public",
     "deploy:beta": "pnpm run deploy --tag beta",
-    "pack": "pnpm pack --pack-destination ./release/"
+    "pack": "pnpm pack --pack-destination ./release/",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@rasenganjs/futon": "workspace:^",
@@ -111,15 +112,16 @@
     }
   },
   "devDependencies": {
-    "@types/node": ">=22.12.0",
+    "@types/node": "catalog:",
     "@types/react": "^19.0.1",
     "@types/react-dom": "^19.0.1",
     "@vitest/coverage-v8": "4.1.9",
     "cross-env": "^7.0.3",
     "react-router": "^8.3.0",
-    "tsup": "^8.5.1",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
     "vite": "^8.2.1",
-    "vitest": "^4.1.9"
+    "vitest": "^4.1.12"
   },
   "license": "MIT",
   "engines": {

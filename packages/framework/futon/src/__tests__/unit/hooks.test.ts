@@ -13,8 +13,12 @@ describe('HookSystem', () => {
   it('fires multiple handlers in registration order', () => {
     const hooks = new HookSystem();
     const order: number[] = [];
-    hooks.on('beforeRequest', () => order.push(1));
-    hooks.on('beforeRequest', () => order.push(2));
+    hooks.on('beforeRequest', () => {
+      order.push(1);
+    });
+    hooks.on('beforeRequest', () => {
+      order.push(2);
+    });
     hooks.emit('beforeRequest');
     expect(order).toEqual([1, 2]);
   });

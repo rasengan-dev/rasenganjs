@@ -23,22 +23,24 @@
   },
   "scripts": {
     "build:clean": "rimraf ./dist",
-    "build": "pnpm run build:clean && tsup",
+    "build": "pnpm run build:clean && tsdown",
     "deploy": "pnpm publish --access public",
     "deploy:beta": "pnpm run deploy --tag beta",
-    "pack": "pnpm pack --pack-destination ./release"
+    "pack": "pnpm pack --pack-destination ./release",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "chalk": "^5.3.0",
     "commander": "^11.1.0",
     "ncp": "^2.0.0",
     "ora": "^7.0.1",
-    "rimraf": "^6.0.1",
+    "rimraf": "^6.1.5",
     "simple-git": "^4.0.2"
   },
   "devDependencies": {
     "@types/ncp": "^2.0.6",
-    "@types/node": "^20.8.6",
-    "tsup": "^8.5.1"
+    "@types/node": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:"
   }
 }

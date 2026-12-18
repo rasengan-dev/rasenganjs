@@ -31,7 +31,7 @@ describe('zodAdapter', () => {
   it('returns errors for invalid data', () => {
     const result = zodAdapter.parse(schema, { name: 'A', age: -1 });
     expect(result.success).toBe(false);
-    if (!result.success) {
+    if (result.success === false) {
       expect(result.errors.length).toBeGreaterThan(0);
       expect(result.errors[0]).toHaveProperty('path');
       expect(result.errors[0]).toHaveProperty('message');
@@ -49,7 +49,7 @@ describe('zodAdapter', () => {
       address: { city: '', zip: 'abc' },
     });
     expect(result.success).toBe(false);
-    if (!result.success) {
+    if (result.success === false) {
       const paths = result.errors.map((e) => e.path.join('.'));
       expect(paths).toContain('address.city');
       expect(paths).toContain('address.zip');

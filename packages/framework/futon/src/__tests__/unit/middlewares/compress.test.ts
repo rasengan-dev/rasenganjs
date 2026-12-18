@@ -13,7 +13,8 @@ const hasBrotli =
   typeof CompressionStream !== 'undefined' &&
   (() => {
     try {
-      new CompressionStream('br');
+      // 'br' is missing from the DOM lib's CompressionFormat, but some runtimes support it.
+      new CompressionStream('br' as CompressionFormat);
       return true;
     } catch {
       return false;

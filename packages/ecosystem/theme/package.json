@@ -27,9 +27,10 @@
   "license": "MIT",
   "scripts": {
     "build:clean": "rimraf ./dist",
-    "build": "pnpm run build:clean && tsup",
+    "build": "pnpm run build:clean && tsdown",
     "pack": "pnpm pack --pack-destination ./release",
-    "deploy": "pnpm publish --access public"
+    "deploy": "pnpm publish --access public",
+    "typecheck": "tsc --noEmit"
   },
   "peerDependencies": {
     "react": "^19.0.0"
@@ -37,6 +38,7 @@
   "devDependencies": {
     "@types/react": "^19.0.1",
     "@types/react-dom": "^19.0.1",
-    "tsup": "^8.5.1"
+    "tsdown": "catalog:",
+    "typescript": "catalog:"
   }
 }
