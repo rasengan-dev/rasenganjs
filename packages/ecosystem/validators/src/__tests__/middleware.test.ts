@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { z } from 'zod';
 import { createValidationMiddleware } from '../core/middleware.js';
 import { zodAdapter } from '../adapters/zod.js';
-import type { Context, Middleware } from '@rasenganjs/runtime';
+import type { Context, Middleware } from '@rasenganjs/futon';
 
 /**
  * Create a minimal mock Context for testing.

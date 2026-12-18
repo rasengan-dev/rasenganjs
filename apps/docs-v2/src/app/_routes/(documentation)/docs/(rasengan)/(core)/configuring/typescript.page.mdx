@@ -49,7 +49,6 @@ If you have an existing project and want to add TypeScript support, you have to 
 ```json filename="tsconfig.json
 {
   "compilerOptions": {
-    "baseUrl": ".",
     "target": "ES2020",
 
     /* Bundler mode */
@@ -59,7 +58,7 @@ If you have an existing project and want to add TypeScript support, you have to 
 
     /* Aliases for intellisence */
     "paths": {
-      "@/*": ["src/*"]
+      "@/*": ["./src/*"]
     }
 
 },

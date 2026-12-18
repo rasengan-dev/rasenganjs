@@ -552,7 +552,6 @@ renderApp(App, AppRouter, { reactStrictMode: true });
 ```json title="tsconfig.json"
 {
   "compilerOptions": {
-    "baseUrl": ".",
     "target": "ES2020",
 
     /* Bundler mode */
@@ -562,7 +561,7 @@ renderApp(App, AppRouter, { reactStrictMode: true });
 
     /* Aliases for intellisence */
     "paths": {
-      "@/*": ["src/*"]
+      "@/*": ["./src/*"]
     }
 
 },

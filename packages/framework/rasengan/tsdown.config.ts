@@ -1,7 +1,7 @@
-import { defineConfig } from 'tsup';
+import { defineConfig } from 'tsdown';
 
 export default defineConfig({
-  // bundle: false transpiles each source file to its own output file,
+  // unbundle transpiles each source file to its own output file,
   // mirroring src/'s directory structure under dist/ — required because
   // several internal call sites (vite.config.ts, cli/index.ts,
   // core/config/vite/defaults.ts, server/dev/server.ts) resolve sibling
@@ -20,10 +20,16 @@ export default defineConfig({
     '!src/__tests__/**',
   ],
   format: ['esm'],
-  bundle: false,
-  splitting: false,
+  unbundle: true,
   sourcemap: false,
   outDir: 'dist',
   target: 'es2022',
   dts: true,
+  // Emit .js (the names package.json exports and the internal call sites
+  // above use) instead of tsdown's .mjs default on Node.
+  fixedExtension: false,
+  // Keep `import './error-overlay.css'` as written in the output: the app's
+  // Vite build processes it, and build:copy-assets copies the file next to
+  // the compiled module.
+  deps: { neverBundle: [/\.css$/] },
 });

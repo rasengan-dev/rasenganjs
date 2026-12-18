@@ -7,7 +7,8 @@ import { BunDevAdapter } from '../../../adapters/bun/dev.js';
 
 const describeIfBun = typeof Bun !== 'undefined' ? describe : describe.skip;
 
-function createMockApp() {
+// A partial Futon app: only what the adapter calls.
+function createMockApp(): any {
   return {
     configureServer: () => {},
     configureAssets: () => {},
@@ -19,7 +20,7 @@ function createMockApp() {
 }
 
 /** Mock app that records the `runtime` argument every `fetch()` receives. */
-function createRecordingMockApp() {
+function createRecordingMockApp(): any {
   const calls: any[] = [];
   return {
     configureServer: () => {},
@@ -107,6 +108,7 @@ describe('BunDevAdapter', () => {
             onListening: (i: { port: number }) =>
               resolve({ port: i.port, servePromise: sp }),
           });
+          return sp;
         };
         adapter.serve(app);
       });

@@ -39,11 +39,12 @@ function materialize(state: LazyRequestState): Request {
 }
 
 const lazyRequestPrototype: Record<PropertyKey, unknown> = {
-  get method(this: LazyRequestState) {
-    return this[METHOD_KEY];
+  // Accessors cannot declare a `this` parameter, so cast `this` instead.
+  get method() {
+    return (this as unknown as LazyRequestState)[METHOD_KEY];
   },
-  get url(this: LazyRequestState) {
-    return this[URL_KEY];
+  get url() {
+    return (this as unknown as LazyRequestState)[URL_KEY];
   },
   [MATERIALIZE](this: LazyRequestState) {
     return materialize(this);

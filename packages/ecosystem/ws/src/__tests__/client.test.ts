@@ -61,6 +61,7 @@ describe('createGatewayClient', () => {
       rooms: new Set(),
       data: {},
       client: undefined as any,
+      lastSeen: 0,
     };
     const client = createGatewayClient(
       'id-1',
@@ -84,6 +85,7 @@ describe('createGatewayClient', () => {
       rooms: new Set(),
       data: {},
       client: undefined as any,
+      lastSeen: 0,
     };
     const client = createGatewayClient(
       'id-1',
@@ -107,6 +109,7 @@ describe('createGatewayClient', () => {
       rooms: new Set(),
       data: {},
       client: undefined as any,
+      lastSeen: 0,
     };
     const client = createGatewayClient(
       'id-1',
@@ -130,6 +133,7 @@ describe('createGatewayClient', () => {
       rooms: new Set(),
       data: {},
       client: undefined as any,
+      lastSeen: 0,
     };
     const client = createGatewayClient(
       'id-1',
@@ -161,6 +165,7 @@ describe('createGatewayClient', () => {
       rooms: new Set(),
       data: {},
       client: undefined as any,
+      lastSeen: 0,
     };
     const client = createGatewayClient(
       'id-1',
@@ -186,6 +191,7 @@ describe('createGatewayClient', () => {
       rooms: new Set(),
       data: {},
       client: undefined as any,
+      lastSeen: 0,
     };
     const client = createGatewayClient(
       'id-1',
@@ -241,11 +247,23 @@ describe('deliverLocally', () => {
     const localClients = new Map<string, LocalClientEntry>([
       [
         'a',
-        { connection: a, rooms: new Set(), data: {}, client: undefined as any },
+        {
+          connection: a,
+          rooms: new Set(),
+          data: {},
+          client: undefined as any,
+          lastSeen: 0,
+        },
       ],
       [
         'b',
-        { connection: b, rooms: new Set(), data: {}, client: undefined as any },
+        {
+          connection: b,
+          rooms: new Set(),
+          data: {},
+          client: undefined as any,
+          lastSeen: 0,
+        },
       ],
     ]);
 
@@ -266,6 +284,7 @@ describe('deliverLocally', () => {
           rooms: new Set(['lobby']),
           data: {},
           client: undefined as any,
+          lastSeen: 0,
         },
       ],
       [
@@ -275,6 +294,7 @@ describe('deliverLocally', () => {
           rooms: new Set(),
           data: {},
           client: undefined as any,
+          lastSeen: 0,
         },
       ],
     ]);
@@ -296,6 +316,7 @@ describe('deliverLocally', () => {
           rooms: new Set(),
           data: {},
           client: undefined as any,
+          lastSeen: 0,
         },
       ],
       [
@@ -305,6 +326,7 @@ describe('deliverLocally', () => {
           rooms: new Set(),
           data: {},
           client: undefined as any,
+          lastSeen: 0,
         },
       ],
     ]);

@@ -23,10 +23,10 @@
     "tailwindcss": "^4.*"
   },
   "devDependencies": {
-    "@types/node": "^24.0.8",
+    "@types/node": "catalog:",
     "cross-env": "^7.0.3",
     "tw-animate-css": "^1.3.4",
-    "typescript": "^5.1.3",
+    "typescript": "catalog:",
     "vite": "^7.3.2"
   }
 }
