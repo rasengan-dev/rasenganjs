@@ -42,7 +42,7 @@
     "@rasenganjs/futon": "workspace:*",
     "@rasenganjs/server": "workspace:*",
     "@rasenganjs/validators": "workspace:*",
-    "zod": "^3.24.0"
+    "zod": "^4.6.6"
   },
   "peerDependenciesMeta": {
     "@rasenganjs/futon": {
@@ -56,7 +56,7 @@
     }
   },
   "dependencies": {
-    "@asteasolutions/zod-to-openapi": "^7.3.4",
+    "@asteasolutions/zod-to-openapi": "^9.3.0",
     "openapi3-ts": "^4.6.1"
   },
   "devDependencies": {
@@ -69,7 +69,7 @@
     "tsdown": "catalog:",
     "typescript": "catalog:",
     "vitest": "^4.1.12",
-    "zod": "^3.24.0"
+    "zod": "^4.6.6"
   },
   "files": [
     "dist/",
