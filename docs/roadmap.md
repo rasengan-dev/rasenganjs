@@ -14,7 +14,7 @@
 | Server framework               | Version 1.0.0 released: modules with scoped dependency injection (RFC-0003), module plugins, WebSocket routes (RFC-0001), file uploads (RFC-0002), value provider lifecycle (RFC-0012)                                                                      |
 | Futon and the runtime platform | Futon 1.0.0 and runtime 1.0.1 released: Node.js, Bun and workerd adapters, bindings and execution context on workerd (RFC-0013), `.env` loading (RFC-0010), faster request handling (RFC-0005) with the lazy request still behind `RASENGAN_LAZY_REQUEST=1` |
 | Deployment                     | `serve` 2.0.0, Vercel 2.0.0 and Netlify 1.0.0 released on Futon. Cloudflare (RFC-0009) and Uzubase published as betas                                                                                                                                       |
-| Data and background work       | `drizzle` (RFC-0006, RFC-0014) and `queue` (RFC-0004, RFC-0016, RFC-0017) published as betas. The queue's capacity and lease work (RFC-0017) is implemented but not released                                                                                |
+| Data and background work       | `drizzle` (RFC-0006, RFC-0014) and `queue` (RFC-0004, RFC-0017) published as betas. The per-queue worker opt-out (RFC-0016) is still a draft                                                                                                                |
 | Real time                      | `ws` and `io` published as betas, with heartbeat and acknowledgements                                                                                                                                                                                       |
 | Documentation                  | Public site in `apps/docs-v2`. This engineering documentation is being written                                                                                                                                                                              |
 
@@ -22,15 +22,16 @@
 
 1. **Database connections on workerd.** A connection that lives for one request, closed through `waitUntil()`,
    for drivers that hold a socket (PostgreSQL through Hyperdrive). See Q1.
-2. **Finish the queue package** (RFC-0004, fourth phase): README and changelog, then release RFC-0017.
+2. **Finish the queue package** (RFC-0004, fourth phase): README and changelog. Decide on RFC-0016 (turning off
+   the worker for one queue), which is not implemented.
 3. **Finish the Drizzle package** (RFC-0014, phases 5 and 6): documentation, examples, publication. Then a test
    against a real PostgreSQL database.
 4. **Continuous integration for pull requests**: type checks and tests for every package. Fix
    `vitest.workspace.ts` first, which points at a folder that no longer exists. See Q6.
 5. **Update the status written inside each proposal.** RFC-0006, RFC-0007, RFC-0009, RFC-0010, RFC-0011,
-   RFC-0012, RFC-0015 and RFC-0016 still say "Draft" although their code exists.
-6. **Write the first decisions** from the accepted proposals, and the invariants marked "decision to record".
-7. **Make the root documents point here**: `CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md`, `RELEASE.md` and
+   RFC-0012 and RFC-0015 still say "Draft" although their code exists. The
+   [proposals list](proposals/README.md) has the checked states.
+6. **Make the root documents point here**: `CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md`, `RELEASE.md` and
    `PUBLISH_PLAN.md` repeat or predate this documentation.
 
 ## Open questions
