@@ -1,5 +1,10 @@
 ## Unreleased
 
+### ⚠ BREAKING CHANGES
+
+- **rasengan:** `Adapters.UZUBASE` is removed, together with the `@rasenganjs/uzubase` adapter, which is no longer
+  maintained.
+
 ## 2.0.0 (2026-10-24)
 
 ### ⚠ BREAKING CHANGES

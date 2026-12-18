@@ -26,7 +26,7 @@ Both are built on the same two layers:
   runtime: Node.js, Bun, or workerd (the runtime of Cloudflare Workers).
 
 Around them sit the ecosystem packages (data, state, internationalization, queues, WebSockets and more), the
-deployment adapters (Vercel, Netlify, Cloudflare, Uzubase, and a standalone production server), and the command
+deployment adapters (Vercel, Netlify, Cloudflare, and a standalone production server), and the command
 line tools that create new projects.
 
 ```
@@ -145,13 +145,11 @@ adapter's `prepare()` to turn the build output into what the platform expects.
 - `@rasenganjs/netlify` (Netlify): A Netlify functions folder and its configuration.
 - `@rasenganjs/cloudflare` (Cloudflare Workers): One bundled Worker with every build file loaded ahead of time,
   static assets, and a `wrangler.toml` (RFC-0009).
-- `@rasenganjs/uzubase` (Uzubase hosting): The same kind of single Worker bundle, sent to Uzubase's deployment
-  interface.
 - `@rasenganjs/serve` (Any machine running Node.js or Bun): Not an adapter: a production server (`rasengan-serve`)
   that serves a build folder.
 
-Vercel and Netlify are detected from their environment variables at build time. Cloudflare and Uzubase have no
-such variable, so their adapters always run.
+Vercel and Netlify are detected from their environment variables at build time. Cloudflare has no such
+variable, so its adapter always runs.
 
 ### 2.6 The command line tools
 

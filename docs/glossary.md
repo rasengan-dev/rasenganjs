@@ -4,7 +4,7 @@
 > changes meaning or replaces another, it is corrected here first. In parentheses: the name in the code, when it
 > differs.
 >
-> Last updated: 2026-12-10.
+> Last updated: 2026-12-18.
 
 ## The project
 
@@ -126,7 +126,7 @@ an R2 bucket or a Hyperdrive configuration. Read through `ctx.runtime.env`.
 **Deployment adapter** (`AdapterConfig`): the object a frontend build hands its output to, so it becomes what a
 hosting platform expects.
 
-**Deployment platform**: the hosting service a build runs on: Vercel, Netlify, Cloudflare, Uzubase, or a local
+**Deployment platform**: the hosting service a build runs on: Vercel, Netlify, Cloudflare, or a local
 machine.
 
 **WinterCG**: the "Web-interoperable Runtimes Community Group", which defines the Web standard interfaces

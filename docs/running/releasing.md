@@ -3,7 +3,7 @@
 > **Living document.** How a merged change becomes a published npm package. Updated in the same commit as any change
 > to the release scripts, the workflows or the package list.
 >
-> Last updated: 2026-12-10.
+> Last updated: 2026-12-18.
 
 ## The packages and their tags
 
@@ -38,8 +38,8 @@ whole repository: "version 2" means `rasengan` 2.x.
 The tag name is independent of the folder name and of the npm name. The mapping lives in one place,
 `scripts/pkg-path.ts`, and is used by `scripts/release.ts`, `scripts/publishCI.ts` and both workflows.
 
-`@rasenganjs/openapi` and `@rasenganjs/uzubase` are not in the release script's list yet. Add them to
-`scripts/release.ts` and `scripts/pkg-path.ts` before their first release from this repository.
+`@rasenganjs/openapi` is not in the release script's list yet. Add it to `scripts/release.ts` and
+`scripts/pkg-path.ts` before its first release from this repository.
 
 ## The release order
 
@@ -49,7 +49,7 @@ Otherwise its `workspace:*` dependencies resolve to whatever was published last.
 ```
 Level 0, no workspace dependency
   @rasenganjs/futon, @rasenganjs/mdx, @rasenganjs/vercel, @rasenganjs/netlify,
-  @rasenganjs/cloudflare, @rasenganjs/uzubase, @rasenganjs/shuriken, @rasenganjs/i18n,
+  @rasenganjs/cloudflare, @rasenganjs/shuriken, @rasenganjs/i18n,
   @rasenganjs/image, @rasenganjs/kage-demo, @rasenganjs/kurama, @rasenganjs/theme
 
 Level 1

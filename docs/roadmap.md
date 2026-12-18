@@ -15,8 +15,8 @@
 - **Futon and the runtime platform**: Futon 1.0.0 and runtime 1.0.1 released: Node.js, Bun and workerd adapters,
   bindings and execution context on workerd (RFC-0013), `.env` loading (RFC-0010), faster request handling
   (RFC-0005) with the lazy request still behind `RASENGAN_LAZY_REQUEST=1`.
-- **Deployment**: `serve` 2.0.0, Vercel 2.0.0 and Netlify 1.0.0 released on Futon. Cloudflare (RFC-0009) and Uzubase
-  published as betas.
+- **Deployment**: `serve` 2.0.0, Vercel 2.0.0 and Netlify 1.0.0 released on Futon. Cloudflare (RFC-0009) published as a
+  beta.
 - **Data and background work**: `drizzle` (RFC-0006, RFC-0014) and `queue` (RFC-0004, RFC-0017) published as betas.
   The per-queue worker opt-out (RFC-0016) is still a draft.
 - **Real time**: `ws` and `io` published as betas, with heartbeat and acknowledgements.

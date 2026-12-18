@@ -37,8 +37,7 @@ rasenganjs/
 │   │   ├── ✅ serve                 production server for a frontend build (rasengan-serve)
 │   │   ├── ✅ vercel                Vercel adapter
 │   │   ├── ✅ netlify               Netlify adapter
-│   │   ├── 🚧 cloudflare            Cloudflare Workers adapter
-│   │   └── 🚧 uzubase               Uzubase hosting adapter
+│   │   └── 🚧 cloudflare            Cloudflare Workers adapter
 │   └── cli/
 │       ├── ✅ create-rasengan       project creation (npx create-rasengan)
 │       └── ✅ shuriken              template cloning and file generation
@@ -152,8 +151,8 @@ in `src/adapters/` or `src/drivers/`, each behind its own export path so the cor
 ## 6. The deployment adapters
 
 Each adapter is mostly one `index.ts` that exports `configure()`, returning `{ name, prepare }`. `prepare()` reads
-the build output and writes the platform's folder. `cloudflare` and `uzubase` also generate a Worker entry and
-bundle it with esbuild. `serve` is a command line program (`cli.ts`) built on Futon and the Node or Bun production
+the build output and writes the platform's folder. `cloudflare` also generates a Worker entry and
+bundles it with esbuild. `serve` is a command line program (`cli.ts`) built on Futon and the Node or Bun production
 adapter.
 
 ## 7. The command line tools
@@ -185,7 +184,7 @@ application). They depend on the workspace packages, so a change can be tried ri
   any tool that renames identifiers breaks it. The server framework's build turns renaming off; another bundler
   would not.
 - **Some packages have no tests**: `mdx`, `sitemap`, `image`, `theme`, `kurama`, `kage-demo`, `cloudflare`,
-  `uzubase`, `shuriken`.
+  `shuriken`.
 - **Database connections on workerd** are kept for the whole life of the isolate, which is wrong for socket
   connections such as PostgreSQL through Hyperdrive (see the [roadmap](roadmap.md)).
 - **The statuses written inside several proposals are out of date**: some say "Draft" although the code exists.
