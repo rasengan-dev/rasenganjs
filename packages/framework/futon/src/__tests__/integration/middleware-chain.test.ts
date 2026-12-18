@@ -83,6 +83,7 @@ describe('middleware chain (integration)', () => {
       },
     ]);
     const ctx = createCtx();
+    // @ts-expect-error: called without `next` on purpose, to exercise compose's own fallback.
     const res = await chain(ctx);
     expect(res.status).toBe(500);
     expect(await res.text()).toBe('caught: inner crash');
@@ -123,6 +124,7 @@ describe('middleware chain (integration)', () => {
   it('throws if no handler and no next fallback', async () => {
     const chain = compose([async (ctx, next) => next()]);
     const ctx = createCtx();
+    // @ts-expect-error: called without `next` on purpose, to exercise compose's own fallback.
     await expect(chain(ctx)).rejects.toThrow('No handler found for request');
   });
 });

@@ -76,6 +76,7 @@ describe('NodeDevAdapter', () => {
           onListening: (i: { port: number }) =>
             resolve({ port: i.port, servePromise: sp }),
         });
+        return sp;
       };
       adapter.serve(app);
     });

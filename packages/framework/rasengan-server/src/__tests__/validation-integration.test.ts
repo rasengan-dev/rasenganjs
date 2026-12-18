@@ -8,12 +8,12 @@ import type {
 
 // ── Mock adapter that validates synchronously ───────────────────
 const mockAdapter: SchemaAdapter = {
-  parse(schema: any, data: unknown) {
+  parse<O = any>(schema: any, data: unknown) {
     // schema is a simple function that returns null on success
     // or an array of ValidationError[] on failure
     const result = schema(data);
     if (result === null) {
-      return { success: true as const, data };
+      return { success: true as const, data: data as O };
     }
     return { success: false as const, errors: result as ValidationError[] };
   },

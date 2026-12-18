@@ -88,6 +88,7 @@ describe('DI wrong cases — correctly rejected today', () => {
   });
 
   it('a controller missing `routes(router)` throws a directed error', () => {
+    // @ts-expect-error: routes() is deliberately missing, for the runtime check.
     class BrokenController extends Controller {
       // no routes() method
     }

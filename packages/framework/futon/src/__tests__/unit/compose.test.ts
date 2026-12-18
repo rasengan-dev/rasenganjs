@@ -90,6 +90,7 @@ describe('compose', () => {
   it('throws when no handler and no next are provided', async () => {
     const middleware = compose([async (ctx, next) => next()]);
 
+    // @ts-expect-error: called without `next` on purpose, to exercise compose's own fallback.
     await expect(middleware(createCtx())).rejects.toThrow(
       'No handler found for request'
     );
@@ -116,6 +117,7 @@ describe('compose', () => {
       },
     ]);
 
+    // @ts-expect-error: called without `next` on purpose, to exercise compose's own fallback.
     await expect(middleware(createCtx())).rejects.toThrow('mw error');
   });
 });
