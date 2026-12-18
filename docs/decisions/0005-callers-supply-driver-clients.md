@@ -1,11 +1,15 @@
 # Decision 0005: Ecosystem packages never bundle a driver, the caller supplies the client
 
-|            |                                                                                                                                                                                                    |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| State      | Accepted                                                                                                                                                                                           |
-| Date       | 2026-07-14                                                                                                                                                                                         |
-| Replaces   | None                                                                                                                                                                                               |
-| Comes from | [RFC-0004](../proposals/RFC-0004-Background-Job-Queues.md), [RFC-0006](../proposals/RFC-0006-Drizzle-ORM-Integration.md), [RFC-0014](../proposals/RFC-0014-Drizzle-Futon-Native-And-D1-Adapter.md) |
+|            |                                    |
+| ---------- | ---------------------------------- |
+| State      | Accepted                           |
+| Date       | 2026-07-14                         |
+| Replaces   | None                               |
+| Comes from | [RFC-0004], [RFC-0006], [RFC-0014] |
+
+[RFC-0004]: ../proposals/RFC-0004-Background-Job-Queues.md
+[RFC-0006]: ../proposals/RFC-0006-Drizzle-ORM-Integration.md
+[RFC-0014]: ../proposals/RFC-0014-Drizzle-Futon-Native-And-D1-Adapter.md
 
 ## Context
 
@@ -18,8 +22,8 @@ for the user and pull code they never call.
 - An ecosystem package types its storage against a small structural interface of the calls it actually makes (for
   example `RedisLike`, about eight commands), and the application passes in the client it prefers.
 - A driver's client package is an optional peer dependency. When a package has several drivers, each one lives
-  behind its own export path (`@rasenganjs/drizzle/drivers/d1`). When it has one, the package describes the client with its own
-  structural type and never imports it (the queue's Redis adapter).
+  behind its own export path (`@rasenganjs/drizzle/drivers/d1`). When it has one, the package describes the client
+  with its own structural type and never imports it (the queue's Redis adapter).
 - The core of the package is written only against its adapter interface and never imports a driver.
 - Worker loops use only portable primitives (`setTimeout`, `Promise`, `crypto.randomUUID`). `node:child_process`,
   `node:worker_threads` and `process.on(...)` are forbidden; shutdown goes through `app.onDestroy()`.

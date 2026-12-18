@@ -4,7 +4,7 @@
 > that makes it wrong. The reasons behind each choice live in the [decisions](decisions/README.md) and the
 > [proposals](proposals/README.md).
 >
-> Last updated: 2026-12-10.
+> Last updated: 2026-12-18.
 
 ## 1. Overview
 
@@ -103,11 +103,11 @@ bundles it with esbuild (`build`), and runs the bundle (`start`). Configuration 
 `@rasenganjs/runtime` defines one interface, `RuntimeAdapter`, with `serve()`, `close()`, `watch()` and an `assets`
 store, and implements it for each runtime:
 
-| Runtime | Development adapter                   | Production adapter   | Notes                                                                                                                             |
-| ------- | ------------------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Node.js | `NodeDevAdapter`                      | `NodeProdAdapter`    | Converts Node requests to Web `Request` objects and streams `Response` bodies back with backpressure. Handles WebSocket upgrades. |
-| Bun     | `BunDevAdapter`                       | `BunProdAdapter`     | Uses `Bun.serve`.                                                                                                                 |
-| workerd | none (`wrangler dev` plays that role) | `WorkerdProdAdapter` | Exposes a `fetch(request, environment, context)` handler. Has no file system: assets are empty.                                   |
+- **Node.js**: `NodeDevAdapter` in development, `NodeProdAdapter` in production. Converts Node requests to Web
+  `Request` objects and streams `Response` bodies back with backpressure. Handles WebSocket upgrades.
+- **Bun**: `BunDevAdapter` in development, `BunProdAdapter` in production. Uses `Bun.serve`.
+- **workerd**: no development adapter (`wrangler dev` plays that role), `WorkerdProdAdapter` in production. Exposes
+  a `fetch(request, environment, context)` handler. Has no file system: assets are empty.
 
 Every adapter fills Futon's `ctx.runtime`: the environment variables and, on workerd, the platform bindings
 (`ctx.runtime.env`), a handle to keep work running after the response (`ctx.runtime.executionCtx.waitUntil`), the
@@ -116,33 +116,39 @@ server information and the assets store (RFC-0013). The package also detects the
 
 ### 2.4 The ecosystem packages
 
-| Package                  | Role                                                                                                                    | Builds on                           |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| `@rasenganjs/drizzle`    | Drizzle ORM connections: a `DataSource` provider on the server framework, or a `drizzle()` helper on Futon alone        | Futon, server framework             |
-| `@rasenganjs/queue`      | Background jobs declared in modules, with retries, delays, repeats and a dead-letter list; memory or Redis storage      | Server framework                    |
-| `@rasenganjs/ws`         | WebSocket gateways declared in modules, with rooms, broadcasting, heartbeat and acknowledgements; memory or Redis relay | Server framework                    |
-| `@rasenganjs/io`         | The browser client for those gateways, built on the standard `WebSocket` class                                          | None                                |
-| `@rasenganjs/validators` | Request validation middleware, with a Zod adapter                                                                       | Futon                               |
-| `@rasenganjs/openapi`    | OpenAPI documents and documentation pages from Futon routes                                                             | Futon, server framework, validators |
-| `@rasenganjs/i18n`       | Translations, plurals and locale routing for frontend applications                                                      | Frontend framework                  |
-| `@rasenganjs/sitemap`    | `sitemap.xml` generated after a frontend build                                                                          | Frontend framework                  |
-| `@rasenganjs/image`      | An image component with lazy loading and placeholders                                                                   | None                                |
-| `@rasenganjs/theme`      | Light, dark and system themes                                                                                           | None                                |
-| `@rasenganjs/kurama`     | A small state management library                                                                                        | None                                |
-| `@rasenganjs/kage-demo`  | Guided product tours                                                                                                    | None                                |
+- `@rasenganjs/drizzle`: Drizzle ORM connections: a `DataSource` provider on the server framework, or a `drizzle()`
+  helper on Futon alone. Builds on: Futon, server framework.
+- `@rasenganjs/queue`: Background jobs declared in modules, with retries, delays, repeats and a dead-letter list;
+  memory or Redis storage. Builds on: Server framework.
+- `@rasenganjs/ws`: WebSocket gateways declared in modules, with rooms, broadcasting, heartbeat and
+  acknowledgements; memory or Redis relay. Builds on: Server framework.
+- `@rasenganjs/io`: The browser client for those gateways, built on the standard `WebSocket` class. Depends on no
+  framework.
+- `@rasenganjs/validators`: Request validation middleware, with a Zod adapter. Builds on: Futon.
+- `@rasenganjs/openapi`: OpenAPI documents and documentation pages from Futon routes. Builds on: Futon, server
+  framework, validators.
+- `@rasenganjs/i18n`: Translations, plurals and locale routing for frontend applications. Builds on: Frontend
+  framework.
+- `@rasenganjs/sitemap`: `sitemap.xml` generated after a frontend build. Builds on: Frontend framework.
+- `@rasenganjs/image`: An image component with lazy loading and placeholders. Depends on no framework.
+- `@rasenganjs/theme`: Light, dark and system themes. Depends on no framework.
+- `@rasenganjs/kurama`: A small state management library. Depends on no framework.
+- `@rasenganjs/kage-demo`: Guided product tours. Depends on no framework.
 
 ### 2.5 The deployment adapters
 
 A frontend application passes an adapter to the `rasengan()` Vite plugin. After the build, the plugin calls the
 adapter's `prepare()` to turn the build output into what the platform expects.
 
-| Package                  | Target                             | What it produces                                                                                                          |
-| ------------------------ | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `@rasenganjs/vercel`     | Vercel                             | A `.vercel/output/` folder (Build Output API version 3), with a serverless function when pages are rendered on the server |
-| `@rasenganjs/netlify`    | Netlify                            | A Netlify functions folder and its configuration                                                                          |
-| `@rasenganjs/cloudflare` | Cloudflare Workers                 | One bundled Worker with every build file loaded ahead of time, static assets, and a `wrangler.toml` (RFC-0009)            |
-| `@rasenganjs/uzubase`    | Uzubase hosting                    | The same kind of single Worker bundle, sent to Uzubase's deployment interface                                             |
-| `@rasenganjs/serve`      | Any machine running Node.js or Bun | Not an adapter: a production server (`rasengan-serve`) that serves a build folder                                         |
+- `@rasenganjs/vercel` (Vercel): A `.vercel/output/` folder (Build Output API version 3), with a serverless function
+  when pages are rendered on the server.
+- `@rasenganjs/netlify` (Netlify): A Netlify functions folder and its configuration.
+- `@rasenganjs/cloudflare` (Cloudflare Workers): One bundled Worker with every build file loaded ahead of time,
+  static assets, and a `wrangler.toml` (RFC-0009).
+- `@rasenganjs/uzubase` (Uzubase hosting): The same kind of single Worker bundle, sent to Uzubase's deployment
+  interface.
+- `@rasenganjs/serve` (Any machine running Node.js or Bun): Not an adapter: a production server (`rasengan-serve`)
+  that serves a build folder.
 
 Vercel and Netlify are detected from their environment variables at build time. Cloudflare and Uzubase have no
 such variable, so their adapters always run.
@@ -216,15 +222,17 @@ rasengan-server build
 
 ## 5. Where data lives
 
-| What                              | Where                                                                                                                                                        |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Frontend configuration            | `rasengan.config.js`, read at build time. Only the server settings and redirects reach the running application, through the `virtual:rasengan-config` module |
-| Server framework configuration    | `rasengan.server.ts` or `rasengan.server.js`, read by the command line tool                                                                                  |
-| Build options of a frontend build | `dist/client/assets/config.json`: rendering mode, prerendering, runtime, redirects, API settings                                                             |
-| Frontend build output             | `dist/client/` (browser bundle and Vite manifest), `dist/server/` (server rendering bundle), `dist/prerender/` and `static/` (static generation)             |
-| Environment variables             | `.env` files loaded by the runtime adapters. Only variables starting with `RASENGAN_` reach browser code                                                     |
-| Platform bindings on workerd      | `ctx.runtime.env`, given per request                                                                                                                         |
-| Server framework state            | Provider instances, one per class, for the life of the process                                                                                               |
+- **Frontend configuration**: `rasengan.config.js`, read at build time. Only the server settings and redirects reach
+  the running application, through the `virtual:rasengan-config` module.
+- **Server framework configuration**: `rasengan.server.ts` or `rasengan.server.js`, read by the command line tool.
+- **Build options of a frontend build**: `dist/client/assets/config.json`: rendering mode, prerendering, runtime,
+  redirects, API settings.
+- **Frontend build output**: `dist/client/` (browser bundle and Vite manifest), `dist/server/` (server rendering
+  bundle), `dist/prerender/` and `static/` (static generation).
+- **Environment variables**: `.env` files loaded by the runtime adapters. Only variables starting with `RASENGAN_`
+  reach browser code.
+- **Platform bindings on workerd**: `ctx.runtime.env`, given per request.
+- **Server framework state**: Provider instances, one per class, for the life of the process.
 
 ## 6. What is planned
 

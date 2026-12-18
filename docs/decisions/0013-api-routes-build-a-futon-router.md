@@ -38,4 +38,5 @@ the frontend framework is a Futon application from end to end.
 
 ## Revisit when
 
-Several applications need per-route exceptions to folder middleware, or page addresses and API route addresses start colliding.
+Several applications need per-route exceptions to folder middleware, or page addresses and API route addresses
+start colliding.

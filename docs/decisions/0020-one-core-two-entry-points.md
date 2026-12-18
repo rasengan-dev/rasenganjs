@@ -1,11 +1,14 @@
 # Decision 0020: Ecosystem packages have one core and two thin entry points, Futon first
 
-|            |                                                                                                                                                  |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| State      | Accepted                                                                                                                                         |
-| Date       | 2026-08-21                                                                                                                                       |
-| Replaces   | None                                                                                                                                             |
-| Comes from | [RFC-0014](../proposals/RFC-0014-Drizzle-Futon-Native-And-D1-Adapter.md), [RFC-0015](../proposals/RFC-0015-OpenAPI-Documentation-Futon-First.md) |
+|            |                        |
+| ---------- | ---------------------- |
+| State      | Accepted               |
+| Date       | 2026-08-21             |
+| Replaces   | None                   |
+| Comes from | [RFC-0014], [RFC-0015] |
+
+[RFC-0014]: ../proposals/RFC-0014-Drizzle-Futon-Native-And-D1-Adapter.md
+[RFC-0015]: ../proposals/RFC-0015-OpenAPI-Documentation-Futon-First.md
 
 ## Context
 
