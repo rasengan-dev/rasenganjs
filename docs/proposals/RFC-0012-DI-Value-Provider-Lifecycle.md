@@ -1,6 +1,6 @@
 # RFC 0012 - Lifecycle Hooks for Value Providers
 
-**Status:** Draft
+**Status:** Implemented (`@rasenganjs/server` 1.0.0)
 **Author:** Rasengan.js Core Team
 **Date:** 2026-08-15
 

@@ -41,6 +41,19 @@ The tag name is independent of the folder name and of the npm name. The mapping 
 `@rasenganjs/openapi` is not in the release script's list yet. Add it to `scripts/release.ts` and
 `scripts/pkg-path.ts` before its first release from this repository.
 
+## Find what needs a release
+
+For each package, compare the version in its `package.json` with the version on npm:
+
+```bash
+npm view <npm package> version
+```
+
+- **Same version, but commits since the package's last tag** (`git log <last tag>..HEAD -- <package folder>`): the
+  package needs a new version. npm refuses to publish a version twice.
+- **Same version, no commit since the last tag**: nothing to release.
+- **Nothing on npm**: a first publication, with the version already in `package.json`.
+
 ## The release order
 
 A package can only be released once every workspace package it depends on is published at the version it expects.
@@ -75,7 +88,16 @@ Last
   create-rasengan
 ```
 
-The order inside a level does not matter.
+The order inside a level does not matter. Re-derive these levels from the `workspace:` references in each
+`package.json` whenever a package adds or drops a workspace dependency.
+
+- At publication, pnpm replaces each `workspace:*` or `workspace:^` range with the version that the dependency has
+  in the repository at that moment. This is why the dependency must already be on npm at that version.
+- `@rasenganjs/server` declares `@rasenganjs/validators` as a peer dependency only. The server framework can
+  therefore go stable while `validators` stays a beta, and applications that do not validate requests never install
+  it.
+- The `packages` list in `scripts/release.ts` is not in release order (for example, `rasengan-server` comes before
+  `rasengan-runtime`). Follow the levels above, not that list.
 
 `create-rasengan` has no workspace dependency, but it goes last: its templates, in the `rasenganjs-starter`
 repository, name package versions, and a new user would otherwise get a project pointing at versions that are not
@@ -107,12 +129,16 @@ script refuses to run without it.
       `rasengan-server`, `runtime`, `serve`, `vercel`, `netlify` and `create-rasengan`.
 - [ ] A real project works in production: `rasengan build`, then `rasengan-serve ./dist`, and the rendered pages
       match what `rasengan dev` shows. Check a project created with `npx create-rasengan@latest` too, not only the
-      monorepo's own applications: some bugs only appear outside the workspace.
+      monorepo's own applications: some bugs only appear outside the workspace. Type checks and unit tests are not
+      enough: the production build goes through a real bundle, not Vite's development module runner. Before
+      `rasengan` 2.0.0, production pages rendered an empty `<div id="root">` while every check was green, and only
+      a real build, served and fetched, showed it.
 - [ ] Every package being released has a non-empty `## Unreleased` section, or no commit since its last tag
       (`git log <last tag>..HEAD -- <package folder>`).
 - [ ] For a stable release, the list of packages going stable is decided and written down.
-- [ ] For a new major version of `rasengan`, the upgrade guide of the documentation site covers its breaking
-      changes.
+- [ ] For a new major version of `rasengan`, the upgrade guide of the documentation site
+      (`apps/docs-v2/src/app/_routes/(documentation)/docs/(rasengan)/getting-started/upgrading.page.mdx`) covers its
+      breaking changes.
 
 ## Releasing step by step
 

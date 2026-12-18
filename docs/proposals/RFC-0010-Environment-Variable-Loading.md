@@ -1,6 +1,6 @@
 # RFC 0010 — Automatic Server-Side Environment Variable Loading
 
-**Status:** Draft
+**Status:** Implemented (`@rasenganjs/runtime` 1.0.0, used by `rasengan` 2.0.0)
 **Author:** Rasengan.js Core Team
 **Date:** 2026-08-10
 

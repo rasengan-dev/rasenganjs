@@ -1,6 +1,6 @@
 # RFC 0011: `@rasenganjs/sitemap`, Sitemap Generation for Rasengan Frontend Apps
 
-**Status:** Draft
+**Status:** Implemented, in beta (`@rasenganjs/sitemap` 1.0.0-beta.1)
 **Author:** Rasengan.js Core Team
 **Date:** 2026-08-14
 

@@ -1,6 +1,6 @@
 # RFC 0014 - Futon-Native Drizzle Usage, a D1 Adapter, and a Unified Connection Core (`@rasenganjs/drizzle`)
 
-**Status:** Partially Implemented (2026-08-21), Delivery phases 1 to 4 landed, including the `rasengan-server` core fix this RFC depended on, phases 5 (docs and examples) and 6 (publish) still open
+**Status:** Implemented, in beta (`@rasenganjs/drizzle` 1.0.0-beta.3). Phases 1 to 4 landed on 2026-08-21, including the `rasengan-server` core fix this RFC depended on; phases 5 (documentation and examples) and 6 (stable release) are still open
 **Author:** Rasengan.js Core Team
 **Date:** 2026-08-21
 
