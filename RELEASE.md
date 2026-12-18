@@ -42,9 +42,9 @@ the directory name and the npm package name on purpose (see the comment at
 the top of `scripts/pkg-path.ts`), renaming a directory only ever means
 updating that one map, never the slug used everywhere else.
 
-`@rasenganjs/uzubase` and `@rasenganjs/openapi` exist in the workspace but
-are not yet in `scripts/release.ts`'s `packages` list, add them there
-before their first release.
+`@rasenganjs/openapi` exists in the workspace but is not yet in
+`scripts/release.ts`'s `packages` list, add it there before its first
+release.
 
 ## 2. Dependency graph and release order
 
@@ -61,7 +61,6 @@ Tier 0 (no workspace deps, release anytime)
   @rasenganjs/vercel
   @rasenganjs/netlify
   @rasenganjs/cloudflare
-  @rasenganjs/uzubase
   @rasenganjs/shuriken
   @rasenganjs/i18n
   @rasenganjs/image
@@ -192,7 +191,7 @@ For v2.0.0, the scope was decided explicitly rather than defaulted to
 - **Deliberately left on beta**: the ecosystem add-ons
   (`@rasenganjs/ws`, `@rasenganjs/drizzle`, `@rasenganjs/queue`,
   `@rasenganjs/validators`, `@rasenganjs/sitemap`, `@rasenganjs/cloudflare`,
-  `@rasenganjs/uzubase`, `@rasenganjs/io`, `@rasenganjs/openapi`), newer,
+  `@rasenganjs/io`, `@rasenganjs/openapi`), newer,
   less battle-tested, and not required for a basic app to run.
 
 Record this kind of scope decision in the release PR/commit description

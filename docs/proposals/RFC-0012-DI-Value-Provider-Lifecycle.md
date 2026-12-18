@@ -8,7 +8,7 @@
 
 `Container.instantiate()` in `@rasenganjs/server` returns a `useValue` entry before it ever reaches the `instanceof Provider` check that feeds `lifecycleInstances`. A provider registered with `{ provide: Token, useValue: instance }` therefore never gets its `onInit()` called at boot or its `onDestroy()` called at shutdown, even when `instance` is a real `Provider` subclass with both hooks defined.
 
-This is a known, already-documented gap: RFC-0006 (`proposals/RFC-0006-Drizzle-ORM-Integration.md`, section "Dependency on a known constraint") ran into it directly while designing `@rasenganjs/drizzle`'s `DataSource`, worked around it by keeping the database connection as module-level state instead of a `useValue` provider, and explicitly flagged the container fix as "a separate, core-framework RFC/fix, not this package." This RFC is that follow-up.
+This is a known, already-documented gap: RFC-0006 (`docs/proposals/RFC-0006-Drizzle-ORM-Integration.md`, section "Dependency on a known constraint") ran into it directly while designing `@rasenganjs/drizzle`'s `DataSource`, worked around it by keeping the database connection as module-level state instead of a `useValue` provider, and explicitly flagged the container fix as "a separate, core-framework RFC/fix, not this package." This RFC is that follow-up.
 
 The fix is small and localized to `packages/framework/rasengan-server/src/di/container.ts`: track a resolved `useValue` the same way a resolved `useClass` instance is already tracked, using the existing `entry.instance` cache slot as the "already handled" marker so the push into `lifecycleInstances` happens exactly once.
 

@@ -223,7 +223,7 @@ export interface DrizzleAdapter<
   runtime `.name` — inject `DataSource` under that exact name (as
   shown above), not a renamed re-export.
 
-See `proposals/RFC-0006-Drizzle-ORM-Integration.md` in the monorepo for
+See `docs/proposals/RFC-0006-Drizzle-ORM-Integration.md` in the monorepo for
 the full design rationale.
 
 ## License

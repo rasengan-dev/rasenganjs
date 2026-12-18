@@ -1,0 +1,155 @@
+# Releasing
+
+> **Living document.** How a merged change becomes a published npm package. Updated in the same commit as any change
+> to the release scripts, the workflows or the package list.
+>
+> Last updated: 2026-12-18.
+
+## The packages and their tags
+
+Every package is released on its own, with its own version and its own git tag. There is no version shared by the
+whole repository: "version 2" means `rasengan` 2.x.
+
+| Tag                             | npm package              | Folder                               |
+| ------------------------------- | ------------------------ | ------------------------------------ |
+| `v<version>`                    | `rasengan`               | `packages/framework/rasengan`        |
+| `rasengan-futon@<version>`      | `@rasenganjs/futon`      | `packages/framework/futon`           |
+| `rasengan-mdx@<version>`        | `@rasenganjs/mdx`        | `packages/framework/mdx`             |
+| `rasengan-server@<version>`     | `@rasenganjs/server`     | `packages/framework/rasengan-server` |
+| `rasengan-runtime@<version>`    | `@rasenganjs/runtime`    | `packages/platform/runtime`          |
+| `rasengan-image@<version>`      | `@rasenganjs/image`      | `packages/ecosystem/image`           |
+| `rasengan-i18n@<version>`       | `@rasenganjs/i18n`       | `packages/ecosystem/i18n`            |
+| `rasengan-theme@<version>`      | `@rasenganjs/theme`      | `packages/ecosystem/theme`           |
+| `rasengan-kurama@<version>`     | `@rasenganjs/kurama`     | `packages/ecosystem/kurama`          |
+| `rasengan-kage-demo@<version>`  | `@rasenganjs/kage-demo`  | `packages/ecosystem/kage-demo`       |
+| `rasengan-io@<version>`         | `@rasenganjs/io`         | `packages/ecosystem/io`              |
+| `rasengan-ws@<version>`         | `@rasenganjs/ws`         | `packages/ecosystem/ws`              |
+| `rasengan-validators@<version>` | `@rasenganjs/validators` | `packages/ecosystem/validators`      |
+| `rasengan-drizzle@<version>`    | `@rasenganjs/drizzle`    | `packages/ecosystem/drizzle`         |
+| `rasengan-queue@<version>`      | `@rasenganjs/queue`      | `packages/ecosystem/queue`           |
+| `rasengan-sitemap@<version>`    | `@rasenganjs/sitemap`    | `packages/ecosystem/sitemap`         |
+| `rasengan-serve@<version>`      | `@rasenganjs/serve`      | `packages/deploy/serve`              |
+| `rasengan-vercel@<version>`     | `@rasenganjs/vercel`     | `packages/deploy/vercel`             |
+| `rasengan-netlify@<version>`    | `@rasenganjs/netlify`    | `packages/deploy/netlify`            |
+| `rasengan-cloudflare@<version>` | `@rasenganjs/cloudflare` | `packages/deploy/cloudflare`         |
+| `rasengan-shuriken@<version>`   | `@rasenganjs/shuriken`   | `packages/cli/shuriken`              |
+| `create-rasengan@<version>`     | `create-rasengan`        | `packages/cli/create-rasengan`       |
+
+The tag name is independent of the folder name and of the npm name. The mapping lives in one place,
+`scripts/pkg-path.ts`, and is used by `scripts/release.ts`, `scripts/publishCI.ts` and both workflows.
+
+`@rasenganjs/openapi` is not in the release script's list yet. Add it to `scripts/release.ts` and
+`scripts/pkg-path.ts` before its first release from this repository.
+
+## The release order
+
+A package can only be released once every workspace package it depends on is published at the version it expects.
+Otherwise its `workspace:*` dependencies resolve to whatever was published last. Release from the bottom up:
+
+```
+Level 0, no workspace dependency
+  @rasenganjs/futon, @rasenganjs/mdx, @rasenganjs/vercel, @rasenganjs/netlify,
+  @rasenganjs/cloudflare, @rasenganjs/shuriken, @rasenganjs/i18n,
+  @rasenganjs/image, @rasenganjs/kage-demo, @rasenganjs/kurama, @rasenganjs/theme
+
+Level 1
+  @rasenganjs/runtime      needs futon
+  @rasenganjs/validators   needs futon
+
+Level 2
+  rasengan                 needs futon, runtime
+  @rasenganjs/serve        needs futon, runtime
+  @rasenganjs/server       needs futon, runtime (validators only as a peer dependency)
+
+Level 3
+  @rasenganjs/sitemap      needs rasengan
+  @rasenganjs/drizzle      needs futon, server
+  @rasenganjs/openapi      needs futon, server, validators
+  @rasenganjs/queue        needs server
+  @rasenganjs/ws           needs server, runtime
+
+Level 4
+  @rasenganjs/io           needs runtime, server, ws
+
+Last
+  create-rasengan
+```
+
+The order inside a level does not matter.
+
+`create-rasengan` has no workspace dependency, but it goes last: its templates, in the `rasenganjs-starter`
+repository, name package versions, and a new user would otherwise get a project pointing at versions that are not
+published yet.
+
+## Versions
+
+- A version containing `beta` or `alpha` is published under that npm distribution tag; any other version becomes
+  `latest`.
+- Alpha tags get no GitHub release, but are still published.
+- Going stable does not have to include every package. For `rasengan` 2.0.0, `rasengan`, `futon`, `runtime`,
+  `server`, `serve`, `vercel`, `netlify` and `create-rasengan` went stable, and the ecosystem packages stayed in
+  beta. Write that scope in the release commit when it happens again.
+
+## Changelogs
+
+Every package keeps a `## Unreleased` section at the top of its `CHANGELOG.md`, even when it is empty: the release
+script refuses to run without it.
+
+- When a user-facing change lands, add a line under `## Unreleased` in the same pull request.
+- At release time, the script adds entries generated from the Conventional Commits since the package's last tag,
+  renames `## Unreleased` to `## <version> (<date>)`, and adds a new empty `## Unreleased`. Do not edit this by hand
+  during the release.
+
+## Before releasing
+
+- [ ] `pnpm run build` at the root succeeds.
+- [ ] The tests of every package being released pass, and at least those of `rasengan`, `futon`,
+      `rasengan-server`, `runtime`, `serve`, `vercel`, `netlify` and `create-rasengan`.
+- [ ] A real project works in production: `rasengan build`, then `rasengan-serve ./dist`, and the rendered pages
+      match what `rasengan dev` shows. Check a project created with `npx create-rasengan@latest` too, not only the
+      monorepo's own applications: some bugs only appear outside the workspace.
+- [ ] Every package being released has a non-empty `## Unreleased` section, or no commit since its last tag
+      (`git log <last tag>..HEAD -- <package folder>`).
+- [ ] For a stable release, the list of packages going stable is decided and written down.
+- [ ] For a new major version of `rasengan`, the upgrade guide of the documentation site covers its breaking
+      changes.
+
+## Releasing step by step
+
+1. **Run the checks above.** Fix or explicitly accept each failure first.
+2. **Clean the working tree.** The script runs `git add -A` before its commit, so anything uncommitted ends up in
+   the release commit.
+3. **Write down the order** of the packages to release, from the levels above.
+4. **Optionally, try a dry run** with `pnpm run release --dry`: same questions, same version and changelog changes,
+   no commit, no tag, no push. Look at `git diff`, then discard it with `git checkout -- .`.
+5. **Release each package, in order**, with `pnpm run release`. The script (a wrapper around
+   `@vitejs/release-scripts`):
+   - asks which package to release;
+   - runs `publint` on it and asks whether to go on if it reports something;
+   - asks for the version: choose `custom` and type it (`2.1.0`, `1.0.0-beta.4`);
+   - asks to confirm the tag;
+   - updates `package.json` and `CHANGELOG.md`, commits `release: <tag>`, creates the tag;
+   - **pushes the branch and the tag right away**, which starts the publication. Confirming the tag is the last
+     moment to stop.
+6. **Watch the publication** of each tag (see below). If one package fails in the middle, the ones before it are
+   already published: fix the failing one and tag it again, do not redo the whole round.
+7. **After the release**: check that a GitHub release exists for each tag that is not an alpha, update the
+   documentation site for user-facing changes, then announce.
+
+## What happens after a tag is pushed
+
+- **`publish.yml`** runs for tags matching `v*`, `create-rasengan*` and `rasengan-*`. It installs, builds, and runs
+  `pnpm run ci-publish` (`scripts/publishCI.ts`), which publishes the package with the npm token of the right npm
+  organization (`MAIN_NPM_TOKEN` or `SECONDARY_NPM_TOKEN`). It is the only thing that publishes to npm.
+- **`release-tag.yml`** runs for the same tags and creates the GitHub release, except for alpha tags.
+
+Both only run in `rasengan-dev/rasenganjs`, never in a fork.
+
+## When something goes wrong
+
+- **Wrong version published**: npm never lets a version be published twice. Publish a new patch version instead of
+  removing the old one, unless the release is truly broken and still inside npm's removal window.
+- **Tag pushed, publication failed**: fix the cause. If nothing reached npm, delete and recreate the tag; otherwise
+  move to the next version.
+- **Released out of order**: a package now depends on an old version of another workspace package. Release a patch
+  of that package to pick up the right version.

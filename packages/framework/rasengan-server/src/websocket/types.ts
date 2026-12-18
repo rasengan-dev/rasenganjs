@@ -2,7 +2,7 @@
  * @module WebSocket — runtime-agnostic types (re-exported)
  *
  * These types are the "internal WebSocket abstraction" described in
- * RFC-0001 (proposals/RFC-0001-Runtime-Agnostic-WebSocket-Architecture.md).
+ * RFC-0001 (docs/proposals/RFC-0001-Runtime-Agnostic-WebSocket-Architecture.md).
  * They are defined in `@rasenganjs/runtime`, not here, because the runtime
  * adapters (Node, Bun, workerd, ...) construct `WebSocketConnection`
  * instances by wrapping their native APIs and need these types without

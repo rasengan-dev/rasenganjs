@@ -59,7 +59,7 @@ export type EcosystemPackage = {
 
 /**
  * Every published package, grouped by layer. Internal-only packages
- * (`@rasenganjs/runtime`, `uzubase`, `openapi`) are left out on purpose.
+ * (`@rasenganjs/runtime`, `openapi`) are left out on purpose.
  * Status mirrors the version in each package.json (a prerelease tag = beta).
  */
 export const PACKAGES: EcosystemPackage[] = [

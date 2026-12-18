@@ -5,7 +5,7 @@ class, type, and function, and the mechanics behind them. For "how do I
 use this in my app," see [README.md](./README.md) instead.
 
 Status: **Phase 1 (Core) + Phase 2 (Time) + Phase 3 (Redis)** of
-RFC-0004 — see `proposals/RFC-0004-Background-Job-Queues.md` in the
+RFC-0004 — see `docs/proposals/RFC-0004-Background-Job-Queues.md` in the
 monorepo root for the full multi-phase plan.
 
 ## 1. Design

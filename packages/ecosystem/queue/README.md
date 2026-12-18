@@ -277,7 +277,7 @@ the adapter's Redis clients itself, do it after `app.close()` resolves.
   doesn't yet deliver `BLMOVE`'s usual near-zero-latency wakeup —
   throughput is still bounded by that poll interval.
 
-See `proposals/RFC-0004-Background-Job-Queues.md` in the monorepo for
+See `docs/proposals/RFC-0004-Background-Job-Queues.md` in the monorepo for
 the full roadmap, and [ARCHITECTURE.md](./ARCHITECTURE.md) for how the
 package works internally.
 

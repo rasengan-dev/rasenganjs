@@ -66,7 +66,7 @@ This is a deliberate, documented design choice — and a correct one _for a sing
 
 ## This is exactly the shape RFC-0004 already anticipated, but only at the whole-process granularity
 
-RFC-0004 (`proposals/RFC-0004-Background-Job-Queues.md`) lists as an explicit goal: _"Producer/consumer split: a process can enqueue without consuming (`worker: false`)."_ This works today, and is tested (`integration.test.ts`, `'worker: false — .add() still enqueues, nothing processes until a separate worker: true instance drains the same adapter'`): a producer app registers the _same_ `Queue` class (real handlers included) with `worker: false`, so nothing in that process ever polls, for _any_ queue it holds.
+RFC-0004 (`docs/proposals/RFC-0004-Background-Job-Queues.md`) lists as an explicit goal: _"Producer/consumer split: a process can enqueue without consuming (`worker: false`)."_ This works today, and is tested (`integration.test.ts`, `'worker: false — .add() still enqueues, nothing processes until a separate worker: true instance drains the same adapter'`): a producer app registers the _same_ `Queue` class (real handlers included) with `worker: false`, so nothing in that process ever polls, for _any_ queue it holds.
 
 That's whole-process producer/consumer split. It has no answer for a process that needs to be `worker: true` — a genuine consumer — for queue A, while remaining a pure producer for a _different_ queue B. There is currently no way to say "start real worker loops for my queues, except this one" within one `createQueuePlugin()` instance; `worker` is all-or-nothing across every `Queue` that instance's `register()` sees.
 
