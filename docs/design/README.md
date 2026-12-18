@@ -7,6 +7,6 @@ The design steps of Rasengan.js, each decided with its reasoning. **A step is fr
 - open questions are tracked in the [roadmap](../roadmap.md);
 - the current state of the system is in [architecture.md](../architecture.md).
 
-| Step                | Document                                         | State         |
-| ------------------- | ------------------------------------------------ | ------------- |
-| 1. Vision and scope | [01-vision-and-scope.md](01-vision-and-scope.md) | To be written |
+| Step                | Document                                         | State |
+| ------------------- | ------------------------------------------------ | ----- |
+| 1. Vision and scope | [01-vision-and-scope.md](01-vision-and-scope.md) | Draft |
