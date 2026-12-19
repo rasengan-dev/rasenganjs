@@ -14,7 +14,7 @@ import { ChatGateway } from './chat.gateway.js';
  *
  * Presence is per-process by design — a client only ever lives on the
  * process holding its connection (see the design note in
- * packages/ecosystem/ws/src/types.ts), so this demo's member lists and
+ * packages/server/ws/src/types.ts), so this demo's member lists and
  * counts are exact as long as it runs single-process (the default
  * MemoryGatewayAdapter setup).
  */

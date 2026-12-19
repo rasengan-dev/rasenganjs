@@ -10,7 +10,7 @@
 
 This is a known, already-documented gap: RFC-0006 (`docs/proposals/RFC-0006-Drizzle-ORM-Integration.md`, section "Dependency on a known constraint") ran into it directly while designing `@rasenganjs/drizzle`'s `DataSource`, worked around it by keeping the database connection as module-level state instead of a `useValue` provider, and explicitly flagged the container fix as "a separate, core-framework RFC/fix, not this package." This RFC is that follow-up.
 
-The fix is small and localized to `packages/framework/rasengan-server/src/di/container.ts`: track a resolved `useValue` the same way a resolved `useClass` instance is already tracked, using the existing `entry.instance` cache slot as the "already handled" marker so the push into `lifecycleInstances` happens exactly once.
+The fix is small and localized to `packages/server/rasengan-server/src/di/container.ts`: track a resolved `useValue` the same way a resolved `useClass` instance is already tracked, using the existing `entry.instance` cache slot as the "already handled" marker so the push into `lifecycleInstances` happens exactly once.
 
 ---
 
@@ -21,7 +21,7 @@ The fix is small and localized to `packages/framework/rasengan-server/src/di/con
 `Container.instantiate()` resolves a provider entry in priority order: cached instance, then `useValue`, then `useClass` construction. Only the `useClass` construction path pushes the resulting instance into `lifecycleInstances`:
 
 ```ts
-// packages/framework/rasengan-server/src/di/container.ts (current)
+// packages/server/rasengan-server/src/di/container.ts (current)
 private instantiate(entry, fallbackToken, ownerScope): any {
   if (entry.instance !== undefined) return entry.instance;
 
@@ -46,7 +46,7 @@ private instantiate(entry, fallbackToken, ownerScope): any {
 RFC-0003 (Module-Scoped Dependency Injection) states as one of its explicit goals: "Eager resolution of all declared providers; `onInit()` guaranteed." `ServerApp.compile()` honors this by eagerly resolving every declared provider before calling `container.initAll()`:
 
 ```ts
-// packages/framework/rasengan-server/src/server/app.ts, around line 439
+// packages/server/rasengan-server/src/server/app.ts, around line 439
 for (const mod of flatModules) {
   const scoped = container.forModule(mod);
   for (const provider of moduleProviders.get(mod)!) {
@@ -65,7 +65,7 @@ The workaround is reasonable and already shipped, this RFC does not ask to undo 
 
 ## The current test suite documents the bug as intended behavior
 
-`packages/framework/rasengan-server/src/__tests__/container.test.ts:249` has a test named `does not track useValue providers` that registers a plain object literal with an `onInit` method via `useValue`, resolves it, calls `initAll()`, and asserts `initCalled` stayed `false`. That assertion happens to remain correct after this fix too (see "Non-goals" below), but the test's name and framing describe the gap as a deliberate feature rather than an oversight. It needs to be joined by a second test that proves the opposite case: a `useValue` entry that IS a `Provider` subclass DOES get its `onInit()`/`onDestroy()` called.
+`packages/server/rasengan-server/src/__tests__/container.test.ts:249` has a test named `does not track useValue providers` that registers a plain object literal with an `onInit` method via `useValue`, resolves it, calls `initAll()`, and asserts `initCalled` stayed `false`. That assertion happens to remain correct after this fix too (see "Non-goals" below), but the test's name and framing describe the gap as a deliberate feature rather than an oversight. It needs to be joined by a second test that proves the opposite case: a `useValue` entry that IS a `Provider` subclass DOES get its `onInit()`/`onDestroy()` called.
 
 ---
 
@@ -89,7 +89,7 @@ The workaround is reasonable and already shipped, this RFC does not ask to undo 
 ## The fix
 
 ```ts
-// packages/framework/rasengan-server/src/di/container.ts (proposed)
+// packages/server/rasengan-server/src/di/container.ts (proposed)
 private instantiate(entry, fallbackToken, ownerScope): any {
   if (entry.instance !== undefined) return entry.instance;
 

@@ -163,13 +163,13 @@ multipart/form-data Request
 
 ## Placement
 
-`packages/framework/futon/src/middlewares/upload/`
+`packages/core/futon/src/middlewares/upload/`
 
 - `index.ts` — `fileUpload()`, instance methods, orchestration
 - `types.ts` — `UploadedFile`, `StorageEngine`, `UploadOptions`, error codes
 - `memory.ts` — `MemoryStorage` (default)
 
-`packages/framework/futon/src/upload/disk.ts` — `DiskStorage`, exposed **only** through the `./upload/disk` subpath export. This is the same isolation principle as `@rasenganjs/ws`'s type-only `ioredis` import, applied at the package-exports level: importing the main entry never pulls `node:fs`, so workerd/WinterCG bundles stay clean. `MemoryStorage` works on every runtime.
+`packages/core/futon/src/upload/disk.ts` — `DiskStorage`, exposed **only** through the `./upload/disk` subpath export. This is the same isolation principle as `@rasenganjs/ws`'s type-only `ioredis` import, applied at the package-exports level: importing the main entry never pulls `node:fs`, so workerd/WinterCG bundles stay clean. `MemoryStorage` works on every runtime.
 
 ## DiskStorage mechanics
 

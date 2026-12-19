@@ -10,7 +10,7 @@
 
 This RFC proposes `@rasenganjs/cloudflare`, a new deploy adapter mirroring `@rasenganjs/vercel`'s and `@rasenganjs/netlify`'s shape (a `configure()` export wired into `rasengan.config.js`'s `adapter` option), plus a small, additive, backward-compatible change to four existing `rasengan/server`-reachable functions (`createRequestHandler`, `createMatchRoutesGuard`, `createApiRouterMiddleware`, and `entry.server.tsx`'s `render()`) so they can be driven by pre-loaded modules instead of always dynamically importing by path. Static assets are served via Cloudflare's modern **Workers Assets** feature (`wrangler.toml`'s `[assets]` block), the same "CDN serves static files directly, function only handles the rest" split Vercel's `handle: 'filesystem'` route and Netlify's static redirects already establish.
 
-`@rasenganjs/runtime`'s `WorkerdProdAdapter` (`packages/platform/runtime/src/adapters/workerd/`) already exists at the low-level HTTP layer — this RFC is entirely about the deploy-time packaging problem above it, not about talking to workerd's `fetch` event model, which is already solved.
+`@rasenganjs/runtime`'s `WorkerdProdAdapter` (`packages/core/runtime/src/adapters/workerd/`) already exists at the low-level HTTP layer — this RFC is entirely about the deploy-time packaging problem above it, not about talking to workerd's `fetch` event model, which is already solved.
 
 ---
 
@@ -24,7 +24,7 @@ This RFC proposes `@rasenganjs/cloudflare`, a new deploy adapter mirroring `@ras
 
 ## The blocker: dynamic `import()` by computed path doesn't work on workerd
 
-`createRequestHandler`, `createMatchRoutesGuard`, and `createApiRouterMiddleware` (`packages/framework/rasengan/src/server/node/{index.tsx,match-routes-guard.ts,api-router-middleware.ts}`) all do some variant of:
+`createRequestHandler`, `createMatchRoutesGuard`, and `createApiRouterMiddleware` (`packages/frontend/rasengan/src/server/node/{index.tsx,match-routes-guard.ts,api-router-middleware.ts}`) all do some variant of:
 
 ```ts
 const AppRouter = await (
@@ -298,7 +298,7 @@ directory = ".cloudflare/assets"
 
 ## 5. Package layout
 
-`packages/deploy/cloudflare/` — same file set as `@rasenganjs/netlify`: `index.ts`, `package.json`, `tsconfig.json`, `tsup.config.ts` (`external: ['rasengan']`), `README.md`, `CHANGELOG.md`. New dependency: `esbuild` (already present transitively throughout the monorepo's toolchain, but not currently a direct dependency of any deploy package — this would be the first).
+`packages/frontend/adapters/cloudflare/` — same file set as `@rasenganjs/netlify`: `index.ts`, `package.json`, `tsconfig.json`, `tsup.config.ts` (`external: ['rasengan']`), `README.md`, `CHANGELOG.md`. New dependency: `esbuild` (already present transitively throughout the monorepo's toolchain, but not currently a direct dependency of any deploy package — this would be the first).
 
 `Adapters.CLOUDFLARE = 'cloudflare'` added to `core/plugins/index.ts`'s `Adapters` const (same enum `VERCEL`/`NETLIFY` already live in), and a matching `case Adapters.CLOUDFLARE` in `prepareToDeploy()`'s switch. `detectDeploymentPlatform()` (`server/runtime/detect-runtime.ts`) gains a Cloudflare-specific env var check — needs research into what Cloudflare's own CI build environment actually sets (Vercel sets `VERCEL=1`, Netlify sets `NETLIFY=true`; Cloudflare Pages/Workers CI env vars need confirming before implementation, see Open Questions).
 

@@ -2,7 +2,7 @@
 // went through a directory-renaming/consolidation pass (rasengan-*
 // prefixes dropped from ecosystem/cli/deploy directories, the four
 // separate rasengan-runtime-{node,bun,workerd} packages merged into one
-// packages/platform/runtime with adapter subpath exports) that this map
+// packages/core/runtime with adapter subpath exports) that this map
 // didn't originally track. `pkg` here is a release-tag/changelog slug —
 // decoupled from both the directory name and the npm package.json
 // "name" (e.g. rasengan-server's tag is "rasengan-server@x", its npm
@@ -15,30 +15,30 @@
 // default while release.ts got fixed: two independent maps, one updated.
 export const pkgPath: Record<string, string> = {
   'create-rasengan': 'packages/cli/create-rasengan',
-  rasengan: 'packages/framework/rasengan',
-  'rasengan-futon': 'packages/framework/futon',
-  'rasengan-mdx': 'packages/framework/mdx',
-  'rasengan-server': 'packages/framework/rasengan-server',
-  'rasengan-image': 'packages/ecosystem/image',
-  'rasengan-i18n': 'packages/ecosystem/i18n',
-  'rasengan-theme': 'packages/ecosystem/theme',
-  'rasengan-kurama': 'packages/ecosystem/kurama',
-  'rasengan-kage-demo': 'packages/ecosystem/kage-demo',
-  'rasengan-io': 'packages/ecosystem/io',
-  'rasengan-ws': 'packages/ecosystem/ws',
-  'rasengan-validators': 'packages/ecosystem/validators',
-  'rasengan-drizzle': 'packages/ecosystem/drizzle',
-  'rasengan-queue': 'packages/ecosystem/queue',
-  'rasengan-sitemap': 'packages/ecosystem/sitemap',
-  'rasengan-serve': 'packages/deploy/serve',
-  'rasengan-vercel': 'packages/deploy/vercel',
-  'rasengan-netlify': 'packages/deploy/netlify',
-  'rasengan-cloudflare': 'packages/deploy/cloudflare',
+  rasengan: 'packages/frontend/rasengan',
+  'rasengan-futon': 'packages/core/futon',
+  'rasengan-mdx': 'packages/frontend/mdx',
+  'rasengan-server': 'packages/server/rasengan-server',
+  'rasengan-image': 'packages/frontend/image',
+  'rasengan-i18n': 'packages/frontend/i18n',
+  'rasengan-theme': 'packages/frontend/theme',
+  'rasengan-kurama': 'packages/frontend/kurama',
+  'rasengan-kage-demo': 'packages/frontend/kage-demo',
+  'rasengan-io': 'packages/server/io',
+  'rasengan-ws': 'packages/server/ws',
+  'rasengan-validators': 'packages/server/validators',
+  'rasengan-drizzle': 'packages/server/drizzle',
+  'rasengan-queue': 'packages/server/queue',
+  'rasengan-sitemap': 'packages/frontend/sitemap',
+  'rasengan-serve': 'packages/frontend/adapters/serve',
+  'rasengan-vercel': 'packages/frontend/adapters/vercel',
+  'rasengan-netlify': 'packages/frontend/adapters/netlify',
+  'rasengan-cloudflare': 'packages/frontend/adapters/cloudflare',
   'rasengan-shuriken': 'packages/cli/shuriken',
   // Single package now (adapters/node|bun|workerd subpath exports) —
   // the old rasengan-runtime-{node,bun,workerd} slugs are retired, not
   // remapped, since those are no longer independently publishable units.
-  'rasengan-runtime': 'packages/platform/runtime',
+  'rasengan-runtime': 'packages/core/runtime',
 };
 
 export function getPkgDir(pkg: string): string {

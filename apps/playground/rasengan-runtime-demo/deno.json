@@ -1,5 +1,5 @@
 {
   "imports": {
-    "@rasenganjs/runtime": "../../packages/platform/rasengan-runtime/dist/index.js"
+    "@rasenganjs/runtime": "../../packages/core/runtime/dist/index.js"
   }
 }

@@ -46,15 +46,15 @@ This RFC proposes fixes for all three in three phases, none changing public API.
 
 ## Where the cycles go
 
-### A. `incomingToRequest` — packages/platform/runtime/src/adapters/node/request.ts
+### A. `incomingToRequest` — packages/core/runtime/src/adapters/node/request.ts
 
 Every request constructs a full undici `Request`: WHATWG URL parse, header-list validation, abort-signal wiring, plus an `Object.entries().filter().map()` triple pass over headers. For non-GET methods the body is **fully buffered** through event listeners, handed to `Request` (which re-wraps it as a stream), then re-read by `ctx.request.json()` — two copies and extra microtask ticks. `@hono/node-server` instead dispatches on a lazy Request shim and only materializes the real object when a handler touches it; on a typical GET it never does.
 
-### B. Response writing — packages/platform/runtime/src/adapters/node/server.ts
+### B. Response writing — packages/core/runtime/src/adapters/node/server.ts
 
 Every body — including the ~20-byte payload from `Response.json()` — goes through `body.getReader()` and a recursive promise-per-chunk pump before `res.end()`. Hono's node-server writes static bodies with a single `res.end(buffer)`. At small payload sizes the stream machinery costs more than the actual I/O.
 
-### C. `Futon.fetch` — packages/framework/futon/src/app/index.ts
+### C. `Futon.fetch` — packages/core/futon/src/app/index.ts
 
 Per request, today:
 
@@ -164,8 +164,8 @@ Known hazards, called out for review:
 
 **Amended at implementation time.** Shipped exactly as drafted, with one scope narrowing and one hazard confirmed and fixed:
 
-- **Scoped to GET/HEAD only** (`packages/platform/runtime/src/adapters/node/lazy-request.ts`). Non-GET/HEAD requests keep building a real `Request` eagerly — the benchmark evidence (post-json already at parity with Hono) shows there's no GET-shaped cost to defer once a body is involved, so narrowing the shim's blast radius to exactly the cost the RFC identifies costs nothing and keeps RFC-0002 (uploads) and the streaming-body path (3a) completely untouched.
-- **The `instanceof` hazard is real, not theoretical.** Empirically confirmed: Node's native `Request` constructor reads internal slots directly rather than duck-typing through getters, so `new Request(shim, init)` throws (`Cannot read properties of undefined (reading 'window')`) even though `shim instanceof Request` is `true`. `packages/framework/futon/src/middlewares/body-limit.ts` does exactly `new Request(ctx.request, {...})` — fixed by exporting a `Symbol.for('rasenganjs.request.materialize')` escape hatch (`materializeRequest()` in the runtime package, duplicated as a local no-import check in `body-limit.ts`, matching the existing `RAW_BODY` registry-symbol decoupling pattern from Phase 2) that resolves a lazy shim to its real, memoized `Request` before it's used as constructor input. In practice this path is unreachable today (GET/HEAD never has a body, and `bodyLimit` returns early when `!body`), but it's wired defensively and covered by a dedicated test since the RFC explicitly calls this out as needing one.
+- **Scoped to GET/HEAD only** (`packages/core/runtime/src/adapters/node/lazy-request.ts`). Non-GET/HEAD requests keep building a real `Request` eagerly — the benchmark evidence (post-json already at parity with Hono) shows there's no GET-shaped cost to defer once a body is involved, so narrowing the shim's blast radius to exactly the cost the RFC identifies costs nothing and keeps RFC-0002 (uploads) and the streaming-body path (3a) completely untouched.
+- **The `instanceof` hazard is real, not theoretical.** Empirically confirmed: Node's native `Request` constructor reads internal slots directly rather than duck-typing through getters, so `new Request(shim, init)` throws (`Cannot read properties of undefined (reading 'window')`) even though `shim instanceof Request` is `true`. `packages/core/futon/src/middlewares/body-limit.ts` does exactly `new Request(ctx.request, {...})` — fixed by exporting a `Symbol.for('rasenganjs.request.materialize')` escape hatch (`materializeRequest()` in the runtime package, duplicated as a local no-import check in `body-limit.ts`, matching the existing `RAW_BODY` registry-symbol decoupling pattern from Phase 2) that resolves a lazy shim to its real, memoized `Request` before it's used as constructor input. In practice this path is unreachable today (GET/HEAD never has a body, and `bodyLimit` returns early when `!body`), but it's wired defensively and covered by a dedicated test since the RFC explicitly calls this out as needing one.
 - The WebSocket upgrade path (RFC-0001, always a GET handshake) needed no code change — `ctx.request` in `WebSocketContext` just works, tested with the flag on.
 
 **Measured (bench/http, 2026-07-21, Node 22.22, same machine as the 2026-07-19 baseline, `RASENGAN_LAZY_REQUEST=1`):**

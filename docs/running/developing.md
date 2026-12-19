@@ -3,7 +3,7 @@
 > **Living document.** How to install the repository, build it, test it and try a change. Updated in the same commit
 > as any change to a command, a port, a variable or a service to start.
 >
-> Last updated: 2026-12-18.
+> Last updated: 2026-12-19.
 
 ## Requirements
 
@@ -69,7 +69,7 @@ commands on every pull request and on every push to `main`.
 Run the tests from the package folder:
 
 ```bash
-cd packages/framework/futon
+cd packages/core/futon
 pnpm run test
 ```
 

@@ -44,6 +44,7 @@ Do not write one for a choice that is easy to undo and affects one file.
 - [Decision 0021]: A queue worker reserves only what it can run, and renews what it holds. Accepted, 2026-10-09.
 - [Decision 0022]: Every library ships ECMAScript modules, CommonJS and type declarations, with a changelog.
   Accepted, 2026-07-21.
+- [Decision 0023]: Packages are grouped by product, in one repository. Accepted, 2026-12-19.
 
 [Decision 0001]: 0001-futon-stays-http-only.md
 [Decision 0002]: 0002-file-uploads-in-futon.md
@@ -67,6 +68,7 @@ Do not write one for a choice that is easy to undo and affects one file.
 [Decision 0020]: 0020-one-core-two-entry-points.md
 [Decision 0021]: 0021-queue-workers-reserve-only-what-they-can-run.md
 [Decision 0022]: 0022-library-package-outputs.md
+[Decision 0023]: 0023-packages-grouped-by-product.md
 
 ## Template
 

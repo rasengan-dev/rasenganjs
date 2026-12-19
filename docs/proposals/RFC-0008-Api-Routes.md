@@ -24,7 +24,7 @@ This RFC builds directly on RFC-0007: it only exists because `rasengan` now runs
 
 ## Rasengan is already a Futon app; API routes should be "just Futon"
 
-Because of RFC-0007, every server surface in this repo (`server/dev/server.ts`, `createRequestHandler`, `@rasenganjs/serve`, the generated Vercel handler) is a `Futon` instance composing middleware. Futon's own `Router` (`packages/framework/futon/src/router/index.ts`) already has everything an API route needs: 7 HTTP-method shortcuts, `:param` dynamic segments, route-level middleware, scoped `.group()`, and O(k) radix-tree dispatch. `_api` doesn't need to invent request/response handling, param parsing, or middleware composition — it needs to invent a **file-to-`Router`-registration** layer, nothing else.
+Because of RFC-0007, every server surface in this repo (`server/dev/server.ts`, `createRequestHandler`, `@rasenganjs/serve`, the generated Vercel handler) is a `Futon` instance composing middleware. Futon's own `Router` (`packages/core/futon/src/router/index.ts`) already has everything an API route needs: 7 HTTP-method shortcuts, `:param` dynamic segments, route-level middleware, scoped `.group()`, and O(k) radix-tree dispatch. `_api` doesn't need to invent request/response handling, param parsing, or middleware composition — it needs to invent a **file-to-`Router`-registration** layer, nothing else.
 
 ## Prior art in this repo: `app.router.ts`'s wrapper file is more friction than necessary
 
@@ -160,7 +160,7 @@ This is the middleware's own terminal behavior (§5, point 3) — it never deleg
 
 ## 7. Error handling
 
-Reuses Futon's existing `HttpError` hierarchy (`packages/framework/futon/src/errors/index.ts`) instead of inventing a new error shape:
+Reuses Futon's existing `HttpError` hierarchy (`packages/core/futon/src/errors/index.ts`) instead of inventing a new error shape:
 
 ```ts
 throw new NotFoundError('User not found'); // → { error: { message: "User not found", status: 404 } }

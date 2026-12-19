@@ -4,7 +4,7 @@
 > changes meaning or replaces another, it is corrected here first. In parentheses: the name in the code, when it
 > differs.
 >
-> Last updated: 2026-12-18.
+> Last updated: 2026-12-19.
 
 ## The project
 
@@ -21,8 +21,8 @@ dependency.
 
 **Runtime platform** (`@rasenganjs/runtime`): the runtime adapters and the runtime utilities.
 
-**Ecosystem package**: a package that adds a feature to one of the frameworks without being part of it, under
-`packages/ecosystem/`.
+**Ecosystem package**: a package that adds a feature to one of the frameworks without being part of it, next to the
+framework it extends: under `packages/frontend/` or `packages/server/`.
 
 **Playground**: a small application under `apps/playground/` used to try a feature by hand.
 

@@ -18,7 +18,7 @@ The actual route enumeration work is almost entirely already built: `getAllRoute
 
 ## What already exists (and is directly reusable)
 
-- **`getAllRoutesPath(routes: RouteObject[])`** (`packages/framework/rasengan/src/routing/utils/generate-routes.tsx:644-704`) returns `{ paths: string[], error: Set<string> }`, a flat, deduplicated list of every concrete URL the app can produce, dynamic segments already resolved via each page's `generatePaths()`. This is exactly a sitemap's input.
+- **`getAllRoutesPath(routes: RouteObject[])`** (`packages/frontend/rasengan/src/routing/utils/generate-routes.tsx:644-704`) returns `{ paths: string[], error: Set<string> }`, a flat, deduplicated list of every concrete URL the app can produce, dynamic segments already resolved via each page's `generatePaths()`. This is exactly a sitemap's input.
 - **`generateRoutes(router: RouterComponent)`** builds the `RouteObject[]` tree `getAllRoutesPath()` consumes, uniformly for both file-based and config-based routing (`defineRouter()` produces the same `RouterComponent` shape flat-file routing does, confirmed by tracing both through the same `generateRoutes()` call).
 - **`preRenderApp()`** (`server/node/pre-render.tsx:144-154`) already calls exactly this pair (`generateRoutes` then `getAllRoutesPath`) today, to know what to prerender. A sitemap generator's route-collection step is a near-verbatim copy of code that already exists and already ships.
 - **`@rasenganjs/vercel`/`@rasenganjs/netlify`** already establish the precedent for a post-build tool that reads `config.json` off disk and picks the right output directory based on `ssr`/`prerender` mode (`config.prerender ? 'static' : config.ssr ? 'dist/client' : 'dist'`). `@rasenganjs/sitemap` reuses that exact selection logic rather than inventing new rules.
@@ -122,7 +122,7 @@ A single-purpose bin script, no `dev`/`watch` mode (sitemaps are a build-output 
 
 ## 5. Package layout
 
-`packages/ecosystem/sitemap/`, matching `@rasenganjs/theme`'s established ecosystem-package shape (`package.json` with `exports["."]` for `defineSitemapConfig`, a separate `bin` entry for the CLI, `tsup.config.ts`, `CHANGELOG.md`, `README.md`). `rasengan` becomes a `peerDependency` (needed for the new exports from §2), not a `dependency`, matching how `@rasenganjs/vercel`/`@rasenganjs/netlify` already declare it.
+`packages/frontend/sitemap/`, matching `@rasenganjs/theme`'s established ecosystem-package shape (`package.json` with `exports["."]` for `defineSitemapConfig`, a separate `bin` entry for the CLI, `tsup.config.ts`, `CHANGELOG.md`, `README.md`). `rasengan` becomes a `peerDependency` (needed for the new exports from §2), not a `dependency`, matching how `@rasenganjs/vercel`/`@rasenganjs/netlify` already declare it.
 
 ## 6. Redirect cross-referencing
 
@@ -133,7 +133,7 @@ A single-purpose bin script, no `dev`/`watch` mode (sitemaps are a build-output 
 # Migration Phases
 
 **Phase 1: Core additive export + package scaffold**
-Add `generateRoutes`/`getAllRoutesPath` to `rasengan`'s public exports (§2). Scaffold `packages/ecosystem/sitemap/` with the CLI, config loader, and the core pipeline (Proposed Architecture steps 1-7), for `prerender` mode first (the mode where `getAllRoutesPath()` is already proven correct via `preRenderApp()`'s own usage). Verification: a real playground app (SSG mode), `rasengan build && rasengan-sitemap`, assert the generated `sitemap.xml` matches the actual `static/` output's URL set exactly, and that no `_api/` or `*` path leaks in.
+Add `generateRoutes`/`getAllRoutesPath` to `rasengan`'s public exports (§2). Scaffold `packages/frontend/sitemap/` with the CLI, config loader, and the core pipeline (Proposed Architecture steps 1-7), for `prerender` mode first (the mode where `getAllRoutesPath()` is already proven correct via `preRenderApp()`'s own usage). Verification: a real playground app (SSG mode), `rasengan build && rasengan-sitemap`, assert the generated `sitemap.xml` matches the actual `static/` output's URL set exactly, and that no `_api/` or `*` path leaks in.
 
 **Phase 2: SSR and SPA modes, redirect exclusion**
 Extend to `ssr`/`spa` output-directory selection (step 7's other two branches). Add the redirect cross-referencing (§6). Verification: same playground, `ssr: true` and `prerender: false`, plus a redirect entry, confirm the redirect's source path is absent from the sitemap.

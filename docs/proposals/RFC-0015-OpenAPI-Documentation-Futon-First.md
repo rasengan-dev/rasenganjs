@@ -127,7 +127,7 @@ Two `OpenApiModule.forRoot()` calls in the same process (two separate `bootstrap
 Three entry points map onto three `src/` subfolders — `core/` (framework-agnostic, no peer dep on either `@rasenganjs/futon` or `@rasenganjs/server`), `futon/`, `server/`. Each subpath's tsup entry is a one-line barrel at the top of `src/`, so `exports` in `package.json` stays flat while the implementation stays grouped by which layer it belongs to — nothing framework-agnostic sits next to something Server-only:
 
 ```
-packages/ecosystem/openapi/
+packages/server/openapi/
 └── src/
     ├── index.ts                  # "." entry — re-exports core/
     ├── futon.ts                  # "./futon" entry — re-exports futon/

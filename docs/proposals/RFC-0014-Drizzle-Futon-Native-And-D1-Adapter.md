@@ -20,7 +20,7 @@ Two gaps surfaced while extending RFC-0006 towards Cloudflare Workers and D1:
 
 **Gap 1: everything requires Rasengan Server.** `DataSource`, `DrizzleModule.forRoot()`, and the DI container are the only way to reach a Drizzle connection today. An app built directly on `@rasenganjs/futon` (no `@rasenganjs/server`, which is itself built on Futon) has no supported way to use `@rasenganjs/drizzle` at all, even though the adapter interface itself (`DrizzleAdapter<TConfig, TSchema, TDb>`) never depended on the DI container in the first place. It only ever needed a place to store the connection and a place to close it, both of which Futon already provides (`app.use()` for per-request middleware, `app.onDestroy()` for graceful shutdown).
 
-**Gap 2: `connect()` assumes a boot-time config.** `DrizzleAdapter.connect(config, schema)` is called synchronously and eagerly inside `forRoot()`. That is correct for `node-postgres`, whose config (host, port, connection string) is available the moment the process starts. It is not correct for D1: `env.DB` is injected per request through the Workers `fetch(request, env, ctx)` signature and is not reachable at module load time, confirmed by tracing `packages/platform/runtime/src/adapters/workerd/prod.ts` and RFC-0013. `rasengan-server`'s DI container has no request-scoped provider concept either; RFC-0003 explicitly rules that out, so a D1-backed `DataSource` cannot simply be "resolved later" through the container.
+**Gap 2: `connect()` assumes a boot-time config.** `DrizzleAdapter.connect(config, schema)` is called synchronously and eagerly inside `forRoot()`. That is correct for `node-postgres`, whose config (host, port, connection string) is available the moment the process starts. It is not correct for D1: `env.DB` is injected per request through the Workers `fetch(request, env, ctx)` signature and is not reachable at module load time, confirmed by tracing `packages/core/runtime/src/adapters/workerd/prod.ts` and RFC-0013. `rasengan-server`'s DI container has no request-scoped provider concept either; RFC-0003 explicitly rules that out, so a D1-backed `DataSource` cannot simply be "resolved later" through the container.
 
 Both gaps point at the same underlying fix: a connection needs to support being resolved either eagerly (static config, known at boot) or lazily (a resolver function run against the first request that reaches the app), and that resolution logic should exist exactly once, used by both the Futon-native path and the DI path.
 
@@ -147,7 +147,7 @@ export class UserRepository extends Provider {
 ### Package layout
 
 ```
-packages/ecosystem/drizzle/
+packages/server/drizzle/
 └── src/
     ├── adapter.ts                  # DrizzleAdapter<TConfig, TSchema, TDb>, unchanged
     ├── connection.ts               # NEW, shared connection core
@@ -301,7 +301,7 @@ export function d1Adapter<
 
 ### `drizzle.module.ts`, rewritten on the core
 
-`ModuleConfig` has no `plugins` field. It has an open extension-key index signature instead, `[extensionKey: string]: unknown` (`packages/framework/rasengan-server/src/server/module.ts:49`), a key is claimed by a `ModulePlugin` (`packages/framework/rasengan-server/src/plugin/index.ts`) that the app registers once via `app.registerPlugin(...)` in `bootstrap()`, the same pattern `@rasenganjs/ws` already uses for its `gateways` key (`packages/ecosystem/ws/src/plugin.ts:78-98`). `compile()` throws if a module declares a key with no matching registered plugin (`app.ts:659-667`), so a forgotten registration fails loudly at boot rather than silently doing nothing.
+`ModuleConfig` has no `plugins` field. It has an open extension-key index signature instead, `[extensionKey: string]: unknown` (`packages/server/rasengan-server/src/server/module.ts:49`), a key is claimed by a `ModulePlugin` (`packages/server/rasengan-server/src/plugin/index.ts`) that the app registers once via `app.registerPlugin(...)` in `bootstrap()`, the same pattern `@rasenganjs/ws` already uses for its `gateways` key (`packages/server/ws/src/plugin.ts:78-98`). `compile()` throws if a module declares a key with no matching registered plugin (`app.ts:659-667`), so a forgotten registration fails loudly at boot rather than silently doing nothing.
 
 ```ts
 // drizzle.module.ts
@@ -329,7 +329,7 @@ export class DrizzleModule {
 ```
 
 ```ts
-// plugin.ts, a new file, mirrors packages/ecosystem/ws/src/plugin.ts
+// plugin.ts, a new file, mirrors packages/server/ws/src/plugin.ts
 import type { ModulePlugin } from '@rasenganjs/server';
 import type { ConnectionCore } from './connection.js';
 
@@ -374,7 +374,7 @@ RFC-0006 had one failure mode for `DataSource.db`: called before any `forRoot()`
 
 This is not a hypothetical risk, it is a bug traced directly in the current `compile()` implementation, the same way RFC-0006 documented the `useValue`-lifecycle gap it depended on (later fixed by RFC-0012).
 
-`ServerApp.compile()` (`packages/framework/rasengan-server/src/server/app.ts:340-427`) does, in order:
+`ServerApp.compile()` (`packages/server/rasengan-server/src/server/app.ts:340-427`) does, in order:
 
 1. Line 345-347: drains `this.middlewareList`, the buffer `ServerApp.use()` pushes into (`app.ts:190-191`), into the real `Futon` instance's own `app.use()`. This runs exactly once.
 2. Line 419-423: `registerControllers()`, wiring each module's routes onto the same `Futon` instance.
@@ -382,14 +382,14 @@ This is not a hypothetical risk, it is a bug traced directly in the current `com
 
 A `ModulePlugin.register()` callback that calls `app.use(middleware)` (where `app` is the `ServerApp`, per the `ModulePlugin.register` signature) only pushes into `this.middlewareList`, the same buffer already drained at step 1, three steps earlier in the same `compile()` call. Nothing reads `middlewareList` again afterward. The middleware never reaches the real `Futon` instance. This is confirmed by reading `compile()` directly, not inferred from behavior.
 
-Futon itself has no such problem, its composed request chain is always built as `[...middlewares, router.middleware()]` (`packages/framework/futon/src/app/index.ts:392`), the router is always last regardless of registration order, and the chain is rebuilt lazily whenever `use()` invalidates it. `.websocket()` also works correctly from a plugin, because it stages into `this.websocketRoutes` (`app.ts:261-262`), an array only consumed into a registry after `dispatchPlugins()` runs, unlike `middlewareList`. The bug is specific to `ServerApp.use()`'s single early drain, not a general property of the framework.
+Futon itself has no such problem, its composed request chain is always built as `[...middlewares, router.middleware()]` (`packages/core/futon/src/app/index.ts:392`), the router is always last regardless of registration order, and the chain is rebuilt lazily whenever `use()` invalidates it. `.websocket()` also works correctly from a plugin, because it stages into `this.websocketRoutes` (`app.ts:261-262`), an array only consumed into a registry after `dispatchPlugins()` runs, unlike `middlewareList`. The bug is specific to `ServerApp.use()`'s single early drain, not a general property of the framework.
 
 **Consequence for this RFC:** `createDrizzlePlugin()` as sketched above is correct in shape, matches the same pattern `@rasenganjs/ws` already uses, but its `register()` callback's `app.use()` call was a no-op against `rasengan-server` as it stood when this RFC was drafted. The D1-via-`forRoot()` path (and any future resolver-based adapter used through the DI path) could not ship until this was fixed upstream. **Fixing it was scoped out of this RFC** at draft time, the same way RFC-0006 scoped the `useValue` fix to what became RFC-0012, on the grounds that it is a `rasengan-server` core issue, not a `@rasenganjs/drizzle` one. Two candidate fixes were noted for that follow-up:
 
 - Move the `middlewareList` drain (step 1) to run after `dispatchPlugins()` (step 3) instead of before it. Would need a careful check of whatever else in `compile()` currently assumes global middleware is attached before routes are registered, a real behavior change to `compile()`'s sequencing, not a one-line move.
 - Give `ModulePlugin.register()` a dedicated way to add middleware that writes directly onto `this.futon` (already assigned at line 343, before `dispatchPlugins()` runs), instead of going through the `ServerApp.use()`/`middlewareList` path built for pre-`compile()` calls from `bootstrap()`.
 
-**Update, same day:** the second option shipped. `ServerApp.use()` (`packages/framework/rasengan-server/src/server/app.ts`) now attaches directly to `this.futon` when it already exists, falling back to the original `middlewareList` buffering only before `compile()` has created it, covering both the `dispatchPlugins()` case and any `app.use()` call made after `compile()` has already returned. No change to `compile()`'s sequencing itself. Verified by a new regression test in `rasengan-server`'s `plugin.test.ts` (a plugin-registered middleware now runs ahead of a matched controller route, not only ahead of the 404 fallback) and by `createDrizzlePlugin()`'s own end-to-end test in `plugin.test.ts` here, exercising the full `ServerApp.compile()` → `dispatchPlugins()` → `app.use()` → request path. The D1-via-`forRoot()` path is unblocked.
+**Update, same day:** the second option shipped. `ServerApp.use()` (`packages/server/rasengan-server/src/server/app.ts`) now attaches directly to `this.futon` when it already exists, falling back to the original `middlewareList` buffering only before `compile()` has created it, covering both the `dispatchPlugins()` case and any `app.use()` call made after `compile()` has already returned. No change to `compile()`'s sequencing itself. Verified by a new regression test in `rasengan-server`'s `plugin.test.ts` (a plugin-registered middleware now runs ahead of a matched controller route, not only ahead of the 404 fallback) and by `createDrizzlePlugin()`'s own end-to-end test in `plugin.test.ts` here, exercising the full `ServerApp.compile()` → `dispatchPlugins()` → `app.use()` → request path. The D1-via-`forRoot()` path is unblocked.
 
 Everything else in this RFC (`connection.ts`, `futon.ts`, `drivers/d1.ts`) never depended on this constraint and was buildable and shippable independently of it, per the phased delivery below.
 
