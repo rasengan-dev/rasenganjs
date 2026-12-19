@@ -6,9 +6,9 @@ The results of experiments run to make a decision: a prototype, a measurement, a
 Name: `qN-subject.md` (the number of the [roadmap](../roadmap.md#open-questions) question it answers), or a folder
 when the experiment keeps files.
 
-| Experiment  | Short answer | Date |
-| ----------- | ------------ | ---- |
-| _None yet._ |              |      |
+| Experiment                                                     | Short answer                                                                                      | Date       |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ---------- |
+| [Q10: React Server Components](q10-react-server-components.md) | Yes on Node.js: Vite 8, React Router 8.5 and Futon work as they are; four points for the proposal | 2026-12-19 |
 
 ## Template
 

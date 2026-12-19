@@ -1,0 +1,29 @@
+{
+  "name": "rsc-spike",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Spike: React Server Components with @vitejs/plugin-rsc and React Router RSC mode, served by Futon. Outside the rasengan framework on purpose.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "start": "node server.prod.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@rasenganjs/futon": "workspace:*",
+    "@rasenganjs/runtime": "workspace:*",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7",
+    "react-router": "^8.5.5"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^6.0.0",
+    "@vitejs/plugin-rsc": "0.5.41",
+    "typescript": "catalog:",
+    "vite": "^8.3.7"
+  }
+}

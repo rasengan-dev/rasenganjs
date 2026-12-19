@@ -71,3 +71,7 @@
 - **Q9.** Do we keep `apps/docs`, the documentation site of version 1?
   - Why it matters: it is still built in the workspace and still depends on version 1.
   - Comes from: This documentation.
+- **Q10.** Can React Server Components be added behind `sageMode.rsc` with Vite and React Router as they are,
+  without changing Futon?
+  - Why it matters: the version 2 scope excludes them, and the answer decides whether a proposal is worth writing.
+  - Comes from: [experiment Q10](experiments/q10-react-server-components.md), which answers yes for Node.js.
