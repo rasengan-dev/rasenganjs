@@ -1,10 +1,10 @@
 packages:
-  - packages/framework/*
-  - packages/platform/*
-  - packages/ecosystem/*
+  - packages/core/*
+  - packages/frontend/*
+  - packages/frontend/adapters/*
+  - packages/server/*
   - packages/cli/*
-  - packages/deploy/*
-  - packages/deploy/serve/__tests__/fixture
+  - packages/frontend/adapters/serve/__tests__/fixture
   - apps/playground/**
   - apps/docs/**
   - apps/docs-v2/**

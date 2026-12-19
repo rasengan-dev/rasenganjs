@@ -1,6 +1,6 @@
 # RFC 0004 — Background Job Queues (@rasenganjs/queue)
 
-**Status:** Partially Implemented — Phases 1 (Core), 2 (Time), and 3 (Redis) landed 2026-07-21/22/23, Phase 4 outstanding  
+**Status:** Implemented, in beta (`@rasenganjs/queue` 1.0.0-beta.2). Phases 1 to 3 landed from 2026-07-21 to 2026-07-23; phase 4 (README and changelog for the stable release) is still open  
 **Author:** Rasengan.js Core Team  
 **Date:** 2026-07-14
 

@@ -1,6 +1,6 @@
 # RFC 0010 — Automatic Server-Side Environment Variable Loading
 
-**Status:** Draft
+**Status:** Implemented (`@rasenganjs/runtime` 1.0.0, used by `rasengan` 2.0.0)
 **Author:** Rasengan.js Core Team
 **Date:** 2026-08-10
 
@@ -11,7 +11,7 @@
 1. **Wrong bag.** `Futon.loadEnv(vars)` (`futon/src/app/index.ts:107-108`) only merges into the app instance's own `env` property (`app.env` / `ctx.runtime.env`). It never touches `process.env`. Any code using the standard `process.env.X` idiom — the user's own code, and every third-party library (`pg`, `mysql2`, Stripe/AWS SDKs, ...) — sees `undefined` regardless of whether `.env` files were loaded.
 2. **Wrong timing.** Even where `app.loadEnv()` runs, it happens inside `adapter.serve()`, called from `bootstrap()` — after the user's entire module graph has already been imported and evaluated by Node's ESM loader. Module-scope reads of `process.env` (a very common pattern, e.g. `const url = process.env.DATABASE_URL` in a provider) never see the loaded values no matter when loading happens later.
 
-On top of both bugs, one surface has **no loading at all**: `rasengan dev`'s in-process dev server (`packages/framework/rasengan/src/server/dev/server.ts`) never calls any env loader, so `_api/` routes (RFC-0008) get nothing.
+On top of both bugs, one surface has **no loading at all**: `rasengan dev`'s in-process dev server (`packages/frontend/rasengan/src/server/dev/server.ts`) never calls any env loader, so `_api/` routes (RFC-0008) get nothing.
 
 This RFC proposes fixing both bugs at their root — writing into `process.env`/`Bun.env` directly, and moving the loading point earlier than any user code — reusing the existing Futon/`@rasenganjs/runtime` parser exclusively. Per author decision: **no new configuration surface**, and **client-side env exposure is explicitly out of scope** — `rasengan`'s Vite config already handles that via `envPrefix: 'RASENGAN_'` (`core/config/vite/defaults.ts:188`) and is untouched by this RFC.
 
@@ -33,13 +33,13 @@ This is by design at the Futon layer — Futon is zero-dependency and WinterCG-p
 
 ## Bug 2 — even when it runs, it runs too late
 
-- `packages/platform/runtime/src/adapters/node/dev.ts:81` and `prod.ts:117` call `app.loadEnv(await loadNodeEnvFiles(...))` inside `serve(app, options)` — which receives an **already-constructed** `Futon` app. Building that app means the user's `main.ts`/modules/providers were already imported by the time `serve()` runs.
+- `packages/core/runtime/src/adapters/node/dev.ts:81` and `prod.ts:117` call `app.loadEnv(await loadNodeEnvFiles(...))` inside `serve(app, options)` — which receives an **already-constructed** `Futon` app. Building that app means the user's `main.ts`/modules/providers were already imported by the time `serve()` runs.
 - Bun's `dev.ts`/`prod.ts` mirror this exactly.
 - Workerd's adapter never calls `loadEnv` at all (no filesystem at runtime — see Non-goals).
 
 ## The uncovered surface — `rasengan dev`'s `_api/` routes
 
-`packages/framework/rasengan/src/server/dev/server.ts` builds its own `http.createServer` by hand to integrate with Vite's middleware (explicitly _not_ routed through `NodeDevAdapter.serve()`, per its own comments). It never calls `loadNodeEnvFiles`/`app.loadEnv()` at all — this is the exact gap the reporting conversation hit: `_api/` route handlers in dev have zero env, full stop, not even into the wrong bag.
+`packages/frontend/rasengan/src/server/dev/server.ts` builds its own `http.createServer` by hand to integrate with Vite's middleware (explicitly _not_ routed through `NodeDevAdapter.serve()`, per its own comments). It never calls `loadNodeEnvFiles`/`app.loadEnv()` at all — this is the exact gap the reporting conversation hit: `_api/` route handlers in dev have zero env, full stop, not even into the wrong bag.
 
 ## Why this matters more than it looks
 
@@ -101,10 +101,10 @@ Half B — move the call site earlier than user code, per surface
 
 ## 1. Centralize the `process.env`/`Bun.env` write in the existing loaders
 
-`loadNodeEnvFiles(rootDir, mode)` (`packages/platform/runtime/src/adapters/node/env.ts`) and `loadBunEnvFiles` (Bun equivalent) already parse and merge the four files in the correct precedence order. Extend both, in one place each, to also assign into the real environment object as a side effect before returning:
+`loadNodeEnvFiles(rootDir, mode)` (`packages/core/runtime/src/adapters/node/env.ts`) and `loadBunEnvFiles` (Bun equivalent) already parse and merge the four files in the correct precedence order. Extend both, in one place each, to also assign into the real environment object as a side effect before returning:
 
 ```ts
-// packages/platform/runtime/src/adapters/node/env.ts
+// packages/core/runtime/src/adapters/node/env.ts
 export async function loadNodeEnvFiles(
   rootDir: string,
   mode: string
@@ -125,7 +125,7 @@ Same shape for `loadBunEnvFiles`, writing into `Bun.env` (Bun aliases `process.e
 
 ## 2. `rasengan-server`'s child-spawning CLI commands (dev / start / build --dry-run)
 
-All three commands (`packages/framework/rasengan-server/src/cli/{dev,start,build}.ts`) already build one shared `env`/`opts.env` object passed identically to every `spawn()` branch (`node`/`bun`/`tsx`/`npx`). This is the ideal, already-existing insertion point — the fix is purely additive to that object, no new spawn logic:
+All three commands (`packages/server/rasengan-server/src/cli/{dev,start,build}.ts`) already build one shared `env`/`opts.env` object passed identically to every `spawn()` branch (`node`/`bun`/`tsx`/`npx`). This is the ideal, already-existing insertion point — the fix is purely additive to that object, no new spawn logic:
 
 ```ts
 // dev.ts / start.ts — same shape, illustrative
@@ -146,7 +146,7 @@ Because this runs in the **parent** process before `spawn()`, and `spawn()`'s `e
 
 ## 3. `rasengan dev` — the currently-uncovered surface
 
-In `packages/framework/rasengan/src/server/dev/server.ts` (or the CLI `dev` command that constructs it — exact placement is an implementation detail to confirm during review), call `loadNodeEnvFiles(process.cwd(), 'development')` once, at the very top, **before** the Vite dev server is created. `rasengan` already depends on `@rasenganjs/runtime` (it already imports `incomingToRequest`/`writeNodeResponse` from `@rasenganjs/runtime/adapters/node`), so this is a new import from an existing dependency, not a new package dependency.
+In `packages/frontend/rasengan/src/server/dev/server.ts` (or the CLI `dev` command that constructs it — exact placement is an implementation detail to confirm during review), call `loadNodeEnvFiles(process.cwd(), 'development')` once, at the very top, **before** the Vite dev server is created. `rasengan` already depends on `@rasenganjs/runtime` (it already imports `incomingToRequest`/`writeNodeResponse` from `@rasenganjs/runtime/adapters/node`), so this is a new import from an existing dependency, not a new package dependency.
 
 Because Vite's SSR module graph (`_routes/`, `_api/`) is only ever loaded lazily, per-request, via `ssrLoadModule`, loading env before the dev server is constructed guarantees it's in place before any user route or `_api` handler is ever imported — this directly closes the gap the motivating report described.
 
@@ -156,7 +156,7 @@ Because Vite's SSR module graph (`_routes/`, `_api/`) is only ever loaded lazily
 
 ## 5. `rasengan-serve` — no call-site change needed
 
-`packages/deploy/serve/cli.ts` already calls `createRequestHandler()` once at startup (returns a closure; the dynamic `import()` of the user's built router happens _inside_ that closure, on first invocation) and calls `adapter.serve(app, ...)` — which runs `app.loadEnv()` — before any request can arrive. Once Half A (§1) is in place, this surface is fixed automatically: no code here needs to change.
+`packages/frontend/adapters/serve/cli.ts` already calls `createRequestHandler()` once at startup (returns a closure; the dynamic `import()` of the user's built router happens _inside_ that closure, on first invocation) and calls `adapter.serve(app, ...)` — which runs `app.loadEnv()` — before any request can arrive. Once Half A (§1) is in place, this surface is fixed automatically: no code here needs to change.
 
 ## 6. Precedence rule
 
@@ -186,6 +186,6 @@ The security regression test from §7, plus a new subsection under docs-v2's Con
 
 # Open Questions
 
-- **Exact insertion point in `rasengan dev`** — inside `server/dev/server.ts` itself, or in the CLI `dev` command that constructs it (`packages/framework/rasengan/src/cli/index.ts`)? Both work given Vite's lazy SSR loading; the choice is about keeping the loading point visible/testable rather than buried, and should be settled during implementation review rather than guessed here.
+- **Exact insertion point in `rasengan dev`** — inside `server/dev/server.ts` itself, or in the CLI `dev` command that constructs it (`packages/frontend/rasengan/src/cli/index.ts`)? Both work given Vite's lazy SSR loading; the choice is about keeping the loading point visible/testable rather than buried, and should be settled during implementation review rather than guessed here.
 - **Do the runtime adapters' own `app.loadEnv()` calls become redundant once §2's parent-process forwarding is in place for `rasengan-server`?** Proposal: keep them — they're harmless once real env already wins (§6 skip-if-set applies there too), and they remain the _only_ mechanism for anyone using `@rasenganjs/runtime`'s adapters directly, without going through the `rasengan-server` CLI at all.
 - **Bun's `Bun.env` vs `process.env`** — Bun aliases `process.env` to the same underlying object, so writing to one should be visible via the other; worth an explicit test rather than an assumption before Phase 1 is considered done.

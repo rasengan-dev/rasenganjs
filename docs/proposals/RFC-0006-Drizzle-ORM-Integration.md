@@ -1,6 +1,6 @@
 # RFC 0006 — Drizzle ORM Integration (`@rasenganjs/drizzle`)
 
-**Status:** Draft
+**Status:** Implemented, in beta (`@rasenganjs/drizzle` 1.0.0-beta.3)
 **Author:** Rasengan.js Core Team
 **Date:** 2026-07-21
 
@@ -130,7 +130,7 @@ console.log('migrations applied');
 ### Package layout
 
 ```
-packages/ecosystem/drizzle/
+packages/server/drizzle/
 ├── package.json          # peer deps: @rasenganjs/server, drizzle-orm (hard);
 │                          #   pg (optional, only for the node-postgres subpath)
 ├── tsup.config.ts         # two entries, ESM+CJS (see "Porting notes")
@@ -330,9 +330,9 @@ A second, related constraint worth naming explicitly rather than discovering by 
 
 ## Porting notes (byakugan → ecosystem package)
 
-The source implementation is ESM-only, tested with `node:test`/`bun test`, and consumed as raw TypeScript source (no build step) inside its monorepo. Bringing it into `packages/ecosystem/drizzle` needs these adjustments — everything else ports file-for-file, unchanged:
+The source implementation is ESM-only, tested with `node:test`/`bun test`, and consumed as raw TypeScript source (no build step) inside its monorepo. Bringing it into `packages/server/drizzle` needs these adjustments — everything else ports file-for-file, unchanged:
 
-- **Package name & scope**: `@byakugan/db` → `@rasenganjs/drizzle`. Directory `packages/ecosystem/drizzle`, matching sibling packages (`ws`, `io`, `validators`, ...).
+- **Package name & scope**: `@byakugan/db` → `@rasenganjs/drizzle`. Directory `packages/server/drizzle`, matching sibling packages (`ws`, `io`, `validators`, ...).
 - **Build output**: add CJS alongside ESM (`tsup.config.ts`'s `format: ['esm', 'cjs']`, `dts: true`, `clean: true`) to match every other published ecosystem package's dual-format convention — the source package only ships ESM since it's never published standalone.
 - **Peer dependencies**: `@rasenganjs/server` and `drizzle-orm` as peers (already the case); `pg` stays an optional peer scoped to the `node-postgres` subpath. No change to the dependency _shape_, just re-pointing versions at the monorepo's own workspace packages instead of local `.tgz` files.
 - **Tests**: port `drizzle.module.test.ts` and `migrate.test.ts` from `node:test`/`bun test` to `vitest`, matching every other ecosystem package's test runner. Assertions carry over unchanged — this is a runner swap, not a rewrite (`describe`/`test`/`beforeEach` → `describe`/`it`/`beforeEach`, `assert.equal` → `expect().toBe()`).

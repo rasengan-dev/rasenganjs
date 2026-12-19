@@ -6,7 +6,7 @@ const About: PageComponent = () => {
       <h1>About</h1>
       <p>
         A minimal playground for <code>@rasenganjs/cloudflare</code>. See its{' '}
-        <a href="https://github.com/rasengan-dev/rasenganjs/blob/main/packages/deploy/cloudflare/README.md">
+        <a href="https://github.com/rasengan-dev/rasenganjs/blob/main/packages/frontend/adapters/cloudflare/README.md">
           README
         </a>{' '}
         for the full <code>wrangler login</code> / <code>wrangler deploy</code>{' '}

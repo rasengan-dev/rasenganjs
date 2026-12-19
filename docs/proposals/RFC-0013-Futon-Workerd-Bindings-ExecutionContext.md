@@ -19,7 +19,7 @@ This RFC closes both gaps in two phases: Phase 1 wires the adapter correctly and
 ## The adapter drops two of three arguments Cloudflare gives it
 
 ```ts
-// packages/platform/runtime/src/adapters/workerd/prod.ts (current)
+// packages/core/runtime/src/adapters/workerd/prod.ts (current)
 this.fetchHandler = (request: Request) => app.fetch(request);
 ```
 
@@ -37,7 +37,7 @@ Neither path ever reads `env` or `ctx`. Every binding declared in a deployed scr
 ## `RuntimeContext.env` is typed for the wrong shape
 
 ```ts
-// packages/framework/futon/src/context/types.ts, line 20
+// packages/core/futon/src/context/types.ts, line 20
 export interface RuntimeContext {
   env?: Record<string, string>;
   ...
@@ -79,7 +79,7 @@ This is not a new problem this RFC introduces. RFC-0009 (`@rasenganjs/cloudflare
 
 ## Phase 1 - runtime wiring (non-generic, ships first)
 
-**`RuntimeContext` and a new `ExecutionContext` type**, `packages/framework/futon/src/context/types.ts`:
+**`RuntimeContext` and a new `ExecutionContext` type**, `packages/core/futon/src/context/types.ts`:
 
 ```ts
 export interface ExecutionContext {
@@ -95,7 +95,7 @@ export interface RuntimeContext {
 }
 ```
 
-**`WorkerdProdAdapter`**, `packages/platform/runtime/src/adapters/workerd/prod.ts`:
+**`WorkerdProdAdapter`**, `packages/core/runtime/src/adapters/workerd/prod.ts`:
 
 ```ts
 this.fetchHandler = (
@@ -231,7 +231,7 @@ The adapter side does not need its own generic parameter. `WorkerdProdAdapter.se
 
 Both phases shipped 2026-08-15, on branch `feat/futon-workerd-bindings`. Two real deviations from this RFC's original sketch, both found while implementing, neither changing the outcome for a caller:
 
-**`Env` is the last type parameter on `Context`, not conceptually "first."** A grep across the repo before touching the signature found a real, existing 3-positional-argument call site: `packages/framework/rasengan-server/src/router/index.ts`'s `Context<InferBody<S>, InferParams<S>, InferQuery<S>>`. Inserting `Env` anywhere before the existing `Body, Params, Query` triplet would have silently rebound that call site's arguments to the wrong parameters, a breaking change this RFC's Goals explicitly rule out ("Zero public API change" in spirit, no existing 3-arg `Context<...>` caller should need to change). `Context<Body = any, Params = Record<string, string>, Query = QueryParams, Env = Record<string, unknown>>` keeps that call site compiling unchanged; `RuntimeContext<Env>` (single parameter) and the new `Handler<Env, Params>` / `ErrorHandler<Env>` types had no such constraint and use `Env` as their first parameter.
+**`Env` is the last type parameter on `Context`, not conceptually "first."** A grep across the repo before touching the signature found a real, existing 3-positional-argument call site: `packages/server/rasengan-server/src/router/index.ts`'s `Context<InferBody<S>, InferParams<S>, InferQuery<S>>`. Inserting `Env` anywhere before the existing `Body, Params, Query` triplet would have silently rebound that call site's arguments to the wrong parameters, a breaking change this RFC's Goals explicitly rule out ("Zero public API change" in spirit, no existing 3-arg `Context<...>` caller should need to change). `Context<Body = any, Params = Record<string, string>, Query = QueryParams, Env = Record<string, unknown>>` keeps that call site compiling unchanged; `RuntimeContext<Env>` (single parameter) and the new `Handler<Env, Params>` / `ErrorHandler<Env>` types had no such constraint and use `Env` as their first parameter.
 
 **`Router` and `Middleware`'s internal call sites stay untyped for `Env`, only `Futon`'s own `get`/`post`/`put`/`patch`/`delete`/`head`/`options`/`use`/`notFound`/`fallback`/`onError` are typed.** Making `Router<Env>` generic (and `SubRouter<Env> extends Router<Env>`, and `RouteEntry<Env>`, and `compose()`) to thread `Env` all the way into the radix-tree dispatch internals was judged out of proportion to the goal: that machinery has no code path that reads `ctx.runtime.env` itself, only user handlers do. Instead, `Futon<Env>`'s public methods accept `Handler<Env>`/`Middleware<Env>`-typed callbacks and cast once at the boundary into the router's untyped internals (`handler as unknown as (ctx: Context) => Promise<Response>`). This is sound because `Env` only changes what TypeScript infers for `ctx.runtime.env`, never the actual object at runtime: the same value flows through regardless of which type parameter labeled it at any given point. One consequence, called out in a code comment on the `Futon` class itself: routes registered through `app.group()` on the raw `Router` returned by `getRouter()` do not get a typed `ctx.runtime.env` (they fall back to `Record<string, unknown>`), only routes registered directly through `Futon`'s own methods do. Left as a known, explicit gap rather than a silent one, closing it is the natural next step if `group()`-registered routes turn out to need typed bindings too, not attempted here.
 

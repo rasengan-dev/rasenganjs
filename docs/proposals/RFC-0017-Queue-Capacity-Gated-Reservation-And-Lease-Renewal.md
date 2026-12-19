@@ -1,13 +1,13 @@
 # RFC 0017 - Capacity-Gated Reservation, Lease Renewal, FIFO Dispatch and Release on Shutdown (`@rasenganjs/queue`)
 
-**Status:** Implemented (2026-10-09, branch `feat/queue-rfc-0017`; not yet released)
+**Status:** Implemented, released in `@rasenganjs/queue` 1.0.0-beta.2 (2026-10-09)
 **Author:** Rasengan.js Core Team (drafted from a downstream production-readiness review — Hiraiship, RFC-0005/RFC-0031)
 **Date:** 2026-09-29
 **Revised:** 2026-10-09: adds §4 (release on shutdown) and §5 (reserve and ack failures), from Hiraiship's RFC-0063 live test and the shutdown crash it traced to `tick()`
 
 ## Executive Summary
 
-`startWorkerLoop()` (`packages/ecosystem/queue/src/plugin.ts`) has three behaviors that are each harmless on their own, but together make a queue unsafe to run under real concurrent load:
+`startWorkerLoop()` (`packages/server/queue/src/plugin.ts`) has three behaviors that are each harmless on their own, but together make a queue unsafe to run under real concurrent load:
 
 1. **It reserves whether or not it has room.** Every 25ms `tick()` calls `adapter.reserve()` unconditionally. If the reserved job's name is at its `concurrency` limit, the job goes into an in-process `readyBuffer`. Redis already counts that job as `active` at that point. So one process drains an entire `waiting` list into its own memory at up to ~40 jobs/s, no matter how few it can actually run.
 2. **The stall deadline starts at reservation, and nothing ever pushes it back.** `reserve()` sets `reservedAt = now + stallTimeout` once. Waiting in `readyBuffer` uses up that deadline, and so does running. When it passes, the sweeper puts the job back in `waiting` (`attempt++`, `attempts` ignored), even though the original process still holds it and will run it.
@@ -577,7 +577,7 @@ Unit tests stay adapter-level. Integration tests use `MemoryQueueAdapter` and re
 
 # Implementation notes
 
-All five sections, in `packages/ecosystem/queue`:
+All five sections, in `packages/server/queue`:
 
 - **`src/plugin.ts`**: the worker loop as designed. `tick()` is
   synchronous and starts `reserveOne()` as the single pending

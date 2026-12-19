@@ -1,0 +1,111 @@
+name: CI
+
+# Builds, type-checks and tests only the zones a change touches. The zones and the rules that choose
+# them are described in .github/areas.yml.
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  zones:
+    name: Find the zones to check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # dorny/paths-filter lists the files of a pull request through the API.
+      pull-requests: read
+    outputs:
+      zones: ${{ steps.zones.outputs.zones }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: List the changed areas
+        id: filter
+        uses: dorny/paths-filter@v3
+        with:
+          filters: .github/areas.yml
+
+      - name: Choose the zones
+        id: zones
+        env:
+          CHANGES: ${{ steps.filter.outputs.changes }}
+        run: |
+          # CHANGES is a JSON array of the areas that changed, for example ["core","docs"].
+          zones=$(node -e '
+            const changes = new Set(JSON.parse(process.env.CHANGES || "[]"));
+            const zones = new Set();
+            if (changes.has("shared")) ["core", "frontend", "server", "cli"].forEach((z) => zones.add(z));
+            if (changes.has("core")) ["core", "frontend", "server"].forEach((z) => zones.add(z));
+            for (const z of ["frontend", "server", "cli"]) if (changes.has(z)) zones.add(z);
+            console.log(JSON.stringify([...zones]));
+          ')
+          echo "Zones to check: $zones"
+          echo "zones=$zones" >> "$GITHUB_OUTPUT"
+
+  check:
+    name: Check ${{ matrix.zone }}
+    needs: zones
+    if: needs.zones.outputs.zones != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        zone: ${{ fromJSON(needs.zones.outputs.zones) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4.1.0
+
+      - name: Set node version to 24
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Install deps
+        run: pnpm install --frozen-lockfile
+
+      # The zone and the packages it depends on (core), in dependency order: packages read each other's
+      # types from their dist/ folders.
+      - name: Build
+        run: pnpm --filter "{./packages/${{ matrix.zone }}/**}..." run build
+
+      - name: Typecheck
+        run: pnpm --filter "./packages/${{ matrix.zone }}/**" --no-bail run typecheck
+
+      - name: Test
+        run: pnpm --filter "./packages/${{ matrix.zone }}/**" --no-bail run test
+
+  # One stable check to require in branch protection, whatever the zones: it fails when a zone fails, and
+  # passes when no zone had to be checked.
+  result:
+    name: CI result
+    needs: [zones, check]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report
+        env:
+          ZONES: ${{ needs.zones.result }}
+          CHECK: ${{ needs.check.result }}
+        run: |
+          echo "zones: $ZONES, check: $CHECK"
+          if [ "$ZONES" != "success" ]; then exit 1; fi
+          if [ "$CHECK" = "failure" ] || [ "$CHECK" = "cancelled" ]; then exit 1; fi

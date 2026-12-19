@@ -18,8 +18,8 @@ Draft ──► Under discussion ──► Accepted ──► (decisions, ticket
 
 ## List
 
-States were checked against the code and the release tags on 2026-12-10. The status line at the top of some
-proposals is older and may still say "Draft".
+States were checked against the code and the release tags on 2026-12-18. The status line at the top of each
+proposal says the same thing.
 
 - [RFC-0001]: Runtime-independent WebSocket architecture.
   Implemented (2026-07-08). Decisions: [Decision 0001].

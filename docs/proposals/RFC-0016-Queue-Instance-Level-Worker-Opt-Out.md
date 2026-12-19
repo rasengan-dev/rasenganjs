@@ -6,7 +6,7 @@
 
 ## Executive Summary
 
-`createQueuePlugin({ worker })`'s `worker` flag is process-wide: the moment it's `true`, `registerQueue()` calls `startWorkerLoop()` for **every** `Queue` class listed under any module's `queues:` array in that process — including one whose `jobs(router)` registers zero handlers. `startWorkerLoop`'s `dispatch()` then reserves jobs for that queue name exactly like a real consumer would, and on finding no handler for a reserved job, dead-letters it immediately (`packages/ecosystem/queue/src/plugin.ts`, `dispatch()`, the `if (!entry)` branch) rather than leaving it for another process that might actually handle it.
+`createQueuePlugin({ worker })`'s `worker` flag is process-wide: the moment it's `true`, `registerQueue()` calls `startWorkerLoop()` for **every** `Queue` class listed under any module's `queues:` array in that process — including one whose `jobs(router)` registers zero handlers. `startWorkerLoop`'s `dispatch()` then reserves jobs for that queue name exactly like a real consumer would, and on finding no handler for a reserved job, dead-letters it immediately (`packages/server/queue/src/plugin.ts`, `dispatch()`, the `if (!entry)` branch) rather than leaving it for another process that might actually handle it.
 
 This makes a "producer-only `Queue`" — a class registered purely to get a `.add()` handle via DI, with an intentionally empty `jobs(router)` — a live competitor for its own enqueued jobs whenever the process is otherwise `worker: true` for a _different_ queue. It doesn't sit inert; it races the real consumer to reserve, and if it wins, it permanently destroys the job.
 
@@ -18,7 +18,7 @@ The fix is small and localized to the same file: an instance-level `worker?: boo
 
 ## The bug, traced to its root
 
-`registerQueue()` (`packages/ecosystem/queue/src/plugin.ts`) does this today:
+`registerQueue()` (`packages/server/queue/src/plugin.ts`) does this today:
 
 ```ts
 // current
@@ -105,7 +105,7 @@ The workaround landed in Hiraiship's own code: skip `Queue`/`queues:` entirely f
 Add an instance property to `Queue`:
 
 ```ts
-// packages/ecosystem/queue/src/queue.ts
+// packages/server/queue/src/queue.ts
 export abstract class Queue extends Provider {
   abstract name: string;
 
@@ -130,7 +130,7 @@ export abstract class Queue extends Provider {
 And check it in `registerQueue()`:
 
 ```ts
-// packages/ecosystem/queue/src/plugin.ts
+// packages/server/queue/src/plugin.ts
 if (worker && instance.worker !== false) {
   startWorkerLoop(queueName, jobs, adapter, app, stallTimeout);
 }

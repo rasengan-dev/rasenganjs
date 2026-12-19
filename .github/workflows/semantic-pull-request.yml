@@ -1,11 +1,22 @@
 name: Semantic Pull Request
 
+# Checks that the pull request title follows Conventional Commits, since it becomes the commit message on
+# "Squash and merge".
+#
+# `pull_request`, not `pull_request_target`: GitHub blocks `pull_request_target` on public repositories by
+# default, and the check only reads the title, so it needs neither a secret nor write access. It also runs
+# for pull requests from forks, with a read-only token.
+
 on:
-  pull_request_target:
+  pull_request:
     types:
       - opened
       - edited
       - synchronize
+      - reopened
+
+permissions:
+  pull-requests: read
 
 jobs:
   main:
@@ -14,7 +25,7 @@ jobs:
     name: Semantic Pull Request
     steps:
       - name: Validate PR title
-        uses: amannn/action-semantic-pull-request@v5
+        uses: amannn/action-semantic-pull-request@v6
         with:
           subjectPattern: ^(?![A-Z]).+$
           subjectPatternError: |
@@ -22,4 +33,4 @@ jobs:
             didn't match the configured pattern. Please ensure that the subject
             doesn't start with an uppercase character.
         env:
-          GITHUB_TOKEN: ${{ secrets.TOKEN_GITHUB }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -16,6 +16,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Set node version to 24
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
       - name: Get pkgName for tag
         id: tag
         run: |
@@ -24,30 +29,24 @@ jobs:
             exit 0
           fi
 
-          # matching v1.0.0 / v1.0.0-beta.* etc
+          # The slug is the tag without its version, as in scripts/pkg-path.ts:
+          # v2.0.0 -> rasengan, rasengan-futon@1.0.0 -> rasengan-futon,
+          # create-rasengan@1.5.0 -> create-rasengan.
           if [[ $GITHUB_REF_NAME =~ ^v.+ ]]; then
             pkgName="rasengan"
-          elif [[ $GITHUB_REF_NAME =~ ^create-rasengan.+ ]]; then
-            pkgName="create-rasengan"
-          elif [[ $GITHUB_REF_NAME =~ ^rasengan-.+ ]]; then
-            # `%@*` truncates @ and version number from the right side.
-            # `#*/` truncates everything from the left side until the last `/`.
-            # https://stackoverflow.com/questions/9532654/expression-after-last-specific-character
-            pkgName="rasengan-${GITHUB_REF_NAME%@*}"
+          else
+            pkgName="${GITHUB_REF_NAME%@*}"
           fi
 
           echo "pkgName=$pkgName" >> $GITHUB_OUTPUT
 
       - name: Resolve package path
         id: pkgpath
+        if: steps.tag.outputs.pkgName
         run: |
-          case "${{ steps.tag.outputs.pkgName }}" in
-            create-rasengan|rasengan-shuriken) dir="packages/cli/${{ steps.tag.outputs.pkgName }}" ;;
-            rasengan|rasengan-server|rasengan-mdx) dir="packages/framework/${{ steps.tag.outputs.pkgName }}" ;;
-            rasengan-runtime|rasengan-runtime-node|rasengan-runtime-bun|rasengan-runtime-workerd) dir="packages/platform/${{ steps.tag.outputs.pkgName }}" ;;
-            rasengan-serve|rasengan-vercel) dir="packages/deploy/${{ steps.tag.outputs.pkgName }}" ;;
-            *) dir="packages/${{ steps.tag.outputs.pkgName }}" ;;
-          esac
+          # Same map as scripts/release.ts and scripts/publishCI.ts: never a copy of it.
+          # Node.js 24 runs the TypeScript file directly (type stripping).
+          dir=$(node --input-type=module -e "import { getPkgDir } from './scripts/pkg-path.ts'; console.log(getPkgDir(process.argv[1]))" "${{ steps.tag.outputs.pkgName }}")
           echo "dir=$dir" >> $GITHUB_OUTPUT
 
       - name: Create Release for Tag

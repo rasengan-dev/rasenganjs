@@ -4,7 +4,7 @@
 > [design steps](design/README.md), the [decisions](decisions/README.md) and the [proposals](proposals/README.md).
 > The system as a whole is described in [architecture.md](architecture.md).
 >
-> Last updated: 2026-12-18.
+> Last updated: 2026-12-19.
 
 ## 1. The repository at a glance
 
@@ -12,33 +12,33 @@ Legend: ✅ published as stable · 🚧 published as a beta or below version 1 �
 
 ```
 rasenganjs/
-├── packages/
-│   ├── framework/
-│   │   ├── ✅ rasengan              the frontend framework: Vite plugin, routing, server rendering, command line
-│   │   ├── ✅ rasengan-server       the server framework (@rasenganjs/server): modules, controllers, providers
+├── packages/                       grouped by product: what changes together lives together
+│   ├── core/                       the shared base of both frameworks
 │   │   ├── ✅ futon                 the HTTP layer (@rasenganjs/futon): middleware, router, request, response
-│   │   └── ✅ mdx                   MDX pages and their components (@rasenganjs/mdx)
-│   ├── platform/
 │   │   └── ✅ runtime               runtime adapters (@rasenganjs/runtime): Node.js, Bun, workerd
-│   ├── ecosystem/
-│   │   ├── 🚧 drizzle               database connections through Drizzle ORM
-│   │   ├── 🚧 queue                 background jobs
-│   │   ├── 🚧 ws                    WebSocket gateways
-│   │   ├── 🚧 io                    browser client for the gateways
-│   │   ├── 🚧 validators            request validation
-│   │   ├── 🚧 openapi               OpenAPI documents and documentation pages
+│   ├── frontend/                   the frontend framework and what extends it
+│   │   ├── ✅ rasengan              the frontend framework: Vite plugin, routing, server rendering, command line
+│   │   ├── ✅ mdx                   MDX pages and their components (@rasenganjs/mdx)
 │   │   ├── 🚧 sitemap               sitemap generation after a frontend build
 │   │   ├── ✅ i18n                  internationalization
 │   │   ├── ✅ image                 image component
 │   │   ├── ✅ theme                 light, dark and system themes
 │   │   ├── ✅ kurama                state management
-│   │   └── ✅ kage-demo             guided product tours
-│   ├── deploy/
-│   │   ├── ✅ serve                 production server for a frontend build (rasengan-serve)
-│   │   ├── ✅ vercel                Vercel adapter
-│   │   ├── ✅ netlify               Netlify adapter
-│   │   └── 🚧 cloudflare            Cloudflare Workers adapter
-│   └── cli/
+│   │   ├── ✅ kage-demo             guided product tours
+│   │   └── adapters/               deployment adapters for a frontend build
+│   │       ├── ✅ serve             production server for a frontend build (rasengan-serve)
+│   │       ├── ✅ vercel            Vercel adapter
+│   │       ├── ✅ netlify           Netlify adapter
+│   │       └── 🚧 cloudflare        Cloudflare Workers adapter
+│   ├── server/                     the server framework and what extends it
+│   │   ├── ✅ rasengan-server       the server framework (@rasenganjs/server): modules, controllers, providers
+│   │   ├── 🚧 validators            request validation
+│   │   ├── 🚧 drizzle               database connections through Drizzle ORM
+│   │   ├── 🚧 queue                 background jobs
+│   │   ├── 🚧 ws                    WebSocket gateways
+│   │   ├── 🚧 io                    browser client for the gateways
+│   │   └── 🚧 openapi               OpenAPI documents and documentation pages
+│   └── cli/                        tools for both products
 │       ├── ✅ create-rasengan       project creation (npx create-rasengan)
 │       └── ✅ shuriken              template cloning and file generation
 ├── apps/
@@ -50,16 +50,21 @@ rasenganjs/
 ├── scripts/                        build, pack, release and publish scripts
 ├── e2e/                            Playwright configuration (no specification yet)
 ├── bench/                          router and HTTP benchmarks against other frameworks
-└── .github/workflows/              publishing, release notes, type checks, pull request title checks
+└── .github/workflows/              checks by zone, publishing, release notes, pull request titles
 ```
 
 Every package follows the same shape: `src/` with the source, tests next to it in `src/__tests__/`, tsdown to build
 ECMAScript modules and CommonJS output with type declarations into `dist/`, `vitest` for tests, and a
 `CHANGELOG.md`.
 
+A package goes in the folder of the product it belongs to: `core/` when both frameworks depend on it, `frontend/` or
+`server/` otherwise, `cli/` for the tools that create or generate projects of both kinds. The folder only groups
+packages: it changes neither the npm name nor the release tag (see [releasing](running/releasing.md)), and
+[Decision 0023](decisions/0023-packages-grouped-by-product.md) explains the choice.
+
 ## 2. The frontend framework
 
-`packages/framework/rasengan/src/`:
+`packages/frontend/rasengan/src/`:
 
 - `index.ts`: The main export: the routing utilities and `defineConfig`.
 - `plugin.ts`: The `rasengan/plugin` export: the `rasengan()` Vite plugin, `Adapters`, the default plugin list.
@@ -97,7 +102,7 @@ and error boundary goes through it.
 
 ### 3.1 Futon
 
-`packages/framework/futon/src/`:
+`packages/core/futon/src/`:
 
 - `app/`: The `Futon` class: `use()`, routes, `notFound()`, `fallback()`, `onError()`, lifecycle hooks, `fetch()`.
 - `context/`: `Context` and `RuntimeContext`: the request, parameters, state, runtime information.
@@ -112,7 +117,7 @@ and error boundary goes through it.
 
 ### 3.2 `@rasenganjs/server`
 
-`packages/framework/rasengan-server/src/`:
+`packages/server/rasengan-server/src/`:
 
 - `bootstrap.ts`: `bootstrap()`: creates the application, runs the user callback, compiles, starts the adapter,
   handles shutdown.
@@ -130,7 +135,7 @@ and error boundary goes through it.
 
 ## 4. The runtime platform
 
-`packages/platform/runtime/src/`:
+`packages/core/runtime/src/`:
 
 - `types.ts`: `RuntimeAdapter`, `ServeOptions`, `Assets`.
 - `env.ts`, `detect.ts`: `.env` parsing, file names per mode, runtime detection.
@@ -170,7 +175,7 @@ application). They depend on the workspace packages, so a change can be tried ri
 ## 9. Tests and benchmarks
 
 - Unit and integration tests are in each package, run with `vitest` from the package folder.
-- `vitest.workspace.ts` at the root still lists `packages/platform/rasengan-runtime`, a folder that no longer
+- `vitest.workspace.ts` at the root still lists `packages/core/runtime`, a folder that no longer
   exists. Running `pnpm test` at the root therefore does not cover the repository.
 - `e2e/` has a Playwright configuration but no specification.
 - `bench/` compares the router and the HTTP layer against other frameworks; results are kept in
@@ -178,8 +183,6 @@ application). They depend on the workspace packages, so a change can be tried ri
 
 ## 10. Weak points
 
-- **No continuous integration for tests.** Every pull request is type-checked (`typecheck.yml`), but nothing runs
-  the tests.
 - **Dependency injection reads constructor parameter names.** It relies on `Function.prototype.toString()`, so
   any tool that renames identifiers breaks it. The server framework's build turns renaming off; another bundler
   would not.
@@ -187,15 +190,12 @@ application). They depend on the workspace packages, so a change can be tried ri
   `shuriken`.
 - **Database connections on workerd** are kept for the whole life of the isolate, which is wrong for socket
   connections such as PostgreSQL through Hyperdrive (see the [roadmap](roadmap.md)).
-- **The statuses written inside several proposals are out of date**: some say "Draft" although the code exists.
-- **Root documents overlap**: `CONTRIBUTING.md`, `RELEASE.md` and `PUBLISH_PLAN.md` repeat or predate
-  [running/](running/README.md).
 
 ## 11. Things to know before changing the code
 
 - **Every package is an ECMAScript module package** (`"type": "module"` in each `package.json`).
-- **`rasengan/server` copies Futon's exports by hand.** The list in `packages/framework/rasengan/src/server.ts`
-  follows `packages/framework/futon/src/index.ts`, minus `toExpressHandler` and `toWinterCgHandler`. When Futon
+- **`rasengan/server` copies Futon's exports by hand.** The list in `packages/frontend/rasengan/src/server.ts`
+  follows `packages/core/futon/src/index.ts`, minus `toExpressHandler` and `toWinterCgHandler`. When Futon
   gains an export, add it to `server.ts` too ([invariant 3](invariants.md)).
 - **Two detections with two different jobs.** `detectDeploymentPlatform()`, in `rasengan`, reads environment
   variables to find the deployment platform (Vercel, Netlify, local). `detectRuntime()`, in `@rasenganjs/runtime`,

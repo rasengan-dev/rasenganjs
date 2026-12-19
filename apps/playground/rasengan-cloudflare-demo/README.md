@@ -14,4 +14,4 @@ After `pnpm run build`, this directory contains:
 - `.cloudflare/assets/` — the static client build, served via Workers Assets
 - `wrangler.toml` — generated, ready for `wrangler deploy`
 
-For the full `wrangler login` / `wrangler deploy` walkthrough (including for someone who's never used Cloudflare before), see [`@rasenganjs/cloudflare`'s README](../../../packages/deploy/cloudflare/README.md).
+For the full `wrangler login` / `wrangler deploy` walkthrough (including for someone who's never used Cloudflare before), see [`@rasenganjs/cloudflare`'s README](../../../packages/frontend/adapters/cloudflare/README.md).
