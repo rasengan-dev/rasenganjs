@@ -63,8 +63,8 @@ pnpm run build
 pnpm run typecheck
 ```
 
-The type check is clean across all packages, and must stay clean: `.github/workflows/typecheck.yml` runs the same two
-commands on every pull request and on every push to `main`.
+The type check is clean across all packages, and must stay clean. Continuous integration checks it, with the tests
+(see [Continuous integration](#continuous-integration)).
 
 Run the tests from the package folder:
 
@@ -77,9 +77,33 @@ The packages with the largest test suites are `rasengan`, `futon`, `rasengan-ser
 builds a real application under `__tests__/fixture` and starts the production server against it), `queue`, `ws`
 and `openapi`.
 
-The root `pnpm test` does not cover the repository yet: `vitest.workspace.ts` lists a folder that no longer exists
-(see the [roadmap](../roadmap.md)). Continuous integration checks the types but does not run the tests, so run them
-yourself before opening a pull request.
+The root `pnpm test` only covers the packages listed in `vitest.workspace.ts` (`core/runtime` and
+`server/rasengan-server`). To run every test of a zone, as continuous integration does:
+
+```bash
+pnpm --filter "./packages/frontend/**" --no-bail run test
+```
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every pull request and on every push to `main`. It only checks the zones a change
+touches. A zone is a folder of `packages/`: `core`, `frontend`, `server` or `cli`.
+
+- A change under `packages/frontend/`, `packages/server/` or `packages/cli/` checks that zone.
+- A change under `packages/core/` checks `core`, `frontend` and `server`, which both depend on it.
+- A change to a file shared by every package (`package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `scripts/`,
+  the workflow itself) checks every zone.
+- A change anywhere else (`docs/`, `apps/`, `bench/`) checks no zone.
+
+These rules live in `.github/areas.yml`. Each zone runs in its own job, named "Check frontend" for example:
+
+1. build the zone and the packages it depends on: `pnpm --filter "{./packages/frontend/**}..." run build`;
+2. check the types: `pnpm --filter "./packages/frontend/**" --no-bail run typecheck`;
+3. run the tests: `pnpm --filter "./packages/frontend/**" --no-bail run test`.
+
+A last job, "CI result", fails when a zone fails and passes when no zone had to be checked. It is the check to
+require before merging. A new package needs nothing more than a `typecheck` and a `test` script: the zone of its
+folder picks it up. A package without tests runs `vitest run --passWithNoTests`.
 
 ## Try a change in a playground
 

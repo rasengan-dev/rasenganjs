@@ -50,7 +50,7 @@ rasenganjs/
 ├── scripts/                        build, pack, release and publish scripts
 ├── e2e/                            Playwright configuration (no specification yet)
 ├── bench/                          router and HTTP benchmarks against other frameworks
-└── .github/workflows/              publishing, release notes, type checks, pull request title checks
+└── .github/workflows/              checks by zone, publishing, release notes, pull request titles
 ```
 
 Every package follows the same shape: `src/` with the source, tests next to it in `src/__tests__/`, tsdown to build
@@ -183,8 +183,6 @@ application). They depend on the workspace packages, so a change can be tried ri
 
 ## 10. Weak points
 
-- **No continuous integration for tests.** Every pull request is type-checked (`typecheck.yml`), but nothing runs
-  the tests.
 - **Dependency injection reads constructor parameter names.** It relies on `Function.prototype.toString()`, so
   any tool that renames identifiers breaks it. The server framework's build turns renaming off; another bundler
   would not.

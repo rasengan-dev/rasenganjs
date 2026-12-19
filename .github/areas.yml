@@ -1,0 +1,31 @@
+# The zones of the repository, read by .github/workflows/ci.yml (through dorny/paths-filter).
+# A zone is a folder of packages/ (see docs/decisions/0023-packages-grouped-by-product.md).
+#
+# Which zones a change checks:
+# - shared: every zone, because these files affect every package;
+# - core: core, frontend and server, which both depend on it;
+# - frontend, server, cli: that zone only.
+#
+# A change to anything else (docs/, apps/, bench/) checks no zone.
+
+shared:
+  - package.json
+  - pnpm-lock.yaml
+  - pnpm-workspace.yaml
+  - .npmrc
+  - vitest.workspace.ts
+  - scripts/**
+  - .github/areas.yml
+  - .github/workflows/ci.yml
+
+core:
+  - packages/core/**
+
+frontend:
+  - packages/frontend/**
+
+server:
+  - packages/server/**
+
+cli:
+  - packages/cli/**

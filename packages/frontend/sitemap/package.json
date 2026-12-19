@@ -37,7 +37,7 @@
   "scripts": {
     "build:clean": "rimraf ./dist",
     "build": "pnpm build:clean && tsdown",
-    "test": "vitest run",
+    "test": "vitest run --passWithNoTests",
     "test:watch": "vitest",
     "pack": "pnpm pack --pack-destination ./release",
     "deploy": "pnpm publish --access public",

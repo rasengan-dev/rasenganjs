@@ -4,7 +4,7 @@
 > list of open questions**. A question that gets answered is removed from here and becomes a
 > [decision](decisions/README.md).
 >
-> Last updated: 2026-12-18.
+> Last updated: 2026-12-19.
 
 ## Where we are
 
@@ -30,9 +30,6 @@
    the worker for one queue), which is not implemented.
 3. **Finish the Drizzle package** (RFC-0014, phases 5 and 6): documentation, examples, publication. Then a test
    against a real PostgreSQL database.
-4. **Run the tests in continuous integration.** Every pull request is already type-checked
-   (`.github/workflows/typecheck.yml`). The tests are not run yet. Fix `vitest.workspace.ts` first, which points at
-   a folder that no longer exists. See Q6.
 
 ## Open questions
 
@@ -57,9 +54,9 @@
 - **Q5.** Do we need request-scoped and transient providers, and module re-exports?
   - Why it matters: deferred by RFC-0003; request-scoped providers would also answer part of Q1.
   - Comes from: RFC-0003.
-- **Q6.** Beyond the type check, what does continuous integration run on a pull request: every package's tests, the
-  playground builds, the benchmarks?
-  - Why it matters: only the types are checked today, so a failing test is only found at release time.
+- **Q6.** Beyond the build, the type check and the tests of the zones a change touches, should continuous
+  integration build the playgrounds and run the benchmarks?
+  - Why it matters: a change can break a playground, or slow the router down, without failing any test.
   - Comes from: This documentation.
 - **Q7.** Do the Redis adapters of `ws` and `queue` need a test against a real Redis server before leaving beta?
   Should the queue worker stop polling every 25 milliseconds when Redis can block?

@@ -59,7 +59,11 @@ export async function startServer(buildDir: string): Promise<RunningServer> {
 
     const onData = (chunk: Buffer) => {
       output += chunk.toString();
-      if (output.includes('running')) resolve(proc);
+      // The banner arrives in several chunks: wait for the line with the port
+      // too, or a test reading the output may see only its first line.
+      if (output.includes('running') && output.includes(String(port))) {
+        resolve(proc);
+      }
     };
     proc.stdout.on('data', onData);
     proc.stderr.on('data', onData);
