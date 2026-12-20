@@ -1,0 +1,216 @@
+/*
+ * Styles of the pneumatic station figure (landing hero).
+ *
+ * The kit's tokens (`--anatomy-*`) come from `iso.css`; this file only adds
+ * what the figure needs on top: glass tubes, the CRT, the controller bins,
+ * the runtime lamps, the belt messages and the three layer tints. Colours
+ * are tokens with a light value and a dark override, so the same SVG works
+ * in both themes.
+ */
+
+.pt {
+  /* Layer colours: the site's own tokens, with fallbacks for the preview. */
+  --pt-rasengan: var(--layer-rasengan, #3b82f6);
+  --pt-futon: var(--layer-futon, #14b8a6);
+  --pt-server: var(--layer-server, #8b5cf6);
+  --pt-node: var(--runtime-node, #4f8a3f);
+  --pt-bun: var(--runtime-bun, #b38900);
+  --pt-workerd: var(--runtime-workerd, #d96a0b);
+
+  /* Screen and recess grounds. */
+  --pt-screen: #eef2f8;
+  --pt-screen-edge: #d9dfe9;
+  --pt-recess: #e4e4e1;
+  --pt-recess-deep: #d2d2cf;
+  --pt-glass: 0.5;
+}
+
+.iso:not([data-theme='light']) .pt,
+.dark .pt {
+  --pt-screen: #0d1424;
+  --pt-screen-edge: #182238;
+  --pt-recess: #0c0c0c;
+  --pt-recess-deep: #080808;
+  --pt-glass: 0.38;
+}
+
+/* ── Glass tubes: the capsule shows through the body. ─────────────── */
+.pt-glass .tb-body {
+  fill-opacity: var(--pt-glass);
+}
+.pt-glass .tb-shade {
+  fill-opacity: 0.55;
+}
+.pt-glass .tb-shine {
+  fill-opacity: 0.85;
+}
+
+/* ── Tinted parts: the kit's tones mixed toward a layer colour. ───── */
+.pt-tint[data-layer='futon'] {
+  --pt-tint: var(--pt-futon);
+}
+.pt-tint {
+  --anatomy-top: color-mix(in oklab, var(--pt-tint) 55%, white);
+  --anatomy-shade-0: color-mix(in oklab, var(--pt-tint) 92%, black);
+  --anatomy-shade-1: color-mix(in oklab, var(--pt-tint) 96%, black);
+  --anatomy-shade-2: var(--pt-tint);
+  --anatomy-shade-3: color-mix(in oklab, var(--pt-tint) 85%, white);
+  --anatomy-mid: color-mix(in oklab, var(--pt-tint) 70%, black);
+}
+
+/* ── Runtime lamps on Futon: dim until their outlet is selected. ──── */
+.pt-lamp[data-runtime='node'] {
+  --pt-tint: var(--pt-node);
+}
+.pt-lamp[data-runtime='bun'] {
+  --pt-tint: var(--pt-bun);
+}
+.pt-lamp[data-runtime='workerd'] {
+  --pt-tint: var(--pt-workerd);
+}
+.pt-lamp .iso-top,
+.pt-lamp .iso-shade {
+  transition: fill 320ms ease;
+}
+.pt-lamp[data-on] {
+  --anatomy-top: color-mix(in oklab, var(--pt-tint) 45%, white);
+  --anatomy-shade-0: var(--pt-tint);
+  --anatomy-shade-1: var(--pt-tint);
+  --anatomy-shade-2: color-mix(in oklab, var(--pt-tint) 80%, white);
+  --anatomy-shade-3: color-mix(in oklab, var(--pt-tint) 65%, white);
+}
+
+/* ── CRT on the Rasengan console. ─────────────────────────────────── */
+.pt-crt-glass {
+  fill: var(--pt-screen);
+  stroke: var(--pt-screen-edge);
+  stroke-width: 1.2;
+}
+.pt-crt-line {
+  fill: none;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  transition: opacity 260ms ease;
+}
+.pt-crt-line[data-tone='faint'] {
+  stroke: color-mix(in oklab, var(--pt-rasengan) 25%, var(--pt-screen));
+  stroke-width: 1.4;
+}
+.pt-crt-line[data-tone='accent'] {
+  stroke: var(--pt-rasengan);
+}
+.pt-crt-line[data-tone='dim'] {
+  stroke: color-mix(in oklab, var(--pt-rasengan) 35%, var(--pt-screen));
+  stroke-width: 1.3;
+}
+.pt-crt-button {
+  stroke-width: 3.4;
+}
+.pt-crt-line[data-hidden] {
+  opacity: 0;
+}
+.pt-crt-scan {
+  fill: none;
+}
+
+/* ── Controller bins on the server front. ─────────────────────────── */
+.pt-bin {
+  fill: var(--pt-recess);
+}
+.pt-bin-floor {
+  fill: var(--pt-recess-deep);
+}
+.pt-bin-wall {
+  fill: var(--pt-recess-deep);
+  opacity: 0.6;
+}
+.pt-bin-lamp {
+  fill: var(--anatomy-faint);
+  transition: fill 260ms ease;
+}
+.pt-bin-lamp[data-on] {
+  fill: var(--pt-server);
+}
+
+/* ── Capsule and belt messages (drawn live). ──────────────────────── */
+.pt-capsule-body {
+  fill: none;
+  stroke: var(--anatomy-hi);
+  stroke-linecap: round;
+}
+.pt-capsule-core {
+  fill: none;
+  stroke: var(--anatomy-face);
+  stroke-linecap: round;
+}
+.pt-capsule-band {
+  fill: none;
+  stroke: var(--anatomy-hi);
+}
+.pt-message {
+  stroke: var(--anatomy-paper);
+  stroke-width: 0.6;
+}
+.pt-message[data-from='client'] {
+  fill: var(--pt-rasengan);
+}
+.pt-message[data-from='server'] {
+  fill: var(--pt-server);
+}
+.pt-pointer {
+  stroke: var(--anatomy-lit);
+  stroke-width: 1.1;
+}
+.pt-capsule[data-carrying='request'] .pt-capsule-core {
+  stroke: var(--pt-rasengan);
+}
+.pt-capsule[data-carrying='response'] .pt-capsule-core {
+  stroke: var(--pt-server);
+}
+
+/* Invisible click target over the Futon drum. */
+.pt-hit {
+  fill: transparent;
+  cursor: pointer;
+}
+
+/* ── Nameplates in front of each element. ──────────────────────────── */
+.pt-plate-name,
+.pt-plate-note {
+  font-family: var(--anatomy-mono);
+  letter-spacing: 0.06em;
+}
+.pt-plate-name {
+  fill: var(--anatomy-hi);
+  font-weight: 600;
+}
+.pt-plate-note {
+  fill: var(--anatomy-mid);
+}
+.pt-plate-dot {
+  stroke: none;
+}
+.pt-plate-dot[data-layer='rasengan'] {
+  fill: var(--pt-rasengan);
+}
+.pt-plate-dot[data-layer='futon'] {
+  fill: var(--pt-futon);
+}
+.pt-plate-dot[data-layer='server'] {
+  fill: var(--pt-server);
+}
+.pt-plate-dot[data-layer='websocket'] {
+  fill: var(--anatomy-hi);
+}
+/* On phones the captions are too small to read: keep only the names. */
+@media (max-width: 639px) {
+  .pt-plate-note {
+    display: none;
+  }
+}
+.pt-tint[data-layer='rasengan'] {
+  --pt-tint: var(--pt-rasengan);
+}
+.pt-tint[data-layer='server'] {
+  --pt-tint: var(--pt-server);
+}

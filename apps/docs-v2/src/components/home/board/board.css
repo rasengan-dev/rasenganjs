@@ -1,0 +1,83 @@
+/*
+ * Styles of the board figure ("One runtime under both frameworks").
+ *
+ * The figure root carries `pt iso bd`: the kit tokens and the layer/runtime
+ * colours come from ../pneumatic/iso.css and ../pneumatic/pneumatic.css
+ * (shared with the hero figure); this file adds the board's own parts.
+ */
+
+/* Group colour of each lane, read by the lit trace and its pulses. */
+.bd [data-group='rasengan'] {
+  --bd-c: var(--pt-rasengan);
+}
+.bd [data-group='server'] {
+  --bd-c: var(--pt-server);
+}
+.bd [data-group='node'],
+.bd [data-runtime='node'] {
+  --bd-c: var(--pt-node);
+}
+.bd [data-group='bun'],
+.bd [data-runtime='bun'] {
+  --bd-c: var(--pt-bun);
+}
+.bd [data-group='workerd'],
+.bd [data-runtime='workerd'] {
+  --bd-c: var(--pt-workerd);
+}
+
+/* Copper: etched traces are always drawn; the lit overlay fades in. */
+.bd-lit {
+  fill: none;
+  stroke: var(--bd-c);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+  transition: opacity 360ms ease;
+}
+.bd-lit[data-on] {
+  opacity: 0.9;
+}
+.bd[data-focus] .bd-lit[data-on]:not([data-focus-on]) {
+  opacity: 0.25;
+}
+
+/* Signal pulses running along the lit lanes. */
+.bd-pulse {
+  fill: var(--bd-c);
+  stroke: var(--anatomy-paper);
+  stroke-width: 0.5;
+}
+
+/* Slot recesses and status LEDs on the connector. */
+.bd-slot {
+  fill: var(--pt-recess-deep);
+}
+.bd-led {
+  fill: var(--anatomy-faint);
+  stroke: var(--anatomy-lo);
+  stroke-width: 0.4;
+  transition: fill 300ms ease;
+}
+.bd-led[data-on] {
+  fill: var(--bd-c);
+}
+
+/* Cartridge labels: a panel in the runtime's colour with its name. */
+.bd-label {
+  fill: color-mix(in oklab, var(--bd-c) 22%, var(--anatomy-face));
+  stroke: color-mix(in oklab, var(--bd-c) 60%, var(--anatomy-face));
+  stroke-width: 0.5;
+}
+.bd-label-text {
+  fill: color-mix(in oklab, var(--bd-c) 70%, var(--anatomy-hi));
+  font-family: var(--anatomy-mono);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+/* Hover/focus dims the parts that are not the focus. */
+.bd-cart {
+  cursor: pointer;
+}

@@ -1,15 +1,16 @@
 import { Link } from 'rasengan';
 import { ArrowRight } from 'lucide-react';
-import FutonEngine from '@/components/home/futon-engine';
+import PneumaticStation from '@/components/home/pneumatic/pneumatic-station';
 import CommandCopy from '@/components/common/molecules/command-copy';
 
 /**
  * Landing hero (Direction A, "Layered Stack").
  *
  * Left: the pitch, the primary action and the copyable install command.
- * Right: the Futon engine animation (files from a Rasengan app and a
- * Rasengan Server app falling into Futon, which runs them on three
- * runtimes). A faint blueprint grid sits behind both columns.
+ * Right: the pneumatic station figure (a request capsule travelling from
+ * the Rasengan console through Futon to Rasengan Server and back, then a
+ * WebSocket belt that stays open). A faint blueprint grid sits behind both
+ * columns.
  */
 export default function Hero() {
   return (
@@ -66,7 +67,7 @@ export default function Hero() {
         </div>
 
         <div className="min-w-0">
-          <FutonEngine />
+          <PneumaticStation />
         </div>
       </div>
     </section>
