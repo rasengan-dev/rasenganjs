@@ -46,6 +46,14 @@ Do not write one for a choice that is easy to undo and affects one file.
   Accepted, 2026-07-21.
 - [Decision 0023]: Packages are grouped by product, in one repository. Accepted, 2026-12-19.
 - [Decision 0024]: Continuous integration checks only the zones a change touches. Accepted, 2026-12-19.
+- [Decision 0025]: Rasengan owns its router, and all routing code lives in `@rasenganjs/router`. Accepted,
+  2026-12-21.
+- [Decision 0026]: Pages have their own matcher, separate from Futon's, with stable route identifiers. Accepted,
+  2026-12-21.
+- [Decision 0027]: Page data travels in turbo-stream, through one data request per navigation. Accepted,
+  2026-12-21.
+- [Decision 0028]: The first version of the router has no fetchers and no actions. Accepted, 2026-12-21.
+- [Decision 0029]: Route modules keep Rasengan's conventions, and hooks keep their names. Accepted, 2026-12-21.
 
 [Decision 0001]: 0001-futon-stays-http-only.md
 [Decision 0002]: 0002-file-uploads-in-futon.md
@@ -71,6 +79,11 @@ Do not write one for a choice that is easy to undo and affects one file.
 [Decision 0022]: 0022-library-package-outputs.md
 [Decision 0023]: 0023-packages-grouped-by-product.md
 [Decision 0024]: 0024-continuous-integration-by-zone.md
+[Decision 0025]: 0025-rasengan-owns-its-router.md
+[Decision 0026]: 0026-pages-have-their-own-matcher.md
+[Decision 0027]: 0027-page-data-travels-in-turbo-stream.md
+[Decision 0028]: 0028-no-fetchers-in-the-first-router.md
+[Decision 0029]: 0029-route-modules-keep-rasengan-conventions.md
 
 ## Template
 

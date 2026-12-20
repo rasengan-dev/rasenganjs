@@ -2,16 +2,24 @@
 
 |                   |                                                                                   |
 | ----------------- | --------------------------------------------------------------------------------- |
-| State             | Draft                                                                             |
+| State             | Accepted                                                                          |
 | Date              | 2026-12-20                                                                        |
 | Replaces          | None                                                                              |
 | Decision expected | Replace React Router in `rasengan` with `@rasenganjs/router`, in the phases below |
+
+Accepted on 2026-12-21. Decisions: [Decision 0025], [Decision 0026], [Decision 0027], [Decision 0028],
+[Decision 0029]. Tickets: [`tickets/rfc-0018/`](../tickets/rfc-0018/README.md).
 
 Tracked in issue [#197]. Related: [#196] (loaders), [#195] (React Server Components).
 
 [#195]: https://github.com/rasengan-dev/rasenganjs/issues/195
 [#196]: https://github.com/rasengan-dev/rasenganjs/issues/196
 [#197]: https://github.com/rasengan-dev/rasenganjs/issues/197
+[Decision 0025]: ../decisions/0025-rasengan-owns-its-router.md
+[Decision 0026]: ../decisions/0026-pages-have-their-own-matcher.md
+[Decision 0027]: ../decisions/0027-page-data-travels-in-turbo-stream.md
+[Decision 0028]: ../decisions/0028-no-fetchers-in-the-first-router.md
+[Decision 0029]: ../decisions/0029-route-modules-keep-rasengan-conventions.md
 
 ## Problem
 
@@ -356,7 +364,7 @@ Data is written with turbo-stream, both in the data protocol and in the hydratio
 - **Hydration**: the server writes the stream in inline scripts as React renders, so that a promise returned by a
   loader resolves on the client when it resolves on the server. The browser decodes it before hydrating.
 - **Source**: React Router vendors turbo-stream version 2 (about 950 lines, MIT). We vendor the same code in
-  `@rasenganjs/router/turbo-stream`, with its notice, rather than depend on the npm package (open question 3).
+  `@rasenganjs/router/turbo-stream`, with its notice, rather than depend on the npm package ([Decision 0027]).
 
 ### 8. The browser engine
 
@@ -537,7 +545,7 @@ plugin of `rasengan` calls it.
   `routing/` and plugs into the router's error boundaries.
 - **API routes** (`routing/utils/flat-api-routes.ts`): they build a Futon router, not a page tree. The file stays,
   moves out of `routing/`, and imports `normalizeSegment()` from the router so that both conventions cannot drift
-  apart (open question 7).
+  apart ([Decision 0025]).
 - **`dynamicLoad()`** (`core/dynamic/index.tsx`): it stays, and imports `Module` and `RouteNode` from the router.
 
 When the migration ends, the `routing/` folder of `rasengan` no longer exists.
@@ -604,18 +612,21 @@ Risks:
   identical. Moving files first, without changing behavior, then changing them, keeps each step reviewable.
 - **The size of the work.** The phases are ordered so that each one ships something useful on its own.
 
-Open questions:
+Questions answered at acceptance (2026-12-21):
 
-1. **Share the matcher with Futon?** Futon's radix tree returns one handler; pages need a branch. Do we keep two
-   matchers, or extract a common core used by both?
-2. **Route identifiers** in configuration-based routing: the page path, or a required `id`?
-3. **turbo-stream**: vendor React Router's copy, or depend on the `turbo-stream` npm package?
-4. **`Pending` timing**: show it at once, or after a short delay to avoid a flash on fast navigations?
-5. **The catch-all segment**: the file conventions have none today besides the not-found route. Do we add one
-   (`[...slug]`) in this proposal, or later?
-6. **How long does `Page.loader` stay supported** after server loaders ship?
-7. **API routes**: does `flat-api-routes.ts` stay in `rasengan`, or move to the router next to `flatRoutes()`, since
-   both follow the same segment rules?
+1. **Share the matcher with Futon?** No. The router has its own matcher, Futon keeps its radix tree; a common core
+   can be considered later ([Decision 0026]).
+2. **Route identifiers in configuration-based routing**: the path of the page, unless the page sets `id`
+   ([Decision 0026]).
+3. **turbo-stream**: vendored from React Router's copy, with its notice ([Decision 0027]).
+4. **`Pending` timing**: shown after a short delay, with a default value and a setting per route
+   ([Decision 0029]).
+5. **The catch-all segment** (`[...slug]`): later, outside this proposal. The matcher supports a catch-all for the
+   not-found route only ([Decision 0029]).
+6. **`Page.loader`**: deprecated with a warning in development, removed in the next major version of `rasengan`
+   ([Decision 0029]).
+7. **API routes**: `flat-api-routes.ts` stays in `rasengan` and imports `normalizeSegment()` from the router
+   ([Decision 0025]).
 
 ## Plan
 

@@ -57,7 +57,8 @@ proposal says the same thing.
 - [RFC-0017]: Queue reservation by capacity, lease renewal, release on shutdown.
   Implemented (2026-09-29). Decisions: [Decision 0021].
 - [RFC-0018]: A router of our own (`@rasenganjs/router`) to replace React Router.
-  Draft (2026-12-20). Decisions: none yet.
+  Accepted, not implemented (2026-12-21). Decisions: [Decision 0025], [Decision 0026], [Decision 0027],
+  [Decision 0028], [Decision 0029].
 
 [RFC-0001]: RFC-0001-Runtime-Agnostic-WebSocket-Architecture.md
 [RFC-0002]: RFC-0002-File-Upload-Middleware.md
@@ -95,6 +96,11 @@ proposal says the same thing.
 [Decision 0019]: ../decisions/0019-workerd-bindings-reach-handlers-per-request.md
 [Decision 0020]: ../decisions/0020-one-core-two-entry-points.md
 [Decision 0021]: ../decisions/0021-queue-workers-reserve-only-what-they-can-run.md
+[Decision 0025]: ../decisions/0025-rasengan-owns-its-router.md
+[Decision 0026]: ../decisions/0026-pages-have-their-own-matcher.md
+[Decision 0027]: ../decisions/0027-page-data-travels-in-turbo-stream.md
+[Decision 0028]: ../decisions/0028-no-fetchers-in-the-first-router.md
+[Decision 0029]: ../decisions/0029-route-modules-keep-rasengan-conventions.md
 
 ## Template
 
