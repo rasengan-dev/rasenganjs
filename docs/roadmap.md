@@ -4,7 +4,7 @@
 > list of open questions**. A question that gets answered is removed from here and becomes a
 > [decision](decisions/README.md).
 >
-> Last updated: 2026-12-19.
+> Last updated: 2026-12-20.
 
 ## Where we are
 
@@ -30,6 +30,9 @@
    the worker for one queue), which is not implemented.
 3. **Finish the Drizzle package** (RFC-0014, phases 5 and 6): documentation, examples, publication. Then a test
    against a real PostgreSQL database.
+4. **Replace React Router** with a router of our own, `@rasenganjs/router` (RFC-0018, draft): one matcher, a Futon
+   handler for pages, loaders that run on the server only, a smaller browser engine without fetchers, and all the
+   routing code of `rasengan` moved into the new package.
 
 ## Open questions
 

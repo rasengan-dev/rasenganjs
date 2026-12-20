@@ -56,6 +56,8 @@ proposal says the same thing.
   Draft, not implemented (2026-09-25). Decisions: none yet.
 - [RFC-0017]: Queue reservation by capacity, lease renewal, release on shutdown.
   Implemented (2026-09-29). Decisions: [Decision 0021].
+- [RFC-0018]: A router of our own (`@rasenganjs/router`) to replace React Router.
+  Draft (2026-12-20). Decisions: none yet.
 
 [RFC-0001]: RFC-0001-Runtime-Agnostic-WebSocket-Architecture.md
 [RFC-0002]: RFC-0002-File-Upload-Middleware.md
@@ -74,6 +76,7 @@ proposal says the same thing.
 [RFC-0015]: RFC-0015-OpenAPI-Documentation-Futon-First.md
 [RFC-0016]: RFC-0016-Queue-Instance-Level-Worker-Opt-Out.md
 [RFC-0017]: RFC-0017-Queue-Capacity-Gated-Reservation-And-Lease-Renewal.md
+[RFC-0018]: RFC-0018-Rasengan-Router.md
 [Decision 0001]: ../decisions/0001-futon-stays-http-only.md
 [Decision 0002]: ../decisions/0002-file-uploads-in-futon.md
 [Decision 0003]: ../decisions/0003-modules-are-encapsulation-boundaries.md
