@@ -72,7 +72,8 @@ packages: it changes neither the npm name nor the release tag (see [releasing](r
 - `server.ts`: The `rasengan/server` export: `createRequestHandler`, the API router middleware,
   and the whole Futon interface re-exported so applications do not depend on Futon directly.
 - `client.ts`: The `rasengan/client` export: `renderApp()`.
-- `cli/`: The `rasengan dev` and `rasengan build` commands. Both start a child Node process on a file from `dist/`.
+- `cli/`: The `rasengan dev` and `rasengan build` commands. Both start a child Node process on a file from `dist/`;
+  `rasengan build` waits for it and exits with its code.
 - `core/config/`: `defineConfig()`, the `AppConfig` type, module loading for server rendering, and
   `vite/defaults.ts`, which builds the full Vite configuration with its three environments.
 - `core/plugins/index.ts`: The Vite plugins: configuration, file-based router, file-based API routes, build

@@ -17,6 +17,8 @@
 - **rasengan:** in development, a page that streams (a loader's promise, a slow Suspense boundary) hydrates again:
   the entry script now loads after the React Refresh preamble, as in production, instead of failing on
   `$RefreshSig$ is not defined`.
+- **rasengan:** `rasengan build` exits with the code of the build: a failed build now fails the command, which
+  used to exit with 0.
 - **rasengan:** the hydration data of a page is written in turbo-stream by the router, streamed with the render: a
   `Date`, a `Map` or a `Set` returned by a loader keeps its type in the browser, and a promise settles there when it
   settles on the server (RFC-0018, ticket 07).
