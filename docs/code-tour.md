@@ -128,7 +128,10 @@ in `rasengan`:
 - `model/loader.ts`: Server loaders: `defineLoader()`, `LoaderArgs` (`params`, `request`, `context`),
   `LoaderResult` and `PageProps<typeof loader>` (the props through `Serialize<T>`).
 - `model/route-error-response.ts`: `RouteErrorResponse`, the HTTP error a loader throws on purpose, and
-  `isRouteErrorResponse()`.
+  `isRouteErrorResponse()`. `instanceof` recognizes an instance of another copy of the router, through a mark
+  shared with `Symbol.for`.
+- `model/data-protocol.ts`: The constants of the data protocol, shared by the server and the browser
+  (`X-Rasengan-Data`, `_routes`, the content type), the body of a redirect (`DataRedirect`) and `dataRequestUrl()`.
 - `model/default-layout.ts`: `DefaultLayout`, the layout of a router that declares none, and `isDefaultLayout()`.
   It renders nothing: `generateRoutes()`, in `rasengan`, renders the child route in its place.
 - `building/`: `defineRouter()`, `defineRoutesGroup()`, `defineStaticPaths()`, `flatRoutes()` (pages from files,
@@ -156,7 +159,9 @@ in `rasengan`:
   with the component's (`mergeLoaderMetadata()`), and `notFoundMetadata`. `model/responses.ts`: `redirect()`,
   `notFound()` and `isRedirectResponse()`, for loaders. `loading/route-module.ts`: `readRouteModule()`, which reads
   a page or layout module of file-based routing: the `loader` export first, then `Page.loader` (deprecated, warned
-  once per file in development), an error that names the file when both exist, `headers` and `generatePaths`.
+  once per file in development), an error that names the file when both exist, `headers`, `generatePaths`, and
+  `serverLoader`: whether the module declares a server loader (in the browser, the `SERVER_LOADER_EXPORT` marker
+  left by the client build).
 - `server/pages.ts`: `pages()`, the `@rasenganjs/router/server` export (RFC-0018, section 5): match, loaders in
   parallel, redirects (checked by `resolveRedirectLocation()`: relative to the route, external only with a scheme,
   other schemes refused), errors at the nearest error boundary with their status, sanitized by default, `headers`
@@ -170,11 +175,17 @@ in `rasengan`:
   `HydrationData` type, the escaping of inline scripts.
 - `client/hydration.ts`: `readHydrationData()`, exported by `@rasenganjs/router/client`: decodes the hydration data
   in the browser. The rest of the browser engine (history, navigation, loading) comes later.
+- `client/data-strategy.ts`: `createDataStrategy()`, `markServerLoader()` and `isServerLoader()`, exported by
+  `@rasenganjs/router/client`: the `dataStrategy` of React Router's browser router, which sends one data request
+  per navigation for the routes whose loader is marked, and lets the other routes run their loader. Adapted from
+  React Router's single fetch (notice in `THIRD_PARTY_NOTICES.md`); its types are structural, so the router does
+  not depend on React Router.
 - `vite/remove-server-exports.ts`: `removeServerExports()` and `isRouteModule()`, exported by
   `@rasenganjs/router/vite`: removes `loader` and `generatePaths` from a page or layout module, then the imports and
   top-level declarations that only they used, repeated until nothing changes. Parsed with Vite's `parseSync()`
   (`vite` is an optional peer dependency of the router); removed code becomes spaces, line breaks kept, so that no
-  source map is needed.
+  source map is needed. A module that lost its `loader` ends with the `__rasenganServerLoader` marker, on a line
+  after the source.
 - `react.ts` is still empty: the `@rasenganjs/router/react` export, for the routing components, hooks and
   metadata.
 

@@ -72,7 +72,7 @@ boundary, with status 500. Two kinds:
 
 - **Server loader**: `export const loader = defineLoader(...)` in a page or layout file. Runs on the server, or at
   build time, receives `{ params, request, context }` (`context`: the Futon context), and is removed from the client
-  bundle with what only it imports. `PageProps<typeof loader>` gives the props the component receives.
+  bundle with what only it imports. On client navigation the browser fetches its data with a data request. `PageProps<typeof loader>` gives the props the component receives.
 - **Isomorphic loader**: `Page.loader = ...`. Runs on the server for the first page and in the browser on client
   navigation, so its code reaches the browser. Deprecated in file-based routing (a warning in development), still
   the way of configuration-based routing.
@@ -84,7 +84,12 @@ calls the render function `rasengan` gives it.
 **Data request**: a request for the data of a page's loaders instead of the page: `<path>.data`, or
 `<path>/_.data` for a path that ends in `/`, with an optional `_routes` parameter that names the loaders to run.
 `pages()` answers it in turbo-stream; a redirect answers 202 with its target in the body
-([Decision 0027](decisions/0027-page-data-travels-in-turbo-stream.md)).
+([Decision 0027](decisions/0027-page-data-travels-in-turbo-stream.md)). The browser sends one per client navigation,
+for the routes whose loader runs on the server, through the data strategy.
+
+**Data strategy** (`createDataStrategy()`, from `@rasenganjs/router/client`): the `dataStrategy` that `rasengan`
+gives React Router's browser router. It sends the data request of a navigation and gives each route its data or its
+error; the routes without a server loader run their loader in the browser.
 
 **turbo-stream**: the format of page data, in data responses and in hydration data
 ([Decision 0027](decisions/0027-page-data-travels-in-turbo-stream.md)). Unlike JSON it keeps `Date`, `Map`, `Set`,

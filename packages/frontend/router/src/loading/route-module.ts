@@ -1,7 +1,7 @@
 // What a page or layout module of file-based routing gives the router
 // (RFC-0018, section 2, Decision 0029): its component, its loader (the
-// `loader` export first, then the deprecated `Page.loader`), its headers and
-// its `generatePaths`.
+// `loader` export first, then the deprecated `Page.loader`), its headers, its
+// `generatePaths`, and whether its loader runs on the server.
 
 import type {
   GenerateStaticPathsFunction,
@@ -22,7 +22,19 @@ export interface RouteModuleParts {
   loader?: RouteLoaderFunction;
   headers?: HeadersFunction;
   generatePaths?: GenerateStaticPathsFunction;
+  /**
+   * Whether the module declares a server loader (`export const loader`). In
+   * the browser the export is gone, and the marker the client build leaves in
+   * its place says so (RFC-0018, ticket 09).
+   */
+  serverLoader: boolean;
 }
+
+/**
+ * The export the client build adds to a page or layout module whose `loader`
+ * export it removed: the browser asks the server for the data of that route.
+ */
+export const SERVER_LOADER_EXPORT = '__rasenganServerLoader';
 
 // Each deprecated `Page.loader` is reported once, by file
 const warned = new Set<string>();
@@ -78,5 +90,6 @@ export function readRouteModule(
     generatePaths:
       (module.generatePaths as GenerateStaticPathsFunction | undefined) ??
       (component as PageComponent | undefined)?.generatePaths,
+    serverLoader: Boolean(exported) || module[SERVER_LOADER_EXPORT] === true,
   };
 }

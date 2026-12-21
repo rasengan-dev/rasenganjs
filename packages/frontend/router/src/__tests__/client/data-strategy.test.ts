@@ -1,0 +1,355 @@
+import { describe, expect, it, vi } from 'vitest';
+import {
+  createDataStrategy,
+  dataRequestUrl,
+  isServerLoader,
+  markServerLoader,
+  type DataStrategyMatch,
+  type DataStrategyResult,
+} from '../../client.js';
+import { DATA_MARKER_HEADER, pages } from '../../server.js';
+import { encode } from '../../turbo-stream.js';
+import {
+  redirect,
+  RouteErrorResponse,
+  RouterComponent,
+  type LayoutComponent,
+  type PageComponent,
+} from '../../index.js';
+
+interface FakeRoute {
+  id: string;
+  /** Whether the loader runs on the server. */
+  server?: boolean;
+  /** Whether the engine asks this route to load. */
+  load?: boolean;
+  /** What the browser loader gives. */
+  browser?: () => unknown;
+  /** Lazy parts that take this long to load, in milliseconds. */
+  lazy?: number;
+  /** Lazy parts that fail to load. */
+  lazyFails?: boolean;
+}
+
+/** Matches that behave like React Router's: lazy parts, then the handler. */
+function fakeMatches(routes: FakeRoute[]): DataStrategyMatch[] {
+  return routes.map((fake) => {
+    const route: { id: string; loader?: unknown } = { id: fake.id };
+    const browserLoader = vi.fn(fake.browser ?? (() => ({ from: 'browser' })));
+    const install = () => {
+      route.loader = fake.server
+        ? markServerLoader(() => {
+            throw new Error('a server loader never runs in the browser');
+          })
+        : browserLoader;
+    };
+    if (!fake.lazy && !fake.lazyFails) install();
+
+    return {
+      route,
+      shouldCallHandler: () => fake.load !== false,
+      async resolve(override): Promise<DataStrategyResult> {
+        // React Router answers an error without calling the handler
+        if (fake.lazyFails) {
+          return { type: 'error', result: new Error('lazy failed') };
+        }
+        if (fake.lazy) {
+          await new Promise((r) => setTimeout(r, fake.lazy));
+          install();
+        }
+        const handler = () => (route.loader as () => unknown)();
+        try {
+          return {
+            type: 'data',
+            result: await (override ? override(handler) : handler()),
+          };
+        } catch (error) {
+          return { type: 'error', result: error };
+        }
+      },
+    };
+  });
+}
+
+function dataResponse(value: unknown, status = 200): Response {
+  return new Response(encode(value), {
+    status,
+    headers: {
+      [DATA_MARKER_HEADER]: 'yes',
+      'Content-Type': 'text/x-script',
+    },
+  });
+}
+
+function request(path: string): Request {
+  return new Request(`https://app.test${path}`);
+}
+
+describe('dataRequestUrl()', () => {
+  it('adds .data, or _.data to a path that ends in /', () => {
+    expect(dataRequestUrl('https://app.test/users/1').pathname).toBe(
+      '/users/1.data'
+    );
+    expect(dataRequestUrl('https://app.test/').pathname).toBe('/_.data');
+    expect(dataRequestUrl('https://app.test/blog/').pathname).toBe(
+      '/blog/_.data'
+    );
+  });
+
+  it('keeps the search, drops the hash, sets _routes', () => {
+    const url = dataRequestUrl('https://app.test/a?q=1#top', ['root', 'a']);
+    expect(url.search).toBe('?q=1&_routes=root%2Ca');
+    expect(url.hash).toBe('');
+  });
+});
+
+describe('markServerLoader()', () => {
+  it('marks a loader', () => {
+    const loader = markServerLoader(() => null);
+    expect(isServerLoader(loader)).toBe(true);
+    expect(isServerLoader(() => null)).toBe(false);
+    expect(isServerLoader(undefined)).toBe(false);
+  });
+});
+
+describe('createDataStrategy()', () => {
+  it('sends one data request for the server routes, after their lazy parts load', async () => {
+    const fetch = vi.fn(async () =>
+      dataResponse({ root: { data: 'root data' }, page: { data: 'page data' } })
+    );
+    const strategy = createDataStrategy({ fetch });
+
+    const results = await strategy({
+      request: request('/users/1?tab=a'),
+      matches: fakeMatches([
+        { id: 'root', server: true, lazy: 5 },
+        { id: 'page', server: true, lazy: 1 },
+      ]),
+    });
+
+    expect(fetch).toHaveBeenCalledTimes(1);
+    // Every route of the branch loads from the server: no _routes
+    expect(String((fetch.mock.calls[0] as unknown[])[0])).toBe(
+      'https://app.test/users/1.data?tab=a'
+    );
+    expect(results).toEqual({
+      root: { type: 'data', result: 'root data' },
+      page: { type: 'data', result: 'page data' },
+    });
+  });
+
+  it('names the routes to load with _routes, and runs the others in the browser', async () => {
+    const fetch = vi.fn(async () => dataResponse({ page: { data: 'p' } }));
+    const strategy = createDataStrategy({ fetch });
+
+    const results = await strategy({
+      request: request('/a'),
+      matches: fakeMatches([
+        { id: 'root', server: true, load: false },
+        { id: 'legacy', browser: () => 'isomorphic' },
+        { id: 'page', server: true },
+      ]),
+    });
+
+    expect(String((fetch.mock.calls[0] as unknown[])[0])).toBe(
+      'https://app.test/a.data?_routes=page'
+    );
+    expect(results).toEqual({
+      legacy: { type: 'data', result: 'isomorphic' },
+      page: { type: 'data', result: 'p' },
+    });
+  });
+
+  it('sends nothing when no route loads from the server', async () => {
+    const fetch = vi.fn();
+    const strategy = createDataStrategy({ fetch });
+
+    const results = await strategy({
+      request: request('/a'),
+      matches: fakeMatches([{ id: 'page', browser: () => 1 }]),
+    });
+
+    expect(fetch).not.toHaveBeenCalled();
+    expect(results).toEqual({ page: { type: 'data', result: 1 } });
+  });
+
+  it('gives each route its error, through toError', async () => {
+    const fetch = vi.fn(async () =>
+      dataResponse(
+        {
+          root: { data: 'root' },
+          page: { error: new RouteErrorResponse(404, 'Not Found', 'gone') },
+        },
+        404
+      )
+    );
+    const toError = vi.fn((error: unknown) => ({ converted: error }));
+    const strategy = createDataStrategy({ fetch, toError });
+
+    const results = await strategy({
+      request: request('/a'),
+      matches: fakeMatches([
+        { id: 'root', server: true },
+        { id: 'page', server: true },
+      ]),
+    });
+
+    expect(results.root).toEqual({ type: 'data', result: 'root' });
+    expect(results.page.type).toBe('error');
+    const converted = (results.page.result as { converted: unknown })
+      .converted as RouteErrorResponse;
+    expect(converted).toBeInstanceOf(RouteErrorResponse);
+    expect(converted.status).toBe(404);
+    expect(converted.data).toBe('gone');
+  });
+
+  it('turns a 202 into a redirect, through toRedirect', async () => {
+    const body = {
+      redirect: '/login',
+      status: 302,
+      replace: false,
+      reload: false,
+    };
+    const fetch = vi.fn(async () => dataResponse(body, 202));
+    const strategy = createDataStrategy({ fetch });
+
+    const results = await strategy({
+      request: request('/account'),
+      matches: fakeMatches([{ id: 'page', server: true }]),
+    });
+
+    const response = results.page.result as Response;
+    expect(results.page.type).toBe('data');
+    expect(response.status).toBe(302);
+    expect(response.headers.get('Location')).toBe('/login');
+
+    const toRedirect = vi.fn(() => 'followed');
+    const custom = await createDataStrategy({ fetch, toRedirect })({
+      request: request('/account'),
+      matches: fakeMatches([{ id: 'page', server: true }]),
+    });
+    expect(toRedirect).toHaveBeenCalledWith(body);
+    expect(custom.page.result).toBe('followed');
+  });
+
+  it('turns a response without X-Rasengan-Data into a route error response', async () => {
+    const fetch = vi.fn(
+      async () =>
+        new Response('Bad Gateway', { status: 502, statusText: 'Bad Gateway' })
+    );
+    const strategy = createDataStrategy({ fetch });
+
+    const results = await strategy({
+      request: request('/a'),
+      matches: fakeMatches([{ id: 'page', server: true }]),
+    });
+
+    const error = results.page.result as RouteErrorResponse;
+    expect(results.page.type).toBe('error');
+    expect(error).toBeInstanceOf(RouteErrorResponse);
+    expect(error.status).toBe(502);
+    expect(error.data).toBe('Bad Gateway');
+  });
+
+  it('does not wait forever for a route whose lazy parts fail', async () => {
+    const fetch = vi.fn(async () => dataResponse({ page: { data: 'p' } }));
+    const strategy = createDataStrategy({ fetch });
+
+    const results = await strategy({
+      request: request('/a'),
+      matches: fakeMatches([
+        { id: 'root', lazyFails: true },
+        { id: 'page', server: true },
+      ]),
+    });
+
+    expect(results.root.type).toBe('error');
+    expect(results.page).toEqual({ type: 'data', result: 'p' });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the types turbo-stream carries', async () => {
+    const date = new Date('2026-12-21T00:00:00Z');
+    const fetch = vi.fn(async () =>
+      dataResponse({ page: { data: { props: { date } } } })
+    );
+    const results = await createDataStrategy({ fetch })({
+      request: request('/a'),
+      matches: fakeMatches([{ id: 'page', server: true }]),
+    });
+
+    const data = results.page.result as { props: { date: Date } };
+    expect(data.props.date).toBeInstanceOf(Date);
+    expect(data.props.date.getTime()).toBe(date.getTime());
+  });
+});
+
+describe('createDataStrategy() against pages()', () => {
+  function makeRouter(Page: PageComponent): RouterComponent {
+    const Layout: LayoutComponent = () => null;
+    Layout.path = '/';
+    const router = new RouterComponent();
+    router.layout = Layout;
+    router.pages = [Page];
+    router.routers = [];
+    router.useParentLayout = true;
+    return router;
+  }
+
+  function serverFetch(router: RouterComponent): typeof fetch {
+    const handler = pages({
+      build: { router },
+      render: async () => new Response('document'),
+      onError: () => {},
+    });
+    return (async (input: RequestInfo | URL) =>
+      handler({ request: new Request(String(input)) })) as typeof fetch;
+  }
+
+  it('loads the data of the page from the server', async () => {
+    const loader = vi.fn(async () => ({ props: { name: 'Ada' } }));
+    const Page: PageComponent = () => null;
+    Page.path = '/users/:id';
+    Page.loader = loader;
+    const router = makeRouter(Page);
+    const { compileRouter } = await import('../../index.js');
+    const [layoutRoute] = compileRouter(router);
+    const pageRoute = layoutRoute.children!.find((r) => r.type === 'page')!;
+
+    const results = await createDataStrategy({ fetch: serverFetch(router) })({
+      request: request('/users/1'),
+      matches: fakeMatches([
+        { id: layoutRoute.id, server: true, load: false },
+        { id: pageRoute.id, server: true },
+      ]),
+    });
+
+    expect(loader).toHaveBeenCalledTimes(1);
+    expect(results[pageRoute.id].type).toBe('data');
+    expect(
+      (results[pageRoute.id].result as { props: { name: string } }).props.name
+    ).toBe('Ada');
+  });
+
+  it('follows a redirect of the loader', async () => {
+    const Page: PageComponent = () => null;
+    Page.path = '/account';
+    Page.loader = async () => {
+      throw redirect('/login');
+    };
+    const router = makeRouter(Page);
+    const { compileRouter } = await import('../../index.js');
+    const pageRoute = compileRouter(router)[0].children!.find(
+      (r) => r.type === 'page'
+    )!;
+
+    const results = await createDataStrategy({ fetch: serverFetch(router) })({
+      request: request('/account'),
+      matches: fakeMatches([{ id: pageRoute.id, server: true }]),
+    });
+
+    const response = results[pageRoute.id].result as Response;
+    expect(response.status).toBe(302);
+    expect(response.headers.get('Location')).toBe('/login');
+  });
+});

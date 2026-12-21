@@ -3,10 +3,15 @@
 // lose their `loader` and `generatePaths` exports, then the imports and the
 // top-level declarations that only they used. Parsed with the parser Vite
 // provides (oxc); removed code is replaced by spaces, line breaks kept, so that
-// every position stays the same and no source map is needed.
+// every position stays the same and no source map is needed. A module that lost
+// its `loader` gets one line at its end, the marker that tells the browser to
+// ask the server for its data (RFC-0018, ticket 09).
 
 import { parseSync } from 'vite';
-import { duplicateLoaderMessage } from '../loading/route-module.js';
+import {
+  duplicateLoaderMessage,
+  SERVER_LOADER_EXPORT,
+} from '../loading/route-module.js';
 
 /** The exports removed from the client build. */
 export const SERVER_EXPORTS = ['loader', 'generatePaths'] as const;
@@ -374,8 +379,10 @@ function exportsLoader(program: Node): boolean {
 
 /**
  * Removes `loader` and `generatePaths` from a page or layout module, then the
- * imports and top-level declarations that only they used. Gives `null` when
- * nothing changed. Throws when the module both exports `loader` and sets
+ * imports and top-level declarations that only they used. A module that
+ * exported `loader` ends with `export const __rasenganServerLoader = true;`,
+ * on a line of its own after the source: positions do not move, and React
+ * Refresh sees an export that never changes. Gives `null` when nothing changed. Throws when the module both exports `loader` and sets
  * `<Component>.loader`: the error names the file.
  *
  * @param code The source of the module (JavaScript or TypeScript, with JSX).
@@ -389,8 +396,9 @@ export function removeServerExports(
   if (!/\b(loader|generatePaths)\b/.test(code)) return null;
 
   let program = parse(code, id);
+  const hadLoader = exportsLoader(program);
 
-  if (exportsLoader(program) && setsComponentLoader(program)) {
+  if (hadLoader && setsComponentLoader(program)) {
     throw new Error(duplicateLoaderMessage(id.split('?')[0]));
   }
 
@@ -409,6 +417,8 @@ export function removeServerExports(
     if (unusedEdits.length === 0) break;
     result = applyEdits(result, unusedEdits);
   }
+
+  if (hadLoader) result += `\nexport const ${SERVER_LOADER_EXPORT} = true;\n`;
 
   return { code: result };
 }

@@ -52,6 +52,7 @@ export type { RouteData, RouteDataSource } from './loading/route-data.js';
 export {
   readRouteModule,
   duplicateLoaderMessage,
+  SERVER_LOADER_EXPORT,
 } from './loading/route-module.js';
 export type { RouteModule, RouteModuleParts } from './loading/route-module.js';
 

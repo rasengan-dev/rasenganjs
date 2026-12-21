@@ -1,16 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { isRouteModule, removeServerExports } from '../../vite.js';
+import { SERVER_LOADER_EXPORT } from '../../index.js';
 
 const id = '/app/src/app/_routes/users/[id].page.tsx';
+
+const marker = `\nexport const ${SERVER_LOADER_EXPORT} = true;\n`;
 
 /** The transformed code, with blank runs squeezed, for readable assertions. */
 function transform(code: string, moduleId = id): string | null {
   const result = removeServerExports(code, moduleId);
   if (!result) return null;
+  // The marker of a removed loader comes after the source
+  const body = result.code.endsWith(marker)
+    ? result.code.slice(0, -marker.length)
+    : result.code;
   // Same length and same lines as the source: positions do not move
-  expect(result.code).toHaveLength(code.length);
-  expect(result.code.split('\n')).toHaveLength(code.split('\n').length);
-  return result.code
+  expect(body).toHaveLength(code.length);
+  expect(body.split('\n')).toHaveLength(code.split('\n').length);
+  return body
     .replace(/[ \t]+/g, ' ')
     .replace(/\n\s*\n+/g, '\n')
     .trim();
@@ -132,7 +139,7 @@ export const loader = async () => ({ props: { a: await db.get() } });
 export default function Page() { return shared; }`;
     const result = removeServerExports(code, id)!;
 
-    const lines = result.code.split('\n');
+    const lines = result.code.slice(0, -marker.length).split('\n');
     expect(lines[0]).toMatch(/^import \{shared\} from '\.\/lib';/);
     expect(lines.at(-1)).toBe(
       'export default function Page() { return shared; }'
@@ -186,5 +193,28 @@ describe('isRouteModule()', () => {
     ['/app/src/components/my-layout.tsx', false],
   ])('%s is %s', (moduleId, expected) => {
     expect(isRouteModule(moduleId)).toBe(expected);
+  });
+});
+
+describe('removeServerExports(), the server loader marker', () => {
+  it('ends a module that lost its loader with the marker', () => {
+    const code = `export const loader = async () => ({ props: {} });
+export default function Page() { return null; }`;
+    expect(removeServerExports(code, id)!.code.endsWith(marker)).toBe(true);
+  });
+
+  it('marks export { x as loader } too', () => {
+    const code = `const fetchUser = async () => ({ props: {} });
+export { fetchUser as loader };
+export default function Page() { return null; }`;
+    expect(removeServerExports(code, id)!.code.endsWith(marker)).toBe(true);
+  });
+
+  it('does not mark a module that only lost generatePaths', () => {
+    const code = `export const generatePaths = async () => ({ paths: [] });
+export default function Page() { return null; }`;
+    expect(removeServerExports(code, id)!.code).not.toContain(
+      SERVER_LOADER_EXPORT
+    );
   });
 });

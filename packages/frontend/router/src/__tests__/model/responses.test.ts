@@ -4,6 +4,7 @@ import {
   isRouteErrorResponse,
   notFound,
   redirect,
+  RouteErrorResponse,
 } from '../../index.js';
 
 describe('redirect()', () => {
@@ -44,5 +45,29 @@ describe('isRedirectResponse()', () => {
       )
     ).toBe(false);
     expect(isRedirectResponse({ status: 302 })).toBe(false);
+  });
+});
+
+describe('RouteErrorResponse across copies of the router', () => {
+  it('recognizes a route error response made by another copy', () => {
+    // Another copy: its own class, with the same mark on its prototype
+    class OtherCopy {
+      constructor(
+        readonly status: number,
+        readonly statusText = '',
+        readonly data?: unknown
+      ) {}
+    }
+    Object.defineProperty(
+      OtherCopy.prototype,
+      Symbol.for('rasengan.RouteErrorResponse'),
+      { value: true }
+    );
+
+    const error = new OtherCopy(404, 'Not Found');
+    expect(error instanceof RouteErrorResponse).toBe(true);
+    expect(isRouteErrorResponse(error)).toBe(true);
+    expect({ status: 404 } instanceof RouteErrorResponse).toBe(false);
+    expect(new Error('x') instanceof RouteErrorResponse).toBe(false);
   });
 });

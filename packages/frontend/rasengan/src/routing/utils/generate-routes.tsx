@@ -29,6 +29,7 @@ import {
   MetadataWithoutTitleAndDescription,
   type PageComponent,
 } from '../types.js';
+import { markServerLoader } from '@rasenganjs/router/client';
 import MetadataProvider from '../providers/metadata.js';
 import { OutletLayout } from '../components/template.js';
 
@@ -148,25 +149,27 @@ function toLayoutRoute(node: CompiledRoute): RouteObject {
         };
       }
 
+      const loader: LoaderFunction = async ({ params, request }) => {
+        // Extract metadata from the layout
+        const metadata: MetadataWithoutTitleAndDescription = {
+          ...Layout.metadata,
+        };
+
+        return createLoaderFunction({
+          loader: parts.loader,
+          metadata,
+          isLayout: true,
+          source,
+        })({
+          params,
+          request,
+        });
+      };
+
       return {
         Component: layoutView(Layout, routerRoot),
-
-        async loader({ params, request }) {
-          // Extract metadata from the layout
-          const metadata: MetadataWithoutTitleAndDescription = {
-            ...Layout.metadata,
-          };
-
-          return createLoaderFunction({
-            loader: parts.loader,
-            metadata,
-            isLayout: true,
-            source,
-          })({
-            params,
-            request,
-          });
-        },
+        // A server loader: the data strategy asks the server (RFC-0018, ticket 09)
+        loader: parts.serverLoader ? markServerLoader(loader) : loader,
       };
     };
 
@@ -243,24 +246,26 @@ function toPageRoute(node: CompiledRoute): RouteObject {
         Page = await convertMDXPageToPageComponent(mdxPage);
       }
 
+      const loader: LoaderFunction = async ({ params, request }) => {
+        // Extracting metadata from the page
+        const metadata: Metadata = {
+          ...Page.metadata,
+        };
+
+        return createLoaderFunction({
+          loader: parts.loader,
+          metadata,
+          source,
+        })({
+          params,
+          request,
+        });
+      };
+
       return {
         Component: pageView(Page),
-
-        async loader({ params, request }) {
-          // Extracting metadata from the page
-          const metadata: Metadata = {
-            ...Page.metadata,
-          };
-
-          return createLoaderFunction({
-            loader: parts.loader,
-            metadata,
-            source,
-          })({
-            params,
-            request,
-          });
-        },
+        // A server loader: the data strategy asks the server (RFC-0018, ticket 09)
+        loader: parts.serverLoader ? markServerLoader(loader) : loader,
       };
     };
 

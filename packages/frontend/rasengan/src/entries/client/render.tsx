@@ -8,8 +8,15 @@ import {
   preloadMatches,
 } from '../../routing/utils/generate-routes.js';
 import { createBrowserRouter, RouterProvider } from 'react-router';
-import { readHydrationData } from '@rasenganjs/router/client';
-import { toReactRouterErrors } from '../../routing/utils/react-router-errors.js';
+import {
+  createDataStrategy,
+  readHydrationData,
+} from '@rasenganjs/router/client';
+import {
+  toReactRouterError,
+  toReactRouterErrors,
+  toReactRouterRedirect,
+} from '../../routing/utils/react-router-errors.js';
 import {
   ErrorOverlayProvider,
   errorStore,
@@ -64,8 +71,15 @@ export default async function renderApp(
       }
     : window.__staticRouterHydrationData;
 
-  // Create router
-  let router = createBrowserRouter(routes, { hydrationData });
+  // Create router. Server loaders run on the server: one data request per
+  // navigation loads their data (RFC-0018, ticket 09)
+  let router = createBrowserRouter(routes, {
+    hydrationData,
+    dataStrategy: createDataStrategy({
+      toError: toReactRouterError,
+      toRedirect: toReactRouterRedirect,
+    }),
+  });
 
   // Generate client router
   const ClientRouter = () => <RouterProvider router={router} />;

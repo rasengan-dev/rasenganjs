@@ -80,9 +80,9 @@ In the client environment, the Vite plugin of `rasengan` calls `removeServerExpo
 and top-level declarations that only they used, so that a server module stays out of the browser (see the limits
 in [code-tour.md, section 11](code-tour.md#11-things-to-know-before-changing-the-code)). A module that
 both exports `loader` and sets `Page.loader` fails the build. On the server, `readRouteModule()` reads the `loader`
-export first, then `Page.loader`, and `pages()` gives loaders the Futon context as `context`. Until ticket 09, the
-browser does not fetch the data of an `export const loader` on client navigation: the page receives empty props
-there. In development, the server is a Futon application behind Node's own HTTP server, so that Vite's
+export first, then `Page.loader`, and `pages()` gives loaders the Futon context as `context`. A module that lost
+its `loader` export ends with `export const __rasenganServerLoader = true;`, after the source so that no position
+moves: on client navigation the browser asks the server for the data of that route (section 3.3). In development, the server is a Futon application behind Node's own HTTP server, so that Vite's
 development middleware keeps receiving real Node requests. In production, the handler is mounted by a deployment
 adapter or by `@rasenganjs/serve`.
 
@@ -230,8 +230,7 @@ adapters) install the same two steps: one implementation of page and data reques
 - Errors are sanitized in production, including those of promises that reject after the response started.
 - Anyone can send a data request: a loader checks authentication itself, like an API route.
 
-The browser does not send data requests yet: React Router's browser router runs the loaders it has (`Page.loader`)
-itself until ticket 09.
+The browser sends them on client navigation (section 3.3).
 
 [Decision 0027]: decisions/0027-page-data-travels-in-turbo-stream.md
 [Decision 0029]: decisions/0029-route-modules-keep-rasengan-conventions.md
@@ -258,6 +257,28 @@ soon as the first chunk arrives), and creates a browser router with it. Pages ge
 React Router's JSON hydration data, read as before, until ticket 10. With server rendering it hydrates the existing
 markup; as a single-page application it renders from scratch. `MetadataProvider` updates
 the document head on each navigation.
+
+**Client navigation** ([Decision 0027]). React Router's browser router still runs navigations; `rasengan` gives it
+`createDataStrategy()` from `@rasenganjs/router/client` as its `dataStrategy`, which decides how the loaders of the
+routes to load run:
+
+- When the lazy module of a page or layout loads, `rasengan` marks its loader with `markServerLoader()` if the
+  module carries the server loader marker (`readRouteModule()` gives it as `serverLoader`). The strategy waits until
+  every route to load has its module, then sends **one** `GET <path>.data` for the marked routes, with
+  `_routes=<identifiers>` unless every route of the branch loads from the server, and decodes the turbo-stream.
+- Each marked route receives its `{ data }`, or throws its `{ error }`: a `RouteErrorResponse` becomes React
+  Router's own class, so that its error boundary renders it with its status.
+- A 202 becomes a redirect `Response` that React Router follows, with its headers for a document reload (another
+  origin) and for a replacement of the history entry.
+- A response without `X-Rasengan-Data` (an error page of a proxy or a content delivery network) becomes a route
+  error response with its status, and its text as data.
+- The other routes run their loader in the browser: an isomorphic `Page.loader`, every route of
+  configuration-based routing, the not-found route. A navigation where no route loads from the server sends no
+  request.
+
+`RouteErrorResponse` is recognized across copies of the router (a mark shared through `Symbol.for`): the
+development server loads route modules through Vite and `pages()` through Node, so a `notFound()` thrown by a page
+comes from another copy of the class than the one `pages()` checks.
 
 ### 3.4 A request handled by a server application
 

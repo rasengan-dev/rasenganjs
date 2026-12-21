@@ -35,6 +35,14 @@ import { readRouteModule, type RouteModule } from '../loading/route-module.js';
 import type { Context } from '@rasenganjs/futon';
 import { encode } from '../turbo-stream/encode.js';
 import {
+  DATA_CONTENT_TYPE,
+  DATA_MARKER_HEADER,
+  ROUTES_PARAMETER,
+  type DataRedirect,
+} from '../model/data-protocol.js';
+
+export { DATA_CONTENT_TYPE, DATA_MARKER_HEADER, ROUTES_PARAMETER };
+import {
   createHydrationScripts,
   type HydrationScriptsComponent,
 } from './hydration.js';
@@ -120,18 +128,6 @@ export type PagesHandler = (
 
 /** The message that replaces errors when they are sanitized. */
 const SANITIZED_MESSAGE = 'Unexpected Server Error';
-
-/**
- * The header every response of `pages()` carries, so that the browser tells
- * them apart from the errors of a content delivery network or a proxy.
- */
-export const DATA_MARKER_HEADER = 'X-Rasengan-Data';
-
-/** The content type of data responses: a turbo-stream. */
-export const DATA_CONTENT_TYPE = 'text/x-script';
-
-/** The query parameter that names the routes whose loaders must run. */
-export const ROUTES_PARAMETER = '_routes';
 
 /** What a data request asks for. */
 export interface DataRequest {
@@ -579,17 +575,13 @@ export function pages(options: PagesOptions): PagesHandler {
       const reload =
         schemePattern.test(redirect.location) &&
         new URL(redirect.location).origin !== url.origin;
-      return dataResponse(
-        {
-          redirect: redirect.location,
-          status: redirect.status,
-          replace: false,
-          reload,
-        },
-        202,
-        headers,
-        request
-      );
+      const body: DataRedirect = {
+        redirect: redirect.location,
+        status: redirect.status,
+        replace: false,
+        reload,
+      };
+      return dataResponse(body, 202, headers, request);
     }
 
     // Each route that ran: its data or its error, where it was thrown

@@ -20,8 +20,7 @@
 - **rasengan:** a page or layout file can declare a server loader with
   `export const loader = defineLoader(...)`: it runs on the server, or at build time, receives the Futon context as
   `context`, and is removed from the client bundle with the imports only it uses. `PageProps<typeof loader>` types
-  the component's props. Until client navigations fetch its data (RFC-0018, ticket 09), a page reached by a client
-  navigation receives empty props (RFC-0018, ticket 08).
+  the component's props (RFC-0018, ticket 08).
 - **rasengan:** `Page.loader = ...` in a page or layout file is deprecated, with a warning in development; a file
   that declares both `export const loader` and `Page.loader` fails the build.
 - **rasengan:** `rasengan build` exits with the code of the build: a failed build now fails the command, which
@@ -29,6 +28,14 @@
 - **rasengan:** the hydration data of a page is written in turbo-stream by the router, streamed with the render: a
   `Date`, a `Map` or a `Set` returned by a loader keeps its type in the browser, and a promise settles there when it
   settles on the server (RFC-0018, ticket 07).
+- **rasengan:** a client navigation loads the data of server loaders from the server: one `<path>.data` request per
+  navigation, for the routes whose loader is an `export const loader`, through React Router's `dataStrategy`.
+  Redirects thrown by those loaders are followed and their errors render the nearest error boundary, as on the
+  first page. `Page.loader` keeps running in the browser. This fixes server loaders on client navigation (#196,
+  RFC-0018, ticket 09).
+- **rasengan:** `notFound()` and the other route error responses thrown by a page keep their status in development
+  (they rendered as a 500, because the page and the server used two copies of the router class).
+- **rasengan:** the error overlay writes the data of a route error response as JSON instead of `[object Object]`.
 
 ### ⚠ BREAKING CHANGES
 

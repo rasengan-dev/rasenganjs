@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { readRouteModule, type PageComponent } from '../../index.js';
+import {
+  readRouteModule,
+  SERVER_LOADER_EXPORT,
+  type PageComponent,
+} from '../../index.js';
 
 function component(extra: Partial<PageComponent> = {}): PageComponent {
   const Page: PageComponent = () => null;
@@ -18,6 +22,24 @@ describe('readRouteModule()', () => {
     expect(readRouteModule({ default: component(), loader }).loader).toBe(
       loader
     );
+  });
+
+  it('says whether the loader runs on the server', () => {
+    const loader = async () => ({ props: {} });
+    expect(readRouteModule({ default: component(), loader }).serverLoader).toBe(
+      true
+    );
+    // In the browser: the client build removed the export, left the marker
+    expect(
+      readRouteModule({
+        default: component(),
+        [SERVER_LOADER_EXPORT]: true,
+      }).serverLoader
+    ).toBe(true);
+    expect(
+      readRouteModule({ default: component({ loader }) }).serverLoader
+    ).toBe(false);
+    expect(readRouteModule({ default: component() }).serverLoader).toBe(false);
   });
 
   it('falls back to Page.loader', () => {

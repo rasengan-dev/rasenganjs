@@ -88,13 +88,36 @@ export function ErrorBoundary() {
       error instanceof Error
         ? error
         : isRouteErrorResponse(error)
-          ? new Error(`${error.status} ${error.statusText}: ${error.data}`)
+          ? new Error(routeErrorMessage(error))
           : new Error(String(error));
 
     errorStore.addError(err, 'route');
   }, [error, DEV]);
 
   return null;
+}
+
+/**
+ * The message of a route error response in the error overlay: its status, its
+ * status text, then its data, written as JSON when it is not text.
+ */
+export function routeErrorMessage(error: {
+  status: number;
+  statusText: string;
+  data?: unknown;
+}): string {
+  const title = `${error.status} ${error.statusText}`.trim();
+  const { data } = error;
+  if (data === undefined || data === null || data === '') return title;
+  if (typeof data === 'string') return `${title}: ${data}`;
+
+  let text: string;
+  try {
+    text = JSON.stringify(data) ?? String(data);
+  } catch {
+    text = String(data);
+  }
+  return `${title}: ${text}`;
 }
 
 /**
