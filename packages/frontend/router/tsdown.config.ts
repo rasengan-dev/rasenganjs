@@ -24,6 +24,7 @@ export default defineConfig({
       /^react($|\/)/,
       /^react-dom($|\/)/,
       /^@rasenganjs\/futon($|\/)/,
+      /^vite($|\/)/,
     ],
   },
 });

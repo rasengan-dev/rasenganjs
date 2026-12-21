@@ -65,9 +65,26 @@ framework declare it as a peer dependency, so an application never ends up with 
   stable route identifier. `rasengan` turns that tree into React Router routes, with layouts, loaders, metadata,
   error boundaries, a not-found page and lazy loading, as long as React Router renders the pages.
 - **A server** (`rasengan/server`). `createRequestHandler()` turns a request into a rendered page, a loader's data,
-  or a redirect. In development, the server is a Futon application behind Node's own HTTP server, so that Vite's
-  development middleware keeps receiving real Node requests. In production, the handler is mounted by a deployment
-  adapter or by `@rasenganjs/serve`.
+  or a redirect.
+
+**Where loaders run** ([Decision 0029]). It depends on how a loader is declared:
+
+| Declaration                                                       | Runs                                           | In the client bundle |
+| ----------------------------------------------------------------- | ---------------------------------------------- | -------------------- |
+| `export const loader` (file-based routing, with `defineLoader()`) | the server, or the build for static generation | no                   |
+| `Page.loader = ...` (deprecated in file-based routing)            | the server and the browser                     | yes                  |
+| `Page.loader` in configuration-based routing                      | the server and the browser                     | yes                  |
+
+In the client environment, the Vite plugin of `rasengan` calls `removeServerExports()` from
+`@rasenganjs/router/vite` on every page and layout module: it removes `loader` and `generatePaths`, then the imports
+and top-level declarations that only they used, so that a server module stays out of the browser (see the limits
+in [code-tour.md, section 11](code-tour.md#11-things-to-know-before-changing-the-code)). A module that
+both exports `loader` and sets `Page.loader` fails the build. On the server, `readRouteModule()` reads the `loader`
+export first, then `Page.loader`, and `pages()` gives loaders the Futon context as `context`. Until ticket 09, the
+browser does not fetch the data of an `export const loader` on client navigation: the page receives empty props
+there. In development, the server is a Futon application behind Node's own HTTP server, so that Vite's
+development middleware keeps receiving real Node requests. In production, the handler is mounted by a deployment
+adapter or by `@rasenganjs/serve`.
 
 Since version 2, the frontend framework no longer depends on Express. Rendering uses React's Web stream renderer
 (`renderToReadableStream`) and always produces a `Response`. The same code can therefore run on Node.js, Bun and
@@ -213,9 +230,11 @@ adapters) install the same two steps: one implementation of page and data reques
 - Errors are sanitized in production, including those of promises that reject after the response started.
 - Anyone can send a data request: a loader checks authentication itself, like an API route.
 
-The browser does not send data requests yet: React Router's browser router runs the loaders itself until ticket 09.
+The browser does not send data requests yet: React Router's browser router runs the loaders it has (`Page.loader`)
+itself until ticket 09.
 
 [Decision 0027]: decisions/0027-page-data-travels-in-turbo-stream.md
+[Decision 0029]: decisions/0029-route-modules-keep-rasengan-conventions.md
 [RFC-0018]: proposals/RFC-0018-Rasengan-Router.md
 
 ### 3.2 A static site generated at build time

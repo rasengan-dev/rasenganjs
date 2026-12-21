@@ -33,6 +33,15 @@ export {
 export { redirect, notFound, isRedirectResponse } from './model/responses.js';
 export type { RedirectStatus } from './model/responses.js';
 
+// Server loaders
+export { defineLoader } from './model/loader.js';
+export type {
+  Loader,
+  LoaderArgs,
+  LoaderResult,
+  PageProps,
+} from './model/loader.js';
+
 // Route data
 export {
   loadRouteData,
@@ -40,6 +49,11 @@ export {
   notFoundMetadata,
 } from './loading/route-data.js';
 export type { RouteData, RouteDataSource } from './loading/route-data.js';
+export {
+  readRouteModule,
+  duplicateLoaderMessage,
+} from './loading/route-module.js';
+export type { RouteModule, RouteModuleParts } from './loading/route-module.js';
 
 // Route building
 export {

@@ -17,6 +17,13 @@
 - **rasengan:** in development, a page that streams (a loader's promise, a slow Suspense boundary) hydrates again:
   the entry script now loads after the React Refresh preamble, as in production, instead of failing on
   `$RefreshSig$ is not defined`.
+- **rasengan:** a page or layout file can declare a server loader with
+  `export const loader = defineLoader(...)`: it runs on the server, or at build time, receives the Futon context as
+  `context`, and is removed from the client bundle with the imports only it uses. `PageProps<typeof loader>` types
+  the component's props. Until client navigations fetch its data (RFC-0018, ticket 09), a page reached by a client
+  navigation receives empty props (RFC-0018, ticket 08).
+- **rasengan:** `Page.loader = ...` in a page or layout file is deprecated, with a warning in development; a file
+  that declares both `export const loader` and `Page.loader` fails the build.
 - **rasengan:** `rasengan build` exits with the code of the build: a failed build now fails the command, which
   used to exit with 0.
 - **rasengan:** the hydration data of a page is written in turbo-stream by the router, streamed with the render: a

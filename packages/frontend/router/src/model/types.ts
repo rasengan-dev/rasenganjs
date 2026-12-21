@@ -1,4 +1,5 @@
 import { FunctionComponent } from 'react';
+import type { Context } from '@rasenganjs/futon';
 import { RouterComponent } from './router-component.js';
 import { RouteNode } from '../building/flat-routes.js';
 
@@ -110,6 +111,11 @@ export type RouterProps = {
 export type LoaderOptions = {
   params: { [key: string]: any };
   request: Request;
+  /**
+   * The Futon context of the request. Absent at build time and for
+   * `Page.loader` in the browser.
+   */
+  context?: Context;
 };
 
 /**

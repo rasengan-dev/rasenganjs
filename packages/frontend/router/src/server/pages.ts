@@ -28,8 +28,11 @@ import type {
   LayoutComponent,
   Metadata,
   PageComponent,
+  RouteLoaderFunction,
 } from '../model/types.js';
 import { loadRouteData, notFoundMetadata } from '../loading/route-data.js';
+import { readRouteModule, type RouteModule } from '../loading/route-module.js';
+import type { Context } from '@rasenganjs/futon';
 import { encode } from '../turbo-stream/encode.js';
 import {
   createHydrationScripts,
@@ -107,8 +110,13 @@ export interface PagesOptions {
   ) => Response | Promise<Response>;
 }
 
-/** The handler `pages()` returns: a Futon handler, which only reads the request. */
-export type PagesHandler = (ctx: { request: Request }) => Promise<Response>;
+/**
+ * The handler `pages()` returns: a Futon handler. Loaders receive its context
+ * as `context`.
+ */
+export type PagesHandler = (
+  ctx: Pick<Context, 'request'> & Partial<Context>
+) => Promise<Response>;
 
 /** The message that replaces errors when they are sanitized. */
 const SANITIZED_MESSAGE = 'Unexpected Server Error';
@@ -188,20 +196,30 @@ function boundaryIndex(matches: PageMatch[], index: number): number {
   return 0;
 }
 
-/** What a loaded route gives: its component and the module it came from. */
+/** What a loaded route gives: its component, its loader and its headers. */
 interface LoadedRoute {
   component?: LayoutComponent | PageComponent;
+  loader?: RouteLoaderFunction;
   headers?: HeadersFunction;
 }
 
 async function loadRoute(route: CompiledRoute): Promise<LoadedRoute> {
+  // Configuration-based routing: `Page.loader`, isomorphic (RFC-0018, section 3)
   if (route.component) {
-    return { component: route.component, headers: route.component.headers };
+    return {
+      component: route.component,
+      loader: route.component.loader,
+      headers: route.component.headers,
+    };
   }
   if (!route.module) return {};
 
-  const module = (await route.module()) as Record<string, any>;
-  let component = module.default as PageComponent | undefined;
+  // File-based routing: `export const loader` first, then `Page.loader`
+  const parts = readRouteModule(
+    (await route.module()) as RouteModule,
+    route.source
+  );
+  let component = parts.component;
 
   if (!component) {
     console.warn(
@@ -217,11 +235,7 @@ async function loadRoute(route: CompiledRoute): Promise<LoadedRoute> {
     );
   }
 
-  return {
-    component,
-    headers:
-      component.headers ?? (module.headers as HeadersFunction | undefined),
-  };
+  return { component, loader: parts.loader, headers: parts.headers };
 }
 
 /** The outcome of one route's loader. */
@@ -235,7 +249,8 @@ type LoaderOutcome =
 async function runLoader(
   match: PageMatch,
   loaded: LoadedRoute,
-  request: Request
+  request: Request,
+  context: Context | undefined
 ): Promise<LoaderOutcome> {
   const { route } = match;
 
@@ -249,12 +264,12 @@ async function runLoader(
   try {
     const result = await loadRouteData(
       {
-        loader: component.loader,
+        loader: loaded.loader,
         metadata: { ...component.metadata } as Metadata,
         isLayout: route.type === 'layout',
         source: route.source,
       },
-      { params: match.params, request }
+      { params: match.params, request, context }
     );
 
     if (result instanceof Response)
@@ -421,11 +436,11 @@ export function pages(options: PagesOptions): PagesHandler {
         })
       : original;
 
-    const response = withMarker(await answer(request));
+    const response = withMarker(await answer(request, ctx as Context));
     return isHead ? withoutBody(response) : response;
   };
 
-  async function answer(request: Request): Promise<Response> {
+  async function answer(request: Request, context: Context): Promise<Response> {
     const { router } = typeof build === 'function' ? await build() : build;
     const { matcher } = compiledOf(router);
     const requestUrl = new URL(request.url);
@@ -438,16 +453,17 @@ export function pages(options: PagesOptions): PagesHandler {
         headers: request.headers,
         signal: request.signal,
       });
-      return answerData(pageRequest, matcher, dataRequest.routes);
+      return answerData(pageRequest, context, matcher, dataRequest.routes);
     }
 
-    return answerDocument(request, router, matcher, requestUrl);
+    return answerDocument(request, context, router, matcher, requestUrl);
   }
 
   /** Loads the routes, then runs their loaders, all in parallel. */
   function runBranch(
     matches: PageMatch[],
     request: Request,
+    context: Context,
     routes: Set<string> | null = null
   ): Promise<[LoadedRoute, LoaderOutcome][]> {
     return Promise.all(
@@ -461,7 +477,7 @@ export function pages(options: PagesOptions): PagesHandler {
         } catch (error) {
           return [{}, { type: 'error', error }];
         }
-        return [loaded, await runLoader(match, loaded, request)];
+        return [loaded, await runLoader(match, loaded, request, context)];
       })
     );
   }
@@ -544,6 +560,7 @@ export function pages(options: PagesOptions): PagesHandler {
 
   async function answerData(
     request: Request,
+    context: Context,
     matcher: Matcher<CompiledRoute>,
     routes: Set<string> | null
   ): Promise<Response> {
@@ -552,7 +569,7 @@ export function pages(options: PagesOptions): PagesHandler {
     const matches = matcher.match(url.pathname);
     if (!matches) return dataResponse({}, 404, new Headers(), request);
 
-    const outcomes = await runBranch(matches, request, routes);
+    const outcomes = await runBranch(matches, request, context, routes);
 
     // A redirect is never a 3xx: `fetch` would follow it by itself
     const redirect = firstRedirect(outcomes, matches, url);
@@ -607,6 +624,7 @@ export function pages(options: PagesOptions): PagesHandler {
 
   async function answerDocument(
     request: Request,
+    context: Context,
     router: RouterComponent,
     matcher: Matcher<CompiledRoute>,
     url: URL
@@ -614,7 +632,7 @@ export function pages(options: PagesOptions): PagesHandler {
     const matches = matcher.match(url.pathname);
     if (!matches) return plainResponse(404, 'Not found');
 
-    const outcomes = await runBranch(matches, request);
+    const outcomes = await runBranch(matches, request, context);
 
     const redirect = firstRedirect(outcomes, matches, url);
     if (redirect) {

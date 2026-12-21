@@ -76,7 +76,8 @@ packages: it changes neither the npm name nor the release tag (see [releasing](r
   `rasengan build` waits for it and exits with its code.
 - `core/config/`: `defineConfig()`, the `AppConfig` type, module loading for server rendering, and
   `vite/defaults.ts`, which builds the full Vite configuration with its three environments.
-- `core/plugins/index.ts`: The Vite plugins: configuration, file-based router, file-based API routes, build
+- `core/plugins/index.ts`: The Vite plugins: configuration, file-based router, file-based API routes, the removal
+  of server exports from route modules in the client environment (`removeServerExports()` of the router), build
   information, Windows path fix, and the main `rasengan()` plugin that runs after the build.
 - `core/dynamic/`: `dynamicLoad()` and `lazyLoadPage()` for code splitting.
 - `routing/types.ts`: Re-exports the route model from `@rasenganjs/router`, and keeps `RouteObject`, which extends
@@ -124,6 +125,8 @@ in `rasengan`:
 - `model/types.ts`: The types of pages, layouts, loaders and metadata (`PageComponent`, `LayoutComponent`,
   `LoaderOptions`, `LoaderResponse`, `Metadata`, `RouterProps`).
 - `model/router-component.tsx`: `RouterComponent`, the class every router is made of.
+- `model/loader.ts`: Server loaders: `defineLoader()`, `LoaderArgs` (`params`, `request`, `context`),
+  `LoaderResult` and `PageProps<typeof loader>` (the props through `Serialize<T>`).
 - `model/route-error-response.ts`: `RouteErrorResponse`, the HTTP error a loader throws on purpose, and
   `isRouteErrorResponse()`.
 - `model/default-layout.ts`: `DefaultLayout`, the layout of a router that declares none, and `isDefaultLayout()`.
@@ -151,7 +154,9 @@ in `rasengan`:
   `Serialize<T>`, the type of data once it went through turbo-stream.
 - `loading/route-data.ts`: `loadRouteData()`, which runs the loader of a layout or a page and merges its metadata
   with the component's (`mergeLoaderMetadata()`), and `notFoundMetadata`. `model/responses.ts`: `redirect()`,
-  `notFound()` and `isRedirectResponse()`, for loaders.
+  `notFound()` and `isRedirectResponse()`, for loaders. `loading/route-module.ts`: `readRouteModule()`, which reads
+  a page or layout module of file-based routing: the `loader` export first, then `Page.loader` (deprecated, warned
+  once per file in development), an error that names the file when both exist, `headers` and `generatePaths`.
 - `server/pages.ts`: `pages()`, the `@rasenganjs/router/server` export (RFC-0018, section 5): match, loaders in
   parallel, redirects (checked by `resolveRedirectLocation()`: relative to the route, external only with a scheme,
   other schemes refused), errors at the nearest error boundary with their status, sanitized by default, `headers`
@@ -165,9 +170,13 @@ in `rasengan`:
   `HydrationData` type, the escaping of inline scripts.
 - `client/hydration.ts`: `readHydrationData()`, exported by `@rasenganjs/router/client`: decodes the hydration data
   in the browser. The rest of the browser engine (history, navigation, loading) comes later.
-- `react.ts` and `vite.ts` are still empty:
-  - `react.ts`: The `@rasenganjs/router/react` export: the routing components, hooks and metadata.
-  - `vite.ts`: The `@rasenganjs/router/vite` export: the transform that removes server-only exports from route modules.
+- `vite/remove-server-exports.ts`: `removeServerExports()` and `isRouteModule()`, exported by
+  `@rasenganjs/router/vite`: removes `loader` and `generatePaths` from a page or layout module, then the imports and
+  top-level declarations that only they used, repeated until nothing changes. Parsed with Vite's `parseSync()`
+  (`vite` is an optional peer dependency of the router); removed code becomes spaces, line breaks kept, so that no
+  source map is needed.
+- `react.ts` is still empty: the `@rasenganjs/router/react` export, for the routing components, hooks and
+  metadata.
 
 ## 3. The server framework
 
@@ -273,6 +282,10 @@ application). They depend on the workspace packages, so a change can be tried ri
   finds the JavaScript runtime (Node.js, Bun, workerd). Do not merge them.
 - **Server-only code stays out of the browser entry point.** API route code, such as `flatApiRoutes()`, is exported
   from `rasengan/server` only, never from `rasengan`.
+- **The removal of server exports is conservative.** `removeServerExports()` counts every name a module reads,
+  without scopes: a local variable that shadows a top-level import counts as a reading of it, which keeps the
+  import. A server module imported by such a page can then reach the browser; renaming the local variable fixes it.
+  An import that was never read (`import React from 'react'`, `import './page.css'`) is left to the bundler.
 - **In development, the entry loads after the React Refresh preamble.** `TemplateLayout` writes
   `<script type="module" src="/src/index">` right after the preamble, never with `async` and never through React's
   `bootstrapModules` (which adds `async`): an `async` entry runs before the preamble while a page is still streaming,

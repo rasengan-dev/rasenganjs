@@ -17,7 +17,7 @@ Where tickets cite React Router's source, they mean React Router 8.5.5
 | [05]   | turbo-stream, vendored, with our plugins                | 01         | Done        |
 | [06]   | `pages()`, one handler for page requests                | 04         | Done        |
 | [07]   | The data protocol and hydration data in turbo-stream    | 05, 06     | Done        |
-| [08]   | Server loaders and their removal from the client        | 06         | Not started |
+| [08]   | Server loaders and their removal from the client        | 06         | Done        |
 | [09]   | Data requests from the browser, through `dataStrategy`  | 07, 08     | Not started |
 | [10]   | Static generation from the router, with `.data` files   | 09         | Not started |
 | [11]   | Browser engine: history and navigation state            | 03         | Not started |

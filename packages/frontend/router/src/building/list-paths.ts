@@ -1,5 +1,5 @@
-import type { PageComponent } from '../model/types.js';
 import type { Module } from './flat-routes.js';
+import { readRouteModule, type RouteModule } from '../loading/route-module.js';
 import type { CompiledRoute } from './compile-router.js';
 
 /**
@@ -13,6 +13,8 @@ export interface ListedRoute {
   /** Set on compiled routes. Without it, a route with a `module` is a page. */
   type?: CompiledRoute['type'];
   module?: () => Promise<Module>;
+  /** The file of the route, for messages. */
+  source?: string;
   children?: ListedRoute[];
 }
 
@@ -42,11 +44,13 @@ async function listStaticPaths(
   const paths: string[] = [];
   const error = new Set<string>();
 
-  const module = await route.module!();
-  const Page = module.default as PageComponent;
+  const { generatePaths } = readRouteModule(
+    (await route.module!()) as RouteModule,
+    route.source
+  );
 
-  if (Page.generatePaths) {
-    const { paths: generated } = await Page.generatePaths();
+  if (generatePaths) {
+    const { paths: generated } = await generatePaths();
 
     for (const { params } of generated) {
       for (const [key, value] of Object.entries(params)) {

@@ -196,6 +196,67 @@ describe('pages(): loaders', () => {
       props: { loaded: true },
     });
   });
+
+  it('runs the loader a file-based page exports, with the Futon context', async () => {
+    const Loaded: PageComponent = () => null;
+    const loader = vi.fn(async ({ context }: any) => ({
+      props: { user: context.state.user },
+    }));
+    const router = makeRouter([]);
+    router.pages = [
+      {
+        path: '/',
+        source: '/src/app/_routes/index.page.tsx',
+        module: async () => ({ default: Loaded, loader }),
+      } as any,
+    ];
+    const { render } = recorder();
+    const pagesRendered: PageContext[] = [];
+    const handler = pages({
+      build: { router },
+      render: async (page) => {
+        pagesRendered.push(page);
+        return render(page);
+      },
+      onError: () => {},
+    });
+    const context = {
+      request: new Request('http://x/'),
+      state: { user: 'ada' },
+    } as any;
+
+    await handler(context);
+
+    expect(loader.mock.calls[0][0].context).toBe(context);
+    expect(pagesRendered[0].loaderData['index']).toMatchObject({
+      props: { user: 'ada' },
+    });
+  });
+
+  it('answers 500 for a file-based page that declares its loader twice', async () => {
+    const Loaded: PageComponent = () => null;
+    Loaded.loader = async () => ({ props: {} });
+    const onError = vi.fn();
+    const router = makeRouter([]);
+    router.pages = [
+      {
+        path: '/',
+        source: '/src/app/_routes/index.page.tsx',
+        module: async () => ({
+          default: Loaded,
+          loader: async () => ({ props: {} }),
+        }),
+      } as any,
+    ];
+    const { get } = serve(router, { onError });
+
+    const response = await get('/');
+
+    expect(response.status).toBe(500);
+    expect(String(onError.mock.calls[0][0])).toContain(
+      '/src/app/_routes/index.page.tsx declares its loader twice'
+    );
+  });
 });
 
 describe('pages(): redirects', () => {

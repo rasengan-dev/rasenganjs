@@ -29,6 +29,21 @@ function page(generatePaths?: PageComponent['generatePaths']): PageComponent {
 }
 
 describe('listPaths', () => {
+  it('reads generatePaths exported by the module, before the component property', async () => {
+    const route = {
+      path: '/posts/:slug',
+      module: () =>
+        Promise.resolve({
+          default: page(async () => ({ paths: [{ params: { slug: 'old' } }] })),
+          generatePaths: async () => ({ paths: [{ params: { slug: 'new' } }] }),
+        }),
+    } as unknown as RouteObject;
+
+    const { paths } = await listPaths([route]);
+
+    expect(paths).toEqual(['/posts/new']);
+  });
+
   it('collects static paths from a flat route list', async () => {
     const { paths, error } = await listPaths([
       staticRoute('/about'),

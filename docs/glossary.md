@@ -66,8 +66,16 @@ identifier gets `#2`.
 
 **Layout** (`LayoutComponent`): a component that wraps the pages below it in the route tree.
 
-**Loader**: a function that runs on the server before a page renders. It returns props, a redirect or metadata.
-It can throw `redirect()` or `notFound()`; any other error it throws renders the nearest error boundary, with status 500.
+**Loader**: a function that gives a page or a layout its props and metadata before it renders. It returns
+`{ props, meta }`, can throw `redirect()` or `notFound()`, and any other error it throws renders the nearest error
+boundary, with status 500. Two kinds:
+
+- **Server loader**: `export const loader = defineLoader(...)` in a page or layout file. Runs on the server, or at
+  build time, receives `{ params, request, context }` (`context`: the Futon context), and is removed from the client
+  bundle with what only it imports. `PageProps<typeof loader>` gives the props the component receives.
+- **Isomorphic loader**: `Page.loader = ...`. Runs on the server for the first page and in the browser on client
+  navigation, so its code reaches the browser. Deprecated in file-based routing (a warning in development), still
+  the way of configuration-based routing.
 
 **Page handler** (`pages()`, from `@rasenganjs/router/server`): the Futon handler of page requests, in development
 and in production. It matches the path, runs the loaders, answers redirects and errors, merges the headers, then

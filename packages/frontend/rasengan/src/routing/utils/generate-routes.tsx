@@ -14,7 +14,9 @@ import {
   isMDXPage,
   loadRouteData,
   notFoundMetadata,
+  readRouteModule,
   RouterComponent,
+  type RouteModule,
   type CompiledRoute,
   type RouteDataSource,
 } from '@rasenganjs/router';
@@ -129,7 +131,10 @@ function toLayoutRoute(node: CompiledRoute): RouteObject {
     const load = node.module!;
 
     route.lazy = async () => {
-      const Layout = (await load()).default as LayoutComponent;
+      // `export const loader` first, then `Layout.loader`. In the browser the
+      // loader export is gone: the client build removes it (RFC-0018, ticket 08)
+      const parts = readRouteModule((await load()) as RouteModule, source);
+      const Layout = parts.component as LayoutComponent;
 
       if (!Layout) {
         console.warn(
@@ -153,7 +158,7 @@ function toLayoutRoute(node: CompiledRoute): RouteObject {
           };
 
           return createLoaderFunction({
-            loader: Layout.loader,
+            loader: parts.loader,
             metadata,
             isLayout: true,
             source,
@@ -212,7 +217,8 @@ function toPageRoute(node: CompiledRoute): RouteObject {
     const load = node.module!;
 
     route.lazy = async () => {
-      let Page = (await load()).default as PageComponent;
+      const parts = readRouteModule((await load()) as RouteModule, source);
+      let Page = parts.component as PageComponent;
 
       if (!Page) {
         console.warn(
@@ -247,7 +253,7 @@ function toPageRoute(node: CompiledRoute): RouteObject {
           };
 
           return createLoaderFunction({
-            loader: Page.loader,
+            loader: parts.loader,
             metadata,
             source,
           })({

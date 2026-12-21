@@ -101,7 +101,13 @@
   },
   "peerDependencies": {
     "react": "^19.2.7",
-    "react-dom": "^19.2.7"
+    "react-dom": "^19.2.7",
+    "vite": "^8.0.0"
+  },
+  "peerDependenciesMeta": {
+    "vite": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@types/node": "catalog:",
@@ -112,6 +118,7 @@
     "rimraf": "^6.1.5",
     "tsdown": "catalog:",
     "typescript": "catalog:",
+    "vite": "^8.2.1",
     "vitest": "^4.1.12"
   },
   "engines": {

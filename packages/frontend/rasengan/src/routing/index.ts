@@ -19,7 +19,13 @@ export {
   generateRoutes,
   getAllRoutesPath,
 } from './utils/index.js';
-export { RouterComponent, redirect, notFound } from '@rasenganjs/router';
+export {
+  RouterComponent,
+  redirect,
+  notFound,
+  defineLoader,
+} from '@rasenganjs/router';
+export type { LoaderArgs, LoaderResult, PageProps } from '@rasenganjs/router';
 export {
   Outlet,
   useLocation,

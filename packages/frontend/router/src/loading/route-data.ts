@@ -5,6 +5,7 @@
 // same data, in the same shape.
 
 import type {
+  LoaderOptions,
   LoaderResponse,
   Metadata,
   MetadataWithoutTitleAndDescription,
@@ -148,7 +149,12 @@ export interface RouteDataSource {
  */
 export async function loadRouteData(
   route: RouteDataSource,
-  args: { params: Record<string, string | undefined>; request: Request }
+  args: {
+    params: Record<string, string | undefined>;
+    request: Request;
+    /** The Futon context of the request, when there is one. */
+    context?: LoaderOptions['context'];
+  }
 ): Promise<RouteData | Response> {
   const { loader, metadata, isLayout = false, source } = route;
 
@@ -160,7 +166,11 @@ export async function loadRouteData(
     };
   }
 
-  const response = await loader({ params: args.params, request: args.request });
+  const response = await loader({
+    params: args.params,
+    request: args.request,
+    context: args.context,
+  });
 
   if (response.redirect) {
     return redirect(response.redirect);
