@@ -14,6 +14,9 @@
 - **rasengan:** `createMatchRoutesGuard()` is deprecated and only calls `next()`: `createRequestHandler()` answers
   404 itself for a path that matches no page.
 - **rasengan:** a HEAD request to a page answers its status and headers without a body.
+- **rasengan:** in development, a page that streams (a loader's promise, a slow Suspense boundary) hydrates again:
+  the entry script now loads after the React Refresh preamble, as in production, instead of failing on
+  `$RefreshSig$ is not defined`.
 
 ### ⚠ BREAKING CHANGES
 

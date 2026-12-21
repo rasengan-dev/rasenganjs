@@ -48,6 +48,12 @@ export const TemplateLayout = ({
       window.__vite_plugin_react_preamble_installed__ = true
     `;
 
+    // The entry comes after the refresh preamble, as a plain module script:
+    // module scripts run in document order once the document is parsed, so
+    // the preamble always runs first. An `async` entry (React's
+    // `bootstrapModules`) could run before it while a page is still
+    // streaming, and fail on `$RefreshSig$`. Production loads its entry the
+    // same way, from the manifest.
     viteScripts = (
       <React.Fragment>
         <script type="module" src="/@vite/client" />
@@ -55,6 +61,7 @@ export const TemplateLayout = ({
           type="module"
           dangerouslySetInnerHTML={{ __html: refreshScript }}
         />
+        {!isSpaMode && <script type="module" src="/src/index" />}
       </React.Fragment>
     );
   }
@@ -69,9 +76,7 @@ export const TemplateLayout = ({
           }}
         />
 
-        {!assets && (
-          <script type="module" src="/src/index" async={true}></script>
-        )}
+        {!assets && <script type="module" src="/src/index"></script>}
       </React.Fragment>
     );
   } else {

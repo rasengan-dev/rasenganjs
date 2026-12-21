@@ -262,6 +262,11 @@ application). They depend on the workspace packages, so a change can be tried ri
   finds the JavaScript runtime (Node.js, Bun, workerd). Do not merge them.
 - **Server-only code stays out of the browser entry point.** API route code, such as `flatApiRoutes()`, is exported
   from `rasengan/server` only, never from `rasengan`.
+- **In development, the entry loads after the React Refresh preamble.** `TemplateLayout` writes
+  `<script type="module" src="/src/index">` right after the preamble, never with `async` and never through React's
+  `bootstrapModules` (which adds `async`): an `async` entry runs before the preamble while a page is still streaming,
+  and the page does not hydrate (`$RefreshSig$ is not defined`). Production loads its entry the same way, from the
+  manifest.
 - **Virtual modules** are created with `createVirtualModule()` in `server/virtual/`. Their resolved identifiers
   start with `\0`, as Vite expects.
 - **The router can be loaded twice in one application.** The application bundle carries its own copy of

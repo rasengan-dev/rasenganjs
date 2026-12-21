@@ -1,7 +1,6 @@
 import ReactDOM from 'react-dom/server';
 import { renderToReadableStream } from 'react-dom/server.edge';
 import { streamResponse } from '@rasenganjs/futon';
-import { isServerMode, ServerMode } from '../runtime/mode.js';
 
 type StreamOptions = {
   statusCode?: number;
@@ -33,15 +32,6 @@ export const renderToStream = async (
 ): Promise<Response> => {
   const ABORT_DELAY = 10_000;
 
-  let bootstrap: string[] = [];
-
-  if (
-    isServerMode(process.env.NODE_ENV) &&
-    process.env.NODE_ENV === ServerMode.Development
-  ) {
-    bootstrap.push('/src/index');
-  }
-
   const controller = new AbortController();
   setTimeout(() => controller.abort(), ABORT_DELAY);
 
@@ -50,7 +40,6 @@ export const renderToStream = async (
   // A rejection here is the `onShellError` equivalent — thrown before
   // the shell is ready, so it propagates to the caller directly.
   const stream = await renderToReadableStream(Component, {
-    bootstrapModules: bootstrap,
     signal: controller.signal,
     onError(error: unknown) {
       if (shellRendered) {

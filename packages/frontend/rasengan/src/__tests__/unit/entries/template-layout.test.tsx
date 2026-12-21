@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { TemplateLayout } from '../../../entries/server/index.js';
 import type { TemplateProps } from '../../../routing/types.js';
@@ -74,7 +74,35 @@ describe('TemplateLayout', () => {
     expect(html).not.toContain('app-marker');
   });
 
-  // The Vite HMR-preamble refresh script only injects when
-  // process.env.NODE_ENV === 'development' — under vitest it's always
-  // "test", so that branch is unreachable from this render-only suite.
+  describe('in development', () => {
+    const originalNodeEnv = process.env.NODE_ENV;
+    beforeEach(() => {
+      process.env.NODE_ENV = 'development';
+    });
+    afterEach(() => {
+      process.env.NODE_ENV = originalNodeEnv;
+    });
+
+    // An `async` entry could run before the refresh preamble while a page is
+    // still streaming, and fail on `$RefreshSig$`
+    it('loads the entry after the refresh preamble, as a plain module script', () => {
+      const html = renderToStaticMarkup(
+        <TemplateLayout Template={RawTemplate} isSpaMode={false} />
+      );
+
+      const preamble = html.indexOf('__vite_plugin_react_preamble_installed__');
+      const entry = html.indexOf('<script type="module" src="/src/index">');
+      expect(preamble).toBeGreaterThan(-1);
+      expect(entry).toBeGreaterThan(preamble);
+      expect(html).not.toMatch(/src="\/src\/index"[^>]*async/);
+    });
+
+    it('writes the entry once in single-page application mode', () => {
+      const html = renderToStaticMarkup(
+        <TemplateLayout Template={RawTemplate} isSpaMode={true} />
+      );
+
+      expect(html.split('src="/src/index"')).toHaveLength(2);
+    });
+  });
 });
