@@ -112,6 +112,13 @@ in `rasengan`:
   It renders nothing: `generateRoutes()`, in `rasengan`, renders the child route in its place.
 - `building/`: `defineRouter()`, `defineRoutesGroup()`, `defineStaticPaths()`, `flatRoutes()` (pages from files,
   with `normalizeSegment()` and `getPathSegments()`, which API routes use too) and `generateMetadata()`.
+- `matcher/`: The page matcher ([Decision 0026](decisions/0026-pages-have-their-own-matcher.md)), pure, for the
+  server and the browser. `matcher.ts`: `createMatcher()` compiles a tree of `RouteTreeNode` once, then `match()`
+  returns the branch (each route with `params`, `pathname`, `pathnameBase`), ranked like React Router 8.5.5.
+  `paths.ts`: `matchPath()`, `generatePath()`, `resolvePath()`, `resolveTo()` (route-relative `..`). Both files are
+  adapted from React Router under its MIT license, kept in `THIRD_PARTY_NOTICES.md`, as are their tests in
+  `src/__tests__/matcher/`. Not used by `rasengan` yet (ticket 04); `rasengan`'s
+  `integration/matcher-equivalence.test.ts` checks that it answers like React Router on every file-based playground.
 - `react.ts`, `client.ts`, `server.ts`, `vite.ts` and `turbo-stream.ts` are still empty:
   - `react.ts`: The `@rasenganjs/router/react` export: the routing components, hooks and metadata.
   - `client.ts`: The `@rasenganjs/router/client` export: the browser engine (history, navigation, loading, hydration).

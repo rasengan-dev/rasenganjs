@@ -12,7 +12,7 @@ Where tickets cite React Router's source, they mean React Router 8.5.5
 | ------ | ------------------------------------------------------- | ---------- | ----------- |
 | [01]   | Create the `@rasenganjs/router` package                 | None       | Done        |
 | [02]   | Move the route model and route building into the router | 01         | Done        |
-| [03]   | The matcher                                             | 02         | Not started |
+| [03]   | The matcher                                             | 02         | Done        |
 | [04]   | Compile routers into the route tree, use the matcher    | 03         | Not started |
 | [05]   | turbo-stream, vendored, with our plugins                | 01         | Not started |
 | [06]   | `pages()`, one handler for page requests                | 04         | Not started |

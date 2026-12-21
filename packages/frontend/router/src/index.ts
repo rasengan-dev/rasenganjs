@@ -40,3 +40,31 @@ export {
 } from './building/flat-routes.js';
 export type { RouteNode, Module } from './building/flat-routes.js';
 export { generateMetadata } from './building/generate-metadata.js';
+
+// Matcher
+export {
+  createMatcher,
+  matchRoutes,
+  getPathContributingMatches,
+  getResolveToMatches,
+  matchPath,
+  generatePath,
+  resolvePath,
+  resolveTo,
+  parsePath,
+  joinPaths,
+  stripBasename,
+  decodePath,
+  encodePathParam,
+} from './matcher/index.js';
+export type {
+  RouteTreeNode,
+  RouteMatch,
+  Matcher,
+  Params,
+  Path,
+  To,
+  PathPattern,
+  PathMatch,
+  GeneratePathParams,
+} from './matcher/index.js';

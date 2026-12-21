@@ -84,7 +84,8 @@ replace React Router ([RFC-0018](proposals/RFC-0018-Rasengan-Router.md),
 on React as a peer dependency; `rasengan` depends on it, never the reverse. The routing code moves into it ticket by
 ticket ([docs/tickets/rfc-0018/](tickets/rfc-0018/README.md)). Its main entry point already holds the route model
 (`RouterComponent` and the types of pages, layouts and loaders) and route building (`defineRouter()`,
-`flatRoutes()`), which `rasengan` re-exports unchanged. Its other entry points (`./react`, `./client`, `./server`,
+`flatRoutes()`), which `rasengan` re-exports unchanged, and the page matcher (`createMatcher()`), not used by
+`rasengan` yet. Its other entry points (`./react`, `./client`, `./server`,
 `./vite`, `./turbo-stream`) are empty for now, and `rasengan` still renders pages with React Router until the
 cutover.
 
