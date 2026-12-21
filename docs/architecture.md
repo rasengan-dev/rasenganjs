@@ -107,9 +107,12 @@ ticket ([docs/tickets/rfc-0018/](tickets/rfc-0018/README.md)). Its main entry po
 (`loadRouteData()`) and the `redirect()` and `notFound()` helpers. `./server` holds `pages()`, the handler of page
 requests, which `rasengan` installs in development and in production with a render function of its own.
 `./turbo-stream` holds turbo-stream, vendored from React Router, with the plugins of the data
-protocol (route error responses, sanitized errors, a time limit on pending promises). Its other entry points
-(`./react`, `./client`, `./vite`) are empty for now, and `rasengan` still renders pages with React Router
-until the cutover.
+protocol (route error responses, sanitized errors, a time limit on pending promises). `./vite` removes server
+loaders from the client build. `./client` holds the reading of the hydration data, the data strategy that
+`rasengan` gives React Router, and the first half of the browser engine: the history (`createBrowserHistory()`,
+`createMemoryHistory()`) and the navigation state (`createRouter()`), which does not load data yet (ticket 12)
+and is not used by `rasengan` yet. `./react` is empty for now, and `rasengan` still renders pages with React
+Router until the cutover.
 
 ### 2.2 The server framework
 

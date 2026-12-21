@@ -110,9 +110,11 @@
     }
   },
   "devDependencies": {
+    "@types/jsdom": "^30.0.0",
     "@types/node": "catalog:",
     "@types/react": "^19.0.1",
     "@types/react-dom": "^19.0.1",
+    "jsdom": "^31.3.0",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
     "rimraf": "^6.1.5",

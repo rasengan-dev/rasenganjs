@@ -178,8 +178,24 @@ in `rasengan`:
 - `hydration/global.ts`: What the server and the browser share for hydration: the global's name, the
   `HydrationData` type, the escaping of inline scripts.
 - `client/hydration.ts`: `readHydrationData()`, exported by `@rasenganjs/router/client`: decodes the hydration data
-  in the browser, and `isStaticBuild()`, which reads the mark of a page generated at build time. The rest of the
-  browser engine (history, navigation, loading) comes later.
+  in the browser, and `isStaticBuild()`, which reads the mark of a page generated at build time.
+- `client/history.ts`: The history of the browser engine, exported by `@rasenganjs/router/client`:
+  `createBrowserHistory()` writes the index of each entry in `history.state` (`idx`), to know how far a back or
+  forward navigation went, falls back to `location.assign()` when `pushState()` throws (the limit of iOS), except
+  for a state that cannot be cloned, builds URLs on the full address when the origin is `"null"` (Firefox), and
+  accepts one listener at a time. `createMemoryHistory()` is the same history in memory, for tests; its `go()`
+  calls the listener synchronously. No hash history ([Decision 0028](decisions/0028-no-fetchers-in-the-first-router.md)).
+- `client/router.ts`: `createRouter()`, the browser engine without React, exported by `@rasenganjs/router/client`:
+  its `state` (location, matches, loader data, errors, navigation `idle` or `loading`, revalidation, scroll),
+  `subscribe()`, `navigate()` and `dispose()`. `navigate()` resolves a relative destination and the base path
+  (`normalizeTo()`), refuses a destination on another site, commits a hash-only change at once, and gives the
+  not-found error to the root route when nothing matches. The last navigation wins: each one aborts the previous
+  one with an `AbortController`, and the data that arrives late is ignored. Loading is delegated to a
+  `LoadNavigation` function (`createRouterWithLoader()`, internal): until ticket 12 the engine loads nothing and
+  commits at once; the tests give their own. No fetchers, actions, forms or blockers
+  ([Decision 0028](decisions/0028-no-fetchers-in-the-first-router.md)). Both files and their tests in
+  `src/__tests__/client/` are adapted from React Router under its MIT license; the browser history is tested in a
+  DOM from `jsdom`.
 - `client/data-strategy.ts`: `createDataStrategy()`, `markServerLoader()` and `isServerLoader()`, exported by
   `@rasenganjs/router/client`: the `dataStrategy` of React Router's browser router, which sends one data request
   per navigation for the routes whose loader is marked, and lets the other routes run their loader; with `static`,

@@ -402,6 +402,42 @@ export function validateDocumentNavigationTarget(destination: string): void {
   }
 }
 
+function isSameOrigin(a: URL, b: URL): boolean {
+  return (
+    a.origin === b.origin &&
+    (a.origin !== 'null' || (a.protocol === b.protocol && a.host === b.host))
+  );
+}
+
+/**
+ * Throws when a navigation of the router would leave the site: the destination
+ * as written (`original`) or as resolved, read against `currentUrl`, is on
+ * another origin. The router navigates inside the application only; an
+ * external address goes through the document (an `<a>` element).
+ *
+ * Adapted from React Router 8.5.5 (lib/router/navigation.ts,
+ * validateNavigationTarget with the "reject" policy).
+ */
+export function validateNavigationTarget(
+  original: string | null,
+  resolved: string,
+  currentUrl: URL
+): void {
+  let originalUrl: URL | null = null;
+  try {
+    originalUrl = original == null ? null : new URL(original, currentUrl);
+  } catch {
+    // An invalid destination cannot leave the site
+  }
+  const resolvedUrl = new URL(resolved, currentUrl);
+  if (
+    (originalUrl != null && !isSameOrigin(originalUrl, currentUrl)) ||
+    !isSameOrigin(resolvedUrl, currentUrl)
+  ) {
+    throw new Error('External navigation is not allowed');
+  }
+}
+
 /** Values to put in a pattern: `null` and `undefined` leave an optional segment out. */
 export type GeneratePathParams = Record<
   string,

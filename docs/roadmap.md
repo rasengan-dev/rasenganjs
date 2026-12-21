@@ -36,8 +36,9 @@
    package. In progress: the package exists and holds the route model, route building, the compiled route tree
    and the page matcher (tickets 01 to 04), and turbo-stream with the plugins
    of the data protocol (ticket 05), `pages()`, the one handler of page requests in development and in
-   production (ticket 06), the data protocol with hydration data in turbo-stream (ticket 07), and server loaders
-   declared with `export const loader`, removed from the client build (ticket 08).
+   production (ticket 06), the data protocol with hydration data in turbo-stream (ticket 07), server loaders
+   declared with `export const loader`, removed from the client build (ticket 08), and the first half of the
+   browser engine: the history and the navigation state, without data loading yet (ticket 11).
 
 ## Open questions
 

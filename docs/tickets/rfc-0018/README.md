@@ -20,7 +20,7 @@ Where tickets cite React Router's source, they mean React Router 8.5.5
 | [08]   | Server loaders and their removal from the client        | 06         | Done        |
 | [09]   | Data requests from the browser, through `dataStrategy`  | 07, 08     | Done        |
 | [10]   | Static generation from the router, with `.data` files   | 09         | Done        |
-| [11]   | Browser engine: history and navigation state            | 03         | Not started |
+| [11]   | Browser engine: history and navigation state            | 03         | Done        |
 | [12]   | Browser engine: loading, revalidation, redirects        | 09, 11     | Not started |
 | [13]   | React bindings, routing components and metadata         | 12         | Not started |
 | [14]   | `Register`, `href()` and typed links                    | 13         | Not started |
