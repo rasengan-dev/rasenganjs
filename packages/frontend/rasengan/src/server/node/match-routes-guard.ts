@@ -1,12 +1,15 @@
-import { matchRoutes } from 'react-router';
 import { notFound } from '@rasenganjs/futon';
 import type { Context, Middleware } from '@rasenganjs/futon';
 import path from 'node:path';
 import { resolvePath } from '../../core/config/utils/path.js';
-import { generateRoutes } from '../../routing/utils/index.js';
 import { BuildOptions } from '../build/index.js';
 import { stripDataSuffix } from '../dev/utils.js';
-import type { RouterComponent } from '@rasenganjs/router';
+import {
+  compileRouter,
+  createMatcher,
+  type Matcher,
+  type RouterComponent,
+} from '@rasenganjs/router';
 
 interface MatchRoutesGuardOptions {
   build: BuildOptions;
@@ -20,16 +23,28 @@ interface MatchRoutesGuardOptions {
   modules?: { appRouter: RouterComponent };
 }
 
+// One matcher per router, compiled on its first request
+const matchers = new WeakMap<RouterComponent, Matcher>();
+
+function matcherOf(router: RouterComponent): Matcher {
+  let matcher = matchers.get(router);
+  if (!matcher) {
+    matcher = createMatcher(compileRouter(router));
+    matchers.set(router, matcher);
+  }
+  return matcher;
+}
+
 /**
  * Cheap structural-404 guard (RFC-0007 §3).
  *
  * A futon middleware — register it with `app.use(...)` ahead of the
- * SSR fallback (`app.fallback(ssrHandler)`). Calls React Router's own
- * `matchRoutes` (the same matcher `createStaticHandler` uses
- * internally, so there's no risk of drift between the two) against
- * the app's route tree and short-circuits with a `404` for any URL
- * that doesn't correspond to a page pattern at all — no loader,
- * no render.
+ * SSR fallback (`app.fallback(ssrHandler)`). Matches the URL with the
+ * router's matcher (RFC-0018, Decision 0026) against the app's compiled
+ * route tree, and short-circuits with a `404` for any URL that doesn't
+ * correspond to a page pattern at all: no loader, no render. The
+ * matcher answers with the same route as React Router's, which still
+ * renders the page (a test checks it on every playground).
  *
  * This only catches *structurally* unmatched URLs (bot scans,
  * malformed paths, typos in the path itself). A URL that matches a
@@ -61,10 +76,9 @@ export function createMatchRoutesGuard(
           )
         ).default;
 
-    const staticRoutes = generateRoutes(AppRouter);
     const pathname = stripDataSuffix(new URL(ctx.request.url).pathname);
 
-    if (!matchRoutes(staticRoutes, pathname)) {
+    if (!matcherOf(AppRouter).match(pathname)) {
       return notFound('Not found');
     }
 

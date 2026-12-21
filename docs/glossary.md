@@ -51,6 +51,16 @@ segment.
 **Configuration-based routing** (`config-based` in the templates): routes written in code with `defineRouter()` and
 `defineRoutesGroup()`.
 
+**Route tree** (`CompiledRoute`): what `compileRouter()` makes of a router: one route per layout, page and
+not-found route, nested as they render. The matcher reads it.
+
+**Route identifier**: the stable name of a route of the route tree
+([Decision 0026](decisions/0026-pages-have-their-own-matcher.md)). File-based routing: the file path under `_routes/`
+without its extension (`users/[id]`, `users/layout`). Configuration-based routing: the full path of a page
+(`/users/:id`) unless the page sets `id`, and the folder of a layout followed by `layout` (`users/layout`, or `layout`
+at the root). A not-found route takes the folder of its layout followed by `*`. A second route with the same
+identifier gets `#2`.
+
 **Page** (`PageComponent`): a React component bound to a path, with optional `loader`, `metadata` and
 `generatePaths`.
 

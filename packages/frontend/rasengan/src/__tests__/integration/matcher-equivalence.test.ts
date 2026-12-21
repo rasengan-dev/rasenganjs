@@ -3,20 +3,19 @@ import { readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { matchRoutes as reactRouterMatchRoutes } from 'react-router';
 import {
+  compileRouter,
+  createMatcher,
   flatRoutes,
-  matchRoutes,
+  listPaths,
   type Module,
-  type RouteTreeNode,
 } from '@rasenganjs/router';
-import {
-  generateRoutes,
-  getAllRoutesPath,
-} from '../../routing/utils/generate-routes.js';
+import { generateRoutes } from '../../routing/utils/generate-routes.js';
 import type { RouteObject } from '../../routing/types.js';
 
-// RFC-0018, ticket 03: on the route trees of the playgrounds, the router's
-// matcher must answer every path with the same branch as React Router's
-// matchRoutes(), so that applications keep matching the same routes.
+// RFC-0018, tickets 03 and 04: on the route trees of the playgrounds, the
+// router's matcher, on the compiled tree, must answer every path with the same
+// branch as React Router's matchRoutes() on the routes generateRoutes() builds
+// from that tree, so that the 404 guard and the rendering agree.
 
 const playgrounds = join(__dirname, '../../../../../../apps/playground');
 
@@ -77,11 +76,18 @@ function samplePathsOf(pattern: string): string[] {
   return variants.map((path) => path || '/');
 }
 
-function branchOf(matches: ReturnType<typeof matchRoutes> | null) {
+function branchOf(
+  matches: Array<{
+    route: { id?: string };
+    params: Record<string, string | undefined>;
+    pathname: string;
+    pathnameBase: string;
+  }> | null
+) {
   return (
     matches &&
     matches.map(({ route, params, pathname, pathnameBase }) => ({
-      route,
+      id: route.id,
       params: { ...params },
       pathname,
       pathnameBase,
@@ -99,9 +105,11 @@ describe('the matcher answers like React Router on the playgrounds', () => {
   for (const { name, routes: routesDir } of fileBasedPlaygrounds) {
     it(name, async () => {
       const router = await flatRoutes(() => modulesOf(routesDir));
+      const tree = compileRouter(router);
       const routes = generateRoutes(router);
+      const matcher = createMatcher(tree);
 
-      const { paths } = await getAllRoutesPath(routes);
+      const { paths } = await listPaths(tree);
       const pathnames = new Set([
         ...paths,
         ...patternsOf(routes).flatMap(samplePathsOf),
@@ -114,18 +122,9 @@ describe('the matcher answers like React Router on the playgrounds', () => {
 
       for (const pathname of pathnames) {
         const expected = reactRouterMatchRoutes(routes as any, pathname);
-        const actual = matchRoutes(
-          routes as unknown as RouteTreeNode[],
-          pathname
-        );
+        const actual = matcher.match(pathname);
 
-        expect(branchOf(actual), pathname).toEqual(
-          branchOf(expected as ReturnType<typeof matchRoutes>)
-        );
-        // The same route objects, not equal copies
-        actual?.forEach((match, index) =>
-          expect(match.route, pathname).toBe(expected![index]!.route)
-        );
+        expect(branchOf(actual), pathname).toEqual(branchOf(expected));
       }
     });
   }

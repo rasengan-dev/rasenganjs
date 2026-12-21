@@ -1,5 +1,12 @@
 ## Unreleased
 
+### Changes
+
+- **rasengan:** `generateRoutes()` builds React Router routes from the router's compiled route tree
+  (`compileRouter()`). Each React Router route now has the route identifier of the router (such as `users/[id]` or
+  `/users/:id`) instead of a position (`0-1`). `getAllRoutesPath()` is now the router's `listPaths()`, and the
+  structural 404 guard matches with the router's matcher (RFC-0018, ticket 04).
+
 ### ⚠ BREAKING CHANGES
 
 - **rasengan:** `Adapters.UZUBASE` is removed, together with the `@rasenganjs/uzubase` adapter, which is no longer

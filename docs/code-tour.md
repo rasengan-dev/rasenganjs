@@ -96,15 +96,19 @@ packages: it changes neither the npm name nor the release tag (see [releasing](r
 - `scripts/`: `build-command.js`, run by `rasengan build`, and the generation of the `package.json` shipped with a
   build.
 
-`generate-routes.tsx` (about 840 lines) is the heart of the frontend framework: every page, layout, loader, metadata
-and error boundary goes through it.
+`routing/utils/generate-routes.tsx` is the React Router adapter of the route tree: it turns each route that the
+router's `compileRouter()` gives into a React Router route with the same identifier, with its component, loader,
+error boundary and lazy loading. It stays until the cutover (ticket 16 of RFC-0018). The structural 404 guard
+(`server/node/match-routes-guard.ts`) matches with the router's matcher on the compiled tree, not with React
+Router.
 
 `packages/frontend/router/src/` (`@rasenganjs/router`) will hold all the routing code of `rasengan`
 ([RFC-0018](proposals/RFC-0018-Rasengan-Router.md), [Decision 0025](decisions/0025-rasengan-owns-its-router.md)).
 `rasengan` depends on it, never the reverse. The code moves in ticket by ticket; what is not listed here still lives
 in `rasengan`:
 
-- `index.ts`: The `@rasenganjs/router` export: the route model, route building and the matcher.
+- `index.ts`: The `@rasenganjs/router` export: the route model, route building, the compiled route tree and the
+  matcher.
 - `model/types.ts`: The types of pages, layouts, loaders and metadata (`PageComponent`, `LayoutComponent`,
   `LoaderOptions`, `LoaderResponse`, `Metadata`, `RouterProps`).
 - `model/router-component.tsx`: `RouterComponent`, the class every router is made of.
@@ -112,13 +116,17 @@ in `rasengan`:
   It renders nothing: `generateRoutes()`, in `rasengan`, renders the child route in its place.
 - `building/`: `defineRouter()`, `defineRoutesGroup()`, `defineStaticPaths()`, `flatRoutes()` (pages from files,
   with `normalizeSegment()` and `getPathSegments()`, which API routes use too) and `generateMetadata()`.
+  `compile-router.ts`: `compileRouter()` turns a `RouterComponent` into the route tree (`CompiledRoute`), each route
+  with its route identifier, its component or module, its metadata and its loader. `list-paths.ts`: `listPaths()`,
+  every concrete path of the tree (static generation, sitemap; `rasengan` keeps the name `getAllRoutesPath()`).
+  `preload-matches.ts`: `preloadMatches()`, which loads the lazy routes of a matched branch before rendering.
 - `matcher/`: The page matcher ([Decision 0026](decisions/0026-pages-have-their-own-matcher.md)), pure, for the
   server and the browser. `matcher.ts`: `createMatcher()` compiles a tree of `RouteTreeNode` once, then `match()`
   returns the branch (each route with `params`, `pathname`, `pathnameBase`), ranked like React Router 8.5.5.
   `paths.ts`: `matchPath()`, `generatePath()`, `resolvePath()`, `resolveTo()` (route-relative `..`). Both files are
   adapted from React Router under its MIT license, kept in `THIRD_PARTY_NOTICES.md`, as are their tests in
-  `src/__tests__/matcher/`. Not used by `rasengan` yet (ticket 04); `rasengan`'s
-  `integration/matcher-equivalence.test.ts` checks that it answers like React Router on every file-based playground.
+  `src/__tests__/matcher/`. `rasengan`'s `integration/matcher-equivalence.test.ts` checks that, on the compiled
+  tree, it answers like React Router on every file-based playground.
 - `react.ts`, `client.ts`, `server.ts`, `vite.ts` and `turbo-stream.ts` are still empty:
   - `react.ts`: The `@rasenganjs/router/react` export: the routing components, hooks and metadata.
   - `client.ts`: The `@rasenganjs/router/client` export: the browser engine (history, navigation, loading, hydration).

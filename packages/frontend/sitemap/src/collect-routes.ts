@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { generateRoutes, getAllRoutesPath } from 'rasengan';
-import type { RouterComponent } from 'rasengan';
+import { compileRouter, listPaths } from '@rasenganjs/router';
+import type { RouterComponent } from '@rasenganjs/router';
 import type { RasenganBuildConfig } from './build-config.js';
 
 export interface CollectedRoutes {
@@ -10,12 +10,12 @@ export interface CollectedRoutes {
 }
 
 /**
- * Enumerate every concrete URL the app can produce, reusing the exact
- * route-walking `preRenderApp()` itself already relies on
- * (`generateRoutes()` then `getAllRoutesPath()`). `_api/` routes are
- * structurally impossible to appear here: they're dispatched through a
- * completely separate Futon router, never through `RouterComponent`/
- * `generateRoutes()`, so no filter is needed for them.
+ * Enumerate every concrete URL the app can produce, from the router's
+ * compiled route tree (`compileRouter()` then `listPaths()`), the same
+ * list `preRenderApp()` prerenders. `_api/` routes are structurally
+ * impossible to appear here: they're dispatched through a completely
+ * separate Futon router, never through `RouterComponent`, so no filter
+ * is needed for them.
  */
 export async function collectRoutePaths(
   cwd: string,
@@ -52,8 +52,7 @@ export async function collectRoutePaths(
     );
   }
 
-  const routeTree = generateRoutes(AppRouter);
-  const { paths, error } = await getAllRoutesPath(routeTree);
+  const { paths, error } = await listPaths(compileRouter(AppRouter));
 
   // '*' is the framework's catch-all/404 route, never a real indexable page.
   const filtered = paths.filter((p) => !p.includes('*'));

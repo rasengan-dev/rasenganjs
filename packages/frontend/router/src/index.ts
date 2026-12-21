@@ -1,4 +1,5 @@
-// The main entry point: the route model, route building and the matcher (RFC-0018, section 1).
+// The main entry point: the route model, route building, the compiled route tree
+// and the matcher (RFC-0018, section 1).
 
 // Route model
 export type {
@@ -40,6 +41,15 @@ export {
 } from './building/flat-routes.js';
 export type { RouteNode, Module } from './building/flat-routes.js';
 export { generateMetadata } from './building/generate-metadata.js';
+export { compileRouter } from './building/compile-router.js';
+export type {
+  CompiledRoute,
+  CompileRouterOptions,
+} from './building/compile-router.js';
+export { listPaths } from './building/list-paths.js';
+export type { ListedRoute, ListedPaths } from './building/list-paths.js';
+export { preloadMatches } from './building/preload-matches.js';
+export type { LazyRoute } from './building/preload-matches.js';
 
 // Matcher
 export {

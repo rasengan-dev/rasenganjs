@@ -213,6 +213,15 @@ export type LayoutComponent<T = ReactComponentProps> = FunctionComponent<T> & {
  */
 export type PageComponent<T = ReactComponentProps> = LayoutComponent<T> & {
   /**
+   * Identifier of the route of the page, in configuration-based routing.
+   *
+   * Without it, the identifier is the full path of the page. It must be unique
+   * across the router. File-based routing ignores it: there, the identifier is
+   * the file path under `_routes/` without its extension.
+   */
+  id?: string;
+
+  /**
    * Metadata for the page omit title
    */
   metadata?: Metadata;

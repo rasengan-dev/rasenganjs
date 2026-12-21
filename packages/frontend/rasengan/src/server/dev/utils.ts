@@ -185,8 +185,9 @@ export function extractMetaFromRRContext(context: StaticHandlerContext) {
   const leaf = context.matches[context.matches.length - 1]; // the last match is the leaf (the actual page requested)
 
   // Get the loader id
-  const pageLoaderId = leaf.route.id; // The id follows the pattern "[layoutIndex]-[pageIndex]", eg. 0-1, 1-2, etc.
-  const layoutLoaderId = pageLoaderId.split('-')[0];
+  const pageLoaderId = leaf.route.id;
+  // The layout is the first route of the branch (the root of its router)
+  const layoutLoaderId = context.matches[0].route.id;
 
   // Get the meta from the loader based on the loader id
   const pageLoaderData: { meta: Metadata } = context.loaderData[

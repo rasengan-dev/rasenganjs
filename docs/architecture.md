@@ -60,9 +60,10 @@ framework declare it as a peer dependency, so an application never ends up with 
   build environments (client, server rendering, static generation), exposes virtual modules (the configuration,
   the file-based router, the file-based API routes, the build information), and runs the build steps after Vite
   finishes: writing `config.json`, generating static pages, and calling the deployment adapter.
-- **A routing library** (`rasengan`). It turns a `RouterComponent` (written by hand with `defineRouter()`, or built
-  from files by `flatRoutes()`) into React Router routes, with layouts, loaders, metadata, error boundaries, a
-  not-found page and lazy loading.
+- **A routing library** (`rasengan`, on `@rasenganjs/router`). The router compiles a `RouterComponent` (written by
+  hand with `defineRouter()`, or built from files by `flatRoutes()`) into its route tree, where each route has a
+  stable route identifier. `rasengan` turns that tree into React Router routes, with layouts, loaders, metadata,
+  error boundaries, a not-found page and lazy loading, as long as React Router renders the pages.
 - **A server** (`rasengan/server`). `createRequestHandler()` turns a request into a rendered page, a loader's data,
   or a redirect. In development, the server is a Futon application behind Node's own HTTP server, so that Vite's
   development middleware keeps receiving real Node requests. In production, the handler is mounted by a deployment
@@ -84,8 +85,9 @@ replace React Router ([RFC-0018](proposals/RFC-0018-Rasengan-Router.md),
 on React as a peer dependency; `rasengan` depends on it, never the reverse. The routing code moves into it ticket by
 ticket ([docs/tickets/rfc-0018/](tickets/rfc-0018/README.md)). Its main entry point already holds the route model
 (`RouterComponent` and the types of pages, layouts and loaders) and route building (`defineRouter()`,
-`flatRoutes()`), which `rasengan` re-exports unchanged, and the page matcher (`createMatcher()`), not used by
-`rasengan` yet. Its other entry points (`./react`, `./client`, `./server`,
+`flatRoutes()`), which `rasengan` re-exports unchanged, the compilation of a router into its route tree
+(`compileRouter()`, `listPaths()`), and the page matcher (`createMatcher()`), which the structural 404 guard of
+`rasengan` uses. Its other entry points (`./react`, `./client`, `./server`,
 `./vite`, `./turbo-stream`) are empty for now, and `rasengan` still renders pages with React Router until the
 cutover.
 
@@ -177,7 +179,7 @@ variable, so its adapter always runs.
 Request
   → runtime adapter (development: Node HTTP server, with Vite middleware first)
   → Futon application
-      → routing guard: a path that matches no route gets the not-found response
+      → routing guard: a path the router's matcher does not match gets the not-found response
       → data request (".data" suffix or "Accept: application/json")? → run the loaders, answer JSON
       → redirect from the configuration or from a loader? → answer the redirect
       → otherwise: React Router's static handler runs the page and layout loaders,
