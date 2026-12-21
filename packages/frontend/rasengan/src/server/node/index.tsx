@@ -4,8 +4,6 @@ import { ManifestManager, ManifestEntry } from '../build/manifest.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { RenderStreamFunction } from '../../entries/server/entry.server.js';
-import { isDataRequest } from '../dev/utils.js';
-import { handleRouterDataRequest } from '../dev/handlers.js';
 import { pages } from '@rasenganjs/router/server';
 import { renderWithReactRouter } from '../pages/react-router-render.js';
 import { createConfigRedirects } from '../pages/config-redirects.js';
@@ -119,7 +117,8 @@ export function createRequestHandler(options: CreateRequestHandlerOptions) {
     ) as OptimizedAppConfig;
   };
 
-  // Every page request goes through pages() (RFC-0018, ticket 06)
+  // Every page and data request goes through pages() (RFC-0018, tickets 06
+  // and 07)
   const handlePages = pages({
     build: async () => ({ router: await loadAppRouter() }),
     render: async (page) =>
@@ -136,20 +135,13 @@ export function createRequestHandler(options: CreateRequestHandlerOptions) {
   });
 
   return async function requestHandler(ctx: Context): Promise<Response> {
-    const request = ctx.request;
-
     try {
       const config = loadConfig();
 
-      // Redirects from the configuration, then data requests of React
-      // Router's browser router (until RFC-0018, ticket 07), then pages
-      return await createConfigRedirects(config.redirects)(ctx, async () => {
-        if (isDataRequest(request)) {
-          return handleRouterDataRequest(request, await loadAppRouter());
-        }
-
-        return handlePages(ctx);
-      });
+      // Redirects from the configuration, then pages
+      return await createConfigRedirects(config.redirects)(ctx, () =>
+        handlePages(ctx)
+      );
     } catch (error) {
       console.error(error);
       return new Response('Internal Server Error', { status: 500 });

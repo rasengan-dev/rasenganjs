@@ -24,6 +24,12 @@ export type RenderStreamFunction = (
     statusCode?: number;
     responseHeaders?: Record<string, string>;
     /**
+     * The hydration data of the page in inline scripts, written by the router
+     * (RFC-0018, ticket 07): rendered after the root element, outside what the
+     * browser hydrates.
+     */
+    hydrationScripts?: React.ReactNode;
+    /**
      * Pre-loaded App/Template, bypassing this function's own
      * `loadModuleSSR` calls entirely — for runtimes with no
      * filesystem and no dynamic import-by-path support (Cloudflare
@@ -59,7 +65,7 @@ export const render: RenderStreamFunction = async (
   options,
   stream = true
 ) => {
-  const { metadata, assets, buildOptions, modules } = options;
+  const { metadata, assets, buildOptions, modules, hydrationScripts } = options;
 
   // Root path
   const rootPath = process.cwd();
@@ -105,6 +111,7 @@ export const render: RenderStreamFunction = async (
         assets={assets}
         App={App}
         Template={Template}
+        hydrationScripts={hydrationScripts}
       />,
       {
         statusCode: options.statusCode,
@@ -119,6 +126,7 @@ export const render: RenderStreamFunction = async (
         assets={assets}
         App={App}
         Template={Template}
+        hydrationScripts={hydrationScripts}
       />
     );
 

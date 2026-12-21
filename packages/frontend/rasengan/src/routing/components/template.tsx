@@ -85,10 +85,16 @@ export const BodyComponent = ({
   children = undefined,
   asChild = false,
   AppContent = undefined,
+  hydrationScripts = undefined,
 }: {
   children?: React.ReactNode;
   asChild?: boolean;
   AppContent?: React.ReactNode;
+  /**
+   * The hydration data in inline scripts (RFC-0018, ticket 07), after the root
+   * element so that the browser does not hydrate them.
+   */
+  hydrationScripts?: React.ReactNode;
 }) => {
   return (
     <body>
@@ -99,6 +105,8 @@ export const BodyComponent = ({
       />
 
       <div id="root">{asChild && AppContent}</div>
+
+      {hydrationScripts}
 
       {children}
     </body>

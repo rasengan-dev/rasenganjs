@@ -1,8 +1,10 @@
 // `pages()` with the React Router render function of `rasengan` (RFC-0018,
-// ticket 06): the router matches and loads, React Router renders.
+// tickets 06 and 07): the router matches and loads, React Router renders, the
+// router writes the hydration data.
 import { describe, it, expect, vi } from 'vitest';
-import { renderToString } from 'react-dom/server';
+import { renderToReadableStream } from 'react-dom/server.edge';
 import { pages } from '@rasenganjs/router/server';
+import { readHydrationData } from '@rasenganjs/router/client';
 import { notFound, RouterComponent, redirect } from '@rasenganjs/router';
 import type { LayoutComponent, PageComponent } from '../../routing/types.js';
 import {
@@ -29,7 +31,14 @@ function setup(pageList: PageComponent[]) {
   const calls: Parameters<RenderStreamFunction>[1][] = [];
   const render: RenderStreamFunction = async (tree, options) => {
     calls.push(options);
-    return new Response(renderToString(tree), {
+    const stream = await renderToReadableStream(
+      <>
+        {tree}
+        {options.hydrationScripts}
+      </>
+    );
+    await stream.allReady;
+    return new Response(stream, {
       status: options.statusCode,
       headers: options.responseHeaders,
     });
@@ -71,13 +80,26 @@ describe('pages() rendered by React Router', () => {
     expect(calls[0].statusCode).toBe(200);
   });
 
-  it('writes the hydration data of the loaders in the page', async () => {
-    const { get } = setup([greetingPage()]);
+  it("writes the hydration data of the loaders in turbo-stream, not React Router's", async () => {
+    const date = new Date('2026-12-21T00:00:00Z');
+    const Home = greetingPage();
+    Home.loader = async () => ({ props: { greeting: 'hi', date } });
+    const { get } = setup([Home]);
 
     const html = await (await get('/')).text();
 
-    expect(html).toContain('__staticRouterHydrationData');
-    expect(html).toContain('hello from the loader');
+    expect(html).not.toContain('__staticRouterHydrationData');
+    const window: Record<string, unknown> = {};
+    for (const [, code] of html.matchAll(
+      /<script[^>]*>([\s\S]*?)<\/script>/g
+    )) {
+      if (code.includes('__rasenganHydration'))
+        new Function('window', code)(window);
+    }
+    const data = (await readHydrationData(window))!;
+    const props = (data.loaderData['/'] as any).props;
+    expect(props.greeting).toBe('hi');
+    expect(props.date).toBeInstanceOf(Date);
   });
 
   it('renders the not-found route with status 404', async () => {

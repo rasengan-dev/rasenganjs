@@ -1,7 +1,9 @@
 // `pages()`: one Futon handler for page requests (RFC-0018, section 5). It
 // matches the path, runs the loaders of the branch, answers redirects and
 // errors, merges the headers and hands the result to a render function it
-// receives, since rendering belongs to `rasengan` ([Decision 0011]).
+// receives, since rendering belongs to `rasengan` ([Decision 0011]). It also
+// answers data requests, `<path>.data`, in turbo-stream (RFC-0018, section 6,
+// Decision 0027).
 
 import {
   compileRouter,
@@ -28,6 +30,11 @@ import type {
   PageComponent,
 } from '../model/types.js';
 import { loadRouteData, notFoundMetadata } from '../loading/route-data.js';
+import { encode } from '../turbo-stream/encode.js';
+import {
+  createHydrationScripts,
+  type HydrationScriptsComponent,
+} from './hydration.js';
 
 /** What `pages()` serves: the application's router. */
 export interface PagesBuild {
@@ -67,6 +74,11 @@ export interface PageContext {
   status: number;
   /** The headers of the response, `Content-Type` included. */
   headers: Headers;
+  /**
+   * The hydration data of the page in inline scripts, in turbo-stream: render
+   * it once in the document, outside the element the browser hydrates.
+   */
+  HydrationScripts: HydrationScriptsComponent;
 }
 
 /** Turns a page into a response. `rasengan` gives it: the router does not render. */
@@ -100,6 +112,52 @@ export type PagesHandler = (ctx: { request: Request }) => Promise<Response>;
 
 /** The message that replaces errors when they are sanitized. */
 const SANITIZED_MESSAGE = 'Unexpected Server Error';
+
+/**
+ * The header every response of `pages()` carries, so that the browser tells
+ * them apart from the errors of a content delivery network or a proxy.
+ */
+export const DATA_MARKER_HEADER = 'X-Rasengan-Data';
+
+/** The content type of data responses: a turbo-stream. */
+export const DATA_CONTENT_TYPE = 'text/x-script';
+
+/** The query parameter that names the routes whose loaders must run. */
+export const ROUTES_PARAMETER = '_routes';
+
+/** What a data request asks for. */
+export interface DataRequest {
+  /** The URL of the page: without `.data` and without `_routes`. */
+  url: URL;
+  /** The routes whose loaders must run; `null` for every route of the branch. */
+  routes: Set<string> | null;
+}
+
+/**
+ * Reads a data request: `<path>.data`, or `<path>/_.data` for a path that ends
+ * in `/`, with an optional `_routes` parameter that lists route identifiers
+ * separated by commas. `null` for any other request.
+ */
+export function parseDataRequest(url: URL): DataRequest | null {
+  const { pathname } = url;
+  if (!pathname.endsWith('.data')) return null;
+
+  const pageUrl = new URL(url);
+  pageUrl.pathname = pathname.endsWith('/_.data')
+    ? pathname.slice(0, -'_.data'.length)
+    : pathname.slice(0, -'.data'.length) || '/';
+
+  const listed = pageUrl.searchParams.get(ROUTES_PARAMETER);
+  pageUrl.searchParams.delete(ROUTES_PARAMETER);
+
+  return {
+    url: pageUrl,
+    routes:
+      listed === null
+        ? null
+        : new Set(listed.split(',').filter((id) => id !== '')),
+  };
+}
 
 // One route tree and one matcher per router, compiled on its first request
 const compiled = new WeakMap<
@@ -170,6 +228,7 @@ async function loadRoute(route: CompiledRoute): Promise<LoadedRoute> {
 type LoaderOutcome =
   | { type: 'data'; data: unknown }
   | { type: 'none' }
+  | { type: 'skipped' }
   | { type: 'redirect'; response: Response }
   | { type: 'error'; error: unknown };
 
@@ -299,6 +358,29 @@ function withoutBody(response: Response): Response {
   });
 }
 
+/** Adds the marker header, on a copy when the headers cannot change. */
+function withMarker(response: Response): Response {
+  try {
+    response.headers.set(DATA_MARKER_HEADER, 'yes');
+    return response;
+  } catch {
+    const headers = new Headers(response.headers);
+    headers.set(DATA_MARKER_HEADER, 'yes');
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    });
+  }
+}
+
+/** A redirect answered by a loader, checked. */
+interface CheckedRedirect {
+  location: string;
+  status: number;
+  headers: Headers;
+}
+
 /**
  * The handler of page requests (RFC-0018, section 5), to install as the
  * fallback of a Futon application: `app.fallback(pages({ build, render }))`.
@@ -307,9 +389,16 @@ function withoutBody(response: Response): Response {
  * of the branch in parallel; answer a redirect (thrown `redirect()` or a
  * `redirect` key); put an error at the nearest error boundary, with its status
  * (`notFound()` gives 404, any other error 500); merge the `headers` of the
- * routes from the root to the leaf; render. When rendering throws, the page is
- * rendered once more with the error at the deepest error boundary; when that
- * throws too, the answer is a plain 500.
+ * routes from the root to the leaf; render, with the hydration data in
+ * turbo-stream. When rendering throws, the page is rendered once more with the
+ * error at the deepest error boundary; when that throws too, the answer is a
+ * plain 500.
+ *
+ * A data request (`<path>.data`, RFC-0018, section 6) runs the loaders the
+ * same way, only those named by `_routes` when it is given, and answers a
+ * turbo-stream that maps each route identifier to `{ data }` or `{ error }`; a
+ * redirect answers 202 with `{ redirect, status, replace, reload }`. Every
+ * response carries `X-Rasengan-Data: yes`.
  */
 export function pages(options: PagesOptions): PagesHandler {
   const {
@@ -332,21 +421,40 @@ export function pages(options: PagesOptions): PagesHandler {
         })
       : original;
 
-    const response = await answer(request);
+    const response = withMarker(await answer(request));
     return isHead ? withoutBody(response) : response;
   };
 
   async function answer(request: Request): Promise<Response> {
     const { router } = typeof build === 'function' ? await build() : build;
     const { matcher } = compiledOf(router);
-    const url = new URL(request.url);
+    const requestUrl = new URL(request.url);
 
-    const matches = matcher.match(url.pathname);
-    if (!matches) return plainResponse(404, 'Not found');
+    const dataRequest = parseDataRequest(requestUrl);
+    if (dataRequest) {
+      // Loaders see the URL of the page, without `.data` and `_routes`
+      const pageRequest = new Request(dataRequest.url, {
+        method: 'GET',
+        headers: request.headers,
+        signal: request.signal,
+      });
+      return answerData(pageRequest, matcher, dataRequest.routes);
+    }
 
-    // Load the routes, then run their loaders, all in parallel
-    const outcomes = await Promise.all(
+    return answerDocument(request, router, matcher, requestUrl);
+  }
+
+  /** Loads the routes, then runs their loaders, all in parallel. */
+  function runBranch(
+    matches: PageMatch[],
+    request: Request,
+    routes: Set<string> | null = null
+  ): Promise<[LoadedRoute, LoaderOutcome][]> {
+    return Promise.all(
       matches.map(async (match): Promise<[LoadedRoute, LoaderOutcome]> => {
+        if (routes && !routes.has(match.route.id)) {
+          return [{}, { type: 'skipped' }];
+        }
         let loaded: LoadedRoute;
         try {
           loaded = await loadRoute(match.route);
@@ -356,8 +464,17 @@ export function pages(options: PagesOptions): PagesHandler {
         return [loaded, await runLoader(match, loaded, request)];
       })
     );
+  }
 
-    // The first redirect of the branch wins
+  /**
+   * The first redirect of the branch, checked. A refused location becomes the
+   * error of its route.
+   */
+  function firstRedirect(
+    outcomes: [LoadedRoute, LoaderOutcome][],
+    matches: PageMatch[],
+    url: URL
+  ): CheckedRedirect | null {
     for (let i = 0; i < outcomes.length; i++) {
       const outcome = outcomes[i][1];
       if (outcome.type !== 'redirect') continue;
@@ -371,12 +488,141 @@ export function pages(options: PagesOptions): PagesHandler {
           url
         );
         onRedirect?.(url.pathname + url.search, location, status);
-        const headers = new Headers(outcome.response.headers);
-        headers.set('Location', location);
-        return new Response(null, { status, headers });
+        return {
+          location,
+          status,
+          headers: new Headers(outcome.response.headers),
+        };
       } catch (error) {
         outcomes[i][1] = { type: 'error', error };
       }
+    }
+    return null;
+  }
+
+  /** The `headers` of the routes, merged from the root to the leaf. */
+  function mergeHeaders(
+    outcomes: [LoadedRoute, LoaderOutcome][],
+    matches: PageMatch[],
+    loaderData: Record<string, unknown>,
+    request: Request
+  ): Headers {
+    const headers = new Headers();
+    for (let i = 0; i < matches.length; i++) {
+      const headersOf = outcomes[i][0].headers;
+      if (!headersOf) continue;
+      const routeId = matches[i].route.id;
+      try {
+        const routeHeaders = new Headers(
+          headersOf({
+            params: matches[i].params,
+            request,
+            loaderData: loaderData[routeId],
+          })
+        );
+        routeHeaders.forEach((value, key) => headers.set(key, value));
+      } catch (error) {
+        onError(error, request);
+      }
+    }
+    return headers;
+  }
+
+  /** A data response: the turbo-stream of `value`. */
+  function dataResponse(
+    value: unknown,
+    status: number,
+    headers: Headers,
+    request: Request
+  ): Response {
+    headers.set('Content-Type', DATA_CONTENT_TYPE);
+    return new Response(
+      encode(value, { signal: request.signal, sanitizeErrors }),
+      { status, headers }
+    );
+  }
+
+  async function answerData(
+    request: Request,
+    matcher: Matcher<CompiledRoute>,
+    routes: Set<string> | null
+  ): Promise<Response> {
+    const url = new URL(request.url);
+
+    const matches = matcher.match(url.pathname);
+    if (!matches) return dataResponse({}, 404, new Headers(), request);
+
+    const outcomes = await runBranch(matches, request, routes);
+
+    // A redirect is never a 3xx: `fetch` would follow it by itself
+    const redirect = firstRedirect(outcomes, matches, url);
+    if (redirect) {
+      const headers = redirect.headers;
+      headers.delete('Location');
+      const reload =
+        schemePattern.test(redirect.location) &&
+        new URL(redirect.location).origin !== url.origin;
+      return dataResponse(
+        {
+          redirect: redirect.location,
+          status: redirect.status,
+          replace: false,
+          reload,
+        },
+        202,
+        headers,
+        request
+      );
+    }
+
+    // Each route that ran: its data or its error, where it was thrown
+    const body: Record<string, { data: unknown } | { error: unknown }> = {};
+    const loaderData: Record<string, unknown> = {};
+    let status = 200;
+    let failed = false;
+
+    for (let i = 0; i < matches.length; i++) {
+      const outcome = outcomes[i][1];
+      const route = matches[i].route;
+
+      if (outcome.type === 'data') {
+        body[route.id] = { data: outcome.data };
+        loaderData[route.id] = outcome.data;
+        if (!failed && route.type === 'not-found') status = 404;
+      } else if (outcome.type === 'error') {
+        if (!(outcome.error instanceof RouteErrorResponse)) {
+          onError(outcome.error, request);
+        }
+        body[route.id] = { error: outcome.error };
+        if (!failed) {
+          failed = true;
+          status = statusOf(outcome.error);
+        }
+      }
+    }
+
+    const headers = mergeHeaders(outcomes, matches, loaderData, request);
+    return dataResponse(body, status, headers, request);
+  }
+
+  async function answerDocument(
+    request: Request,
+    router: RouterComponent,
+    matcher: Matcher<CompiledRoute>,
+    url: URL
+  ): Promise<Response> {
+    const matches = matcher.match(url.pathname);
+    if (!matches) return plainResponse(404, 'Not found');
+
+    const outcomes = await runBranch(matches, request);
+
+    const redirect = firstRedirect(outcomes, matches, url);
+    if (redirect) {
+      redirect.headers.set('Location', redirect.location);
+      return new Response(null, {
+        status: redirect.status,
+        headers: redirect.headers,
+      });
     }
 
     // Data and errors
@@ -410,40 +656,31 @@ export function pages(options: PagesOptions): PagesHandler {
       }
     }
 
-    // Headers, from the root to the leaf
-    const headers = new Headers();
-    for (let i = 0; i < matches.length; i++) {
-      const headersOf = outcomes[i][0].headers;
-      if (!headersOf) continue;
-      const routeId = matches[i].route.id;
-      try {
-        const routeHeaders = new Headers(
-          headersOf({
-            params: matches[i].params,
-            request,
-            loaderData: loaderData[routeId],
-          })
-        );
-        routeHeaders.forEach((value, key) => headers.set(key, value));
-      } catch (error) {
-        onError(error, request);
-      }
-    }
+    const headers = mergeHeaders(outcomes, matches, loaderData, request);
     headers.set('Content-Type', 'text/html; charset=utf-8');
 
-    const page: PageContext = {
-      request,
-      url,
-      router,
-      matches,
-      loaderData,
-      errors,
-      status,
-      headers,
-    };
+    // The hydration data follows the data and errors of each render
+    const renderPage = (
+      errors: Record<string, unknown> | null,
+      status: number
+    ) =>
+      render({
+        request,
+        url,
+        router,
+        matches,
+        loaderData,
+        errors,
+        status,
+        headers,
+        HydrationScripts: createHydrationScripts(
+          { loaderData, errors },
+          { sanitizeErrors, signal: request.signal }
+        ),
+      });
 
     try {
-      return await render(page);
+      return await renderPage(errors, status);
     } catch (error) {
       onError(error, request);
 
@@ -451,14 +688,13 @@ export function pages(options: PagesOptions): PagesHandler {
       const boundary =
         matches[boundaryIndex(matches, matches.length - 1)].route.id;
       try {
-        return await render({
-          ...page,
-          errors: {
-            ...page.errors,
+        return await renderPage(
+          {
+            ...errors,
             [boundary]: sanitizeErrors ? sanitize(error) : error,
           },
-          status: 500,
-        });
+          500
+        );
       } catch (secondError) {
         onError(secondError, request);
         return renderFallback(secondError, request);

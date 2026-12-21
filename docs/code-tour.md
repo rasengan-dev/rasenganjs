@@ -81,24 +81,27 @@ packages: it changes neither the npm name nor the release tag (see [releasing](r
 - `routing/types.ts`: Re-exports the route model from `@rasenganjs/router`, and keeps `RouteObject`, which extends
   React Router's route type until the cutover (RFC-0018, ticket 16).
 - `routing/utils/`: `flatApiRoutes()` (API routes from files) and `generateRoutes()` (`RouterComponent` to React
-  Router routes). `index.tsx` re-exports route building from `@rasenganjs/router`.
+  Router routes). `index.tsx` re-exports route building from `@rasenganjs/router`. `react-router-errors.ts`: route
+  error responses of the router turned into React Router's, on the server and in the browser.
 - `routing/components/`: The document template (`HeadComponent`, `BodyComponent`, `ScriptComponent`), `OutletLayout`
   (rendered in place of the router's `DefaultLayout`), the page wrapper, the error boundary, the not-found page, links, scroll restoration.
 - `routing/providers/metadata.tsx`: Updates the document head on each client navigation.
 - `routing/error-overlay/`: The error overlay shown in development.
-- `entries/client/render.tsx`: `renderApp()`: hydration or first render in the browser.
+- `entries/client/render.tsx`: `renderApp()`: hydration or first render in the browser, with the hydration data
+  decoded by `readHydrationData()` of the router.
 - `entries/server/`: `TemplateLayout` (the full HTML document), `render()` (streaming or static), the error page.
 - `server/dev/`: The development server: Node HTTP server, Vite middleware, Futon application. `server.ts` installs
   `pages()` from `@rasenganjs/router/server` as the fallback, with the router and the render entry imported through
-  Vite's module runner on each request. `handlers.tsx` keeps the data requests of React Router's browser router
-  (`handleRouterDataRequest()`, until RFC-0018, ticket 07) and the shell of a single-page application.
-- `server/node/`: Production: `createRequestHandler()`, which runs the redirects of the configuration, the data
-  requests, then `pages()`; the API router middleware, static generation (`pre-render.tsx`), rendering to a stream.
+  Vite's module runner on each request; `pages()` answers page and data requests. `handlers.tsx` keeps the shell
+  of a single-page application.
+- `server/node/`: Production: `createRequestHandler()`, which runs the redirects of the configuration, then
+  `pages()`; the API router middleware, static generation (`pre-render.tsx`), rendering to a stream.
   `match-routes-guard.ts` keeps `createMatchRoutesGuard()`, deprecated, which only calls `next()`: `pages()` answers
   404 itself.
 - `server/pages/`: What `rasengan` gives `pages()`. `react-router-render.tsx`: `renderWithReactRouter()`, the render
   function, which builds React Router's static context from the matches, data, errors and status that `pages()`
-  gives, until the router's own React bindings (RFC-0018, ticket 13). `config-redirects.ts`: the redirects of the
+  gives and turns off React Router's own hydration data in favor of the router's scripts, until the router's own
+  React bindings (RFC-0018, ticket 13). `config-redirects.ts`: the redirects of the
   configuration, as a Futon middleware.
 - `server/build/`: Build options and the manifest reader that finds the assets of a page.
 - `server/runtime/`: Detection of the deployment platform from environment variables.
@@ -152,10 +155,17 @@ in `rasengan`:
   parallel, redirects (checked by `resolveRedirectLocation()`: relative to the route, external only with a scheme,
   other schemes refused), errors at the nearest error boundary with their status, sanitized by default, `headers`
   merged from the root to the leaf, HEAD requests, then the render function it receives; a second render when
-  rendering throws, then a plain 500. A matcher per router, compiled on its first request.
-- `react.ts`, `client.ts` and `vite.ts` are still empty:
+  rendering throws, then a plain 500. A matcher per router, compiled on its first request. Also the data
+  protocol (RFC-0018, section 6): `parseDataRequest()`, `_routes`, `{ data }` or `{ error }` by route, redirects as
+  202, the `X-Rasengan-Data` header on every response.
+- `server/hydration.tsx`: `createHydrationScripts()`: the hydration data in inline scripts, one per chunk of the
+  turbo-stream, each in its own Suspense boundary.
+- `hydration/global.ts`: What the server and the browser share for hydration: the global's name, the
+  `HydrationData` type, the escaping of inline scripts.
+- `client/hydration.ts`: `readHydrationData()`, exported by `@rasenganjs/router/client`: decodes the hydration data
+  in the browser. The rest of the browser engine (history, navigation, loading) comes later.
+- `react.ts` and `vite.ts` are still empty:
   - `react.ts`: The `@rasenganjs/router/react` export: the routing components, hooks and metadata.
-  - `client.ts`: The `@rasenganjs/router/client` export: the browser engine (history, navigation, loading, hydration).
   - `vite.ts`: The `@rasenganjs/router/vite` export: the transform that removes server-only exports from route modules.
 
 ## 3. The server framework

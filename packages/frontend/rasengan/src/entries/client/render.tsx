@@ -8,6 +8,8 @@ import {
   preloadMatches,
 } from '../../routing/utils/generate-routes.js';
 import { createBrowserRouter, RouterProvider } from 'react-router';
+import { readHydrationData } from '@rasenganjs/router/client';
+import { toReactRouterErrors } from '../../routing/utils/react-router-errors.js';
 import {
   ErrorOverlayProvider,
   errorStore,
@@ -51,10 +53,19 @@ export default async function renderApp(
     await preloadMatches(window.location, routes);
   }
 
+  // Hydration data: the turbo-stream the server wrote in the page (RFC-0018,
+  // ticket 07), decoded before the router starts. Pages generated at build
+  // time still carry React Router's own, until ticket 10.
+  const hydration = await readHydrationData(window);
+  const hydrationData = hydration
+    ? {
+        loaderData: hydration.loaderData,
+        errors: toReactRouterErrors(hydration.errors),
+      }
+    : window.__staticRouterHydrationData;
+
   // Create router
-  let router = createBrowserRouter(routes, {
-    hydrationData: window.__staticRouterHydrationData,
-  });
+  let router = createBrowserRouter(routes, { hydrationData });
 
   // Generate client router
   const ClientRouter = () => <RouterProvider router={router} />;

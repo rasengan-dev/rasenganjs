@@ -21,6 +21,7 @@ export const TemplateLayout = ({
   App,
   Template,
   isSpaMode = false,
+  hydrationScripts,
 }: {
   StaticRouterComponent?: React.ReactNode;
   metadata?: {
@@ -31,6 +32,8 @@ export const TemplateLayout = ({
   App?: FunctionComponent<AppProps>;
   Template: FunctionComponent<TemplateProps>;
   isSpaMode?: boolean;
+  /** The hydration data of the page in inline scripts, given by the router. */
+  hydrationScripts?: React.ReactNode;
 }) => {
   // inject vite refresh script to avoid "React refresh preamble was not loaded"
   let viteScripts = <React.Fragment></React.Fragment>;
@@ -104,6 +107,7 @@ export const TemplateLayout = ({
       Body={({ children }) => (
         <BodyComponent
           asChild={App ? true : false}
+          hydrationScripts={hydrationScripts}
           AppContent={
             App && (
               <ErrorBoundaryFallback>

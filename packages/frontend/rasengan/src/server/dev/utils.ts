@@ -175,35 +175,6 @@ function setupKeypress(log: () => void): void {
   process.stdin.resume();
 }
 
-export function isDataRequest(request: Request) {
-  // Check if the request accepts JSON (React Router's fetch requests)
-  const acceptsJson = request.headers
-    .get('accept')
-    ?.includes('application/json');
-
-  // Check if the URL path follows the `.data` pattern
-  const isDataPath = new URL(request.url).pathname.endsWith('.data');
-
-  return acceptsJson || isDataPath;
-}
-
-/**
- * Strip React Router's `.data` pathname suffix, if present.
- *
- * The client router appends `.data` to the pathname for navigation
- * data requests (e.g. `/pricing` -> `/pricing.data`) — no route
- * pattern actually ends in `.data`, so every place that matches a
- * pathname against the route tree (`matchRoutes`, `preloadMatches`,
- * `handler.queryRoute`) needs to see the underlying page path
- * instead, or the match silently fails.
- * @param pathname
- */
-export function stripDataSuffix(pathname: string): string {
-  return pathname.endsWith('.data')
-    ? pathname.slice(0, -'.data'.length)
-    : pathname;
-}
-
 /**
  * Check if the request is a static redirect from the config file
  * @param request Web API Request object

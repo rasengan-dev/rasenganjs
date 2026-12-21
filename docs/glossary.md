@@ -73,8 +73,10 @@ It can throw `redirect()` or `notFound()`; any other error it throws renders the
 and in production. It matches the path, runs the loaders, answers redirects and errors, merges the headers, then
 calls the render function `rasengan` gives it.
 
-**Data request**: a request for a loader's data instead of the page, recognized by a `.data` suffix on the path or
-an `Accept: application/json` header.
+**Data request**: a request for the data of a page's loaders instead of the page: `<path>.data`, or
+`<path>/_.data` for a path that ends in `/`, with an optional `_routes` parameter that names the loaders to run.
+`pages()` answers it in turbo-stream; a redirect answers 202 with its target in the body
+([Decision 0027](decisions/0027-page-data-travels-in-turbo-stream.md)).
 
 **turbo-stream**: the format of page data, in data responses and in hydration data
 ([Decision 0027](decisions/0027-page-data-travels-in-turbo-stream.md)). Unlike JSON it keeps `Date`, `Map`, `Set`,

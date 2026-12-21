@@ -17,12 +17,18 @@
 - **rasengan:** in development, a page that streams (a loader's promise, a slow Suspense boundary) hydrates again:
   the entry script now loads after the React Refresh preamble, as in production, instead of failing on
   `$RefreshSig$ is not defined`.
+- **rasengan:** the hydration data of a page is written in turbo-stream by the router, streamed with the render: a
+  `Date`, a `Map` or a `Set` returned by a loader keeps its type in the browser, and a promise settles there when it
+  settles on the server (RFC-0018, ticket 07).
 
 ### ⚠ BREAKING CHANGES
 
 - **rasengan:** an error thrown by a loader is no longer swallowed (it used to be logged, and the page rendered with
   status 200 and empty props). It now renders the nearest error boundary with status 500, sanitized to "Unexpected
   Server Error" in production, in server rendering and on client navigation (RFC-0018, ticket 06).
+- **rasengan:** data requests (`<path>.data`) follow the protocol of the router: a turbo-stream of each route's data
+  or error, redirects as 202 with the target in the body. `Accept: application/json` no longer makes a data request.
+  `handleDataRequest()`, `isDataRequest()` and `stripDataSuffix()` are removed (RFC-0018, ticket 07).
 
 - **rasengan:** `Adapters.UZUBASE` is removed, together with the `@rasenganjs/uzubase` adapter, which is no longer
   maintained.

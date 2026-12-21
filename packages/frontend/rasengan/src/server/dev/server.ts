@@ -22,14 +22,14 @@ import { isHttpErrorLike } from '../node/api-router-middleware.js';
 import { getDevModuleRunner } from './module-runner.js';
 
 // Load utilities functions
-import { generateRandomPort, isDataRequest, logServerInfo } from './utils.js';
+import { generateRandomPort, logServerInfo } from './utils.js';
 import {
   getDirname,
   loadModuleSSR,
 } from '../../core/config/utils/load-modules.js';
 
 import { RouterComponent, type AppConfig } from '../../index.js';
-import { handleRouterDataRequest, handleSpaModeRequest } from './handlers.js';
+import { handleSpaModeRequest } from './handlers.js';
 import { pages, type PagesHandler } from '@rasenganjs/router/server';
 import { renderWithReactRouter } from '../pages/react-router-render.js';
 import { createConfigRedirects } from '../pages/config-redirects.js';
@@ -80,9 +80,8 @@ function createDevPagesHandler(
 /**
  * The SSR catch-all — registered as `app.fallback(...)`, so it
  * receives every request that doesn't match a route Futon itself
- * knows about (rasengan registers none, see RFC-0007 §3). Page
- * requests go to `pages()`; data requests of React Router's browser
- * router keep their own handler until RFC-0018, ticket 07.
+ * knows about (rasengan registers none, see RFC-0007 §3). Page and
+ * data requests go to `pages()` (RFC-0018, tickets 06 and 07).
  * @param ctx
  * @param viteDevServer
  * @param options
@@ -93,8 +92,6 @@ async function ssrHandler(
   handlePages: PagesHandler,
   options: { rootPath: string; __dirname: string; config: AppConfig }
 ): Promise<Response> {
-  const request = ctx.request;
-
   // Shared across requests, so user modules are evaluated once per dev
   // session (see getDevModuleRunner)
   const runner = getDevModuleRunner(viteDevServer);
@@ -102,14 +99,6 @@ async function ssrHandler(
   if (!options.config.ssr) {
     // handling spa mode here
     return await handleSpaModeRequest(runner, options);
-  }
-
-  if (isDataRequest(request)) {
-    const AppRouter: RouterComponent = await (
-      await runner.import(join(`${options.rootPath}/src/app/app.router`))
-    ).default;
-
-    return await handleRouterDataRequest(request, AppRouter);
   }
 
   return await handlePages(ctx);

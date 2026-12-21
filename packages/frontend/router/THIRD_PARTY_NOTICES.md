@@ -7,7 +7,8 @@
 - Project: https://github.com/remix-run/react-router (version 8.5.5)
 - Adapted in: `src/matcher/` (route matching, ranking and path resolution) and its tests in
   `src/__tests__/matcher/`; `src/turbo-stream/encode.ts`, `src/turbo-stream/decode.ts` and
-  `src/turbo-stream/serialize.ts` (the turbo-stream plugins and the `Serialize` type of single fetch).
+  `src/turbo-stream/serialize.ts` (the turbo-stream plugins and the `Serialize` type of single fetch);
+  `src/server/hydration.tsx` (the hydration scripts, from `StreamTransfer`).
 - Vendored in: `src/turbo-stream/vendor/` (React Router's copy of turbo-stream version 2,
   `packages/react-router/vendor/turbo-stream-v2/`), with changes marked `Rasengan:`.
 

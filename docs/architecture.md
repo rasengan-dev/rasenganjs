@@ -183,9 +183,8 @@ Request
   → runtime adapter (development: Node HTTP server, with Vite middleware first)
   → Futon application
       → redirect from the configuration? → answer the redirect (a middleware before pages)
-      → data request (".data" suffix or "Accept: application/json")? → React Router's static handler
-        runs the loader, answer JSON (until RFC-0018, ticket 07)
       → otherwise pages(), from @rasenganjs/router:
+          → data request ("<path>.data", or "<path>/_.data" for a path that ends in "/")? → see below
           → match the path with the router's matcher (no match: a plain 404)
           → run the loaders of the branch in parallel
           → a redirect from a loader (thrown redirect() or "redirect" key)? → answer it
@@ -193,14 +192,30 @@ Request
             any other error: 500, sanitized in production)
           → merge the headers of the routes, from the root to the leaf
           → render: rasengan builds React Router's static context from the result,
-            TemplateLayout builds the document, renderToReadableStream streams it
+            TemplateLayout builds the document, renderToReadableStream streams it, with the
+            hydration data of pages() in inline scripts after the root element
             (rendering throws: a second render at the error boundary, then a plain 500)
-  → Response
+  → Response, with "X-Rasengan-Data: yes"
 ```
 
 The development server and `createRequestHandler()` (production, through `@rasenganjs/serve` and the deployment
-adapters) install the same three steps: one implementation of page requests ([RFC-0018], ticket 06).
+adapters) install the same two steps: one implementation of page and data requests ([RFC-0018], tickets 06 and 07).
 
+**Data requests** ([Decision 0027]). `pages()` answers them with the same matching and loaders, without rendering:
+
+- The `_routes` query parameter lists the route identifiers whose loaders run, separated by commas; without it,
+  every loader of the branch runs. Loaders see the URL of the page, without `.data` and without `_routes`.
+- The body is a turbo-stream (`Content-Type: text/x-script`) that maps each route that ran to `{ data }` or
+  `{ error }`, the error where it was thrown. A promise in the data is written on its own line when it settles.
+  The status is the first error's, 404 for the not-found route, 200 otherwise.
+- A redirect answers **202**, never a 3xx (`fetch` would follow it), with `{ redirect, status, replace, reload }` in
+  the body and no `Location` header. `reload` is true for another origin.
+- Errors are sanitized in production, including those of promises that reject after the response started.
+- Anyone can send a data request: a loader checks authentication itself, like an API route.
+
+The browser does not send data requests yet: React Router's browser router runs the loaders itself until ticket 09.
+
+[Decision 0027]: decisions/0027-page-data-travels-in-turbo-stream.md
 [RFC-0018]: proposals/RFC-0018-Rasengan-Router.md
 
 ### 3.2 A static site generated at build time
@@ -211,9 +226,18 @@ under `static/`, and writes a `404.html` page.
 
 ### 3.3 A page hydrated in the browser
 
+The server writes the hydration data (the data and the errors of the loaders) as a turbo-stream, in inline scripts
+placed after the root element, outside what React hydrates: the first script creates a stream on
+`window.__rasenganHydration`, each following script adds one chunk as React's streaming render reaches it, the last
+one closes the stream. So a promise returned by a loader settles in the browser when it settles on the server.
+`createHydrationScripts()` in `@rasenganjs/router/server` builds these scripts; their text escapes `<`, `>`, `&`,
+U+2028 and U+2029, and every script takes the nonce when one is given.
+
 `renderApp()` resolves the router, turns it into React Router routes, loads the modules of the matched routes
-ahead of time, and creates a browser router with the data the server put in the page. With server rendering it
-hydrates the existing markup; as a single-page application it renders from scratch. `MetadataProvider` updates
+ahead of time, decodes the hydration data with `readHydrationData()` from `@rasenganjs/router/client` (resolved as
+soon as the first chunk arrives), and creates a browser router with it. Pages generated at build time still carry
+React Router's JSON hydration data, read as before, until ticket 10. With server rendering it hydrates the existing
+markup; as a single-page application it renders from scratch. `MetadataProvider` updates
 the document head on each navigation.
 
 ### 3.4 A request handled by a server application
