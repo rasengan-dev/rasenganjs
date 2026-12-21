@@ -8,7 +8,6 @@ import {
   Futon,
   logger as futonLogger,
   html as htmlResponse,
-  notFound as notFoundResponse,
   json as jsonResponse,
   type Context,
   type Router,
@@ -23,42 +22,67 @@ import { isHttpErrorLike } from '../node/api-router-middleware.js';
 import { getDevModuleRunner } from './module-runner.js';
 
 // Load utilities functions
-import {
-  generateRandomPort,
-  isDataRequest,
-  isDocumentRequest,
-  logServerInfo,
-  stripDataSuffix,
-} from './utils.js';
+import { generateRandomPort, isDataRequest, logServerInfo } from './utils.js';
 import {
   getDirname,
   loadModuleSSR,
 } from '../../core/config/utils/load-modules.js';
 
 import { RouterComponent, type AppConfig } from '../../index.js';
-import {
-  handleDataRequest,
-  handleDocumentRequest,
-  handleSpaModeRequest,
-} from './handlers.js';
-import { createStaticHandler, matchRoutes } from 'react-router';
-import {
-  generateRoutes,
-  preloadMatches,
-} from '../../routing/utils/generate-routes.js';
+import { handleRouterDataRequest, handleSpaModeRequest } from './handlers.js';
+import { pages, type PagesHandler } from '@rasenganjs/router/server';
+import { renderWithReactRouter } from '../pages/react-router-render.js';
+import { createConfigRedirects } from '../pages/config-redirects.js';
+import { logRedirection } from '../../core/utils/log.js';
 import { renderErrorPage } from '../../entries/server/error-template.js';
 
 type ServerError = Error & { code: string };
 
 /**
+ * The page handler of the development server: `pages()` (RFC-0018, ticket
+ * 06), with the router and the render entry imported through the dev
+ * server's module runner on each request, so that edits are picked up. Errors
+ * are not sanitized.
+ * @param viteDevServer
+ * @param options
+ */
+function createDevPagesHandler(
+  viteDevServer: Vite.ViteDevServer,
+  options: { rootPath: string; __dirname: string }
+): PagesHandler {
+  const runner = () => getDevModuleRunner(viteDevServer);
+
+  return pages({
+    build: async () => ({
+      // File-based routing gives the router as a promise
+      router: (await (
+        await runner().import(join(`${options.rootPath}/src/app/app.router`))
+      ).default) as RouterComponent,
+    }),
+    render: async (page) => {
+      const { render } = await runner().import(
+        join(`${options.__dirname}./../../entries/server/entry.server.js`)
+      );
+      return renderWithReactRouter(page, render);
+    },
+    sanitizeErrors: false,
+    onError(error) {
+      if (error instanceof Error) viteDevServer.ssrFixStacktrace(error);
+      console.error(error);
+    },
+    onRedirect: (from, to) => logRedirection(from, to),
+    // When the error boundary cannot render either: the development error page
+    renderFallback: (error) =>
+      htmlResponse(renderErrorPage(error as Error), { status: 500 }),
+  });
+}
+
+/**
  * The SSR catch-all — registered as `app.fallback(...)`, so it
  * receives every request that doesn't match a route Futon itself
- * knows about (rasengan registers none, see RFC-0007 §3).
- *
- * Includes a cheap structural-404 guard: `matchRoutes` (the same
- * matcher `createStaticHandler` uses internally) runs before any
- * loader/render work, short-circuiting requests that don't
- * correspond to any page pattern at all.
+ * knows about (rasengan registers none, see RFC-0007 §3). Page
+ * requests go to `pages()`; data requests of React Router's browser
+ * router keep their own handler until RFC-0018, ticket 07.
  * @param ctx
  * @param viteDevServer
  * @param options
@@ -66,6 +90,7 @@ type ServerError = Error & { code: string };
 async function ssrHandler(
   ctx: Context,
   viteDevServer: Vite.ViteDevServer,
+  handlePages: PagesHandler,
   options: { rootPath: string; __dirname: string; config: AppConfig }
 ): Promise<Response> {
   const request = ctx.request;
@@ -74,45 +99,20 @@ async function ssrHandler(
   // session (see getDevModuleRunner)
   const runner = getDevModuleRunner(viteDevServer);
 
-  if (options.config.ssr) {
-    // Load app-router
-    const AppRouter: RouterComponent = await (
-      await runner.import(join(`${options.rootPath}/src/app/app.router`))
-    ).default;
-
-    // Get static routes
-    const staticRoutes = generateRoutes(AppRouter);
-
-    const pathname = stripDataSuffix(new URL(request.url).pathname);
-
-    // Cheap structural 404 — no loader/render invoked for URLs that
-    // don't correspond to any page pattern at all.
-    if (!matchRoutes(staticRoutes, pathname)) {
-      return notFoundResponse('Not found');
-    }
-
-    await preloadMatches(pathname, staticRoutes);
-
-    // Create static handler
-    let handler = createStaticHandler(staticRoutes);
-
-    if (isDataRequest(request)) {
-      // Handle data request
-      return await handleDataRequest(request, handler);
-    }
-
-    if (isDocumentRequest(request)) {
-      return await handleDocumentRequest(request, runner, {
-        ...options,
-        handler,
-      });
-    }
-  } else {
+  if (!options.config.ssr) {
     // handling spa mode here
     return await handleSpaModeRequest(runner, options);
   }
 
-  return notFoundResponse('Not found');
+  if (isDataRequest(request)) {
+    const AppRouter: RouterComponent = await (
+      await runner.import(join(`${options.rootPath}/src/app/app.router`))
+    ).default;
+
+    return await handleRouterDataRequest(request, AppRouter);
+  }
+
+  return await handlePages(ctx);
 }
 
 /**
@@ -305,8 +305,22 @@ async function createDevNodeServer({
     apiRouterDevMiddleware(ctx, next, viteDevServer, config)
   );
 
+  // Redirects from the configuration, before pages (RFC-0018, ticket 06)
+  app.use(
+    createConfigRedirects(async () => (await config.redirects?.()) ?? [])
+  );
+
+  const handlePages = createDevPagesHandler(viteDevServer, {
+    rootPath,
+    __dirname,
+  });
+
   app.fallback((ctx) =>
-    ssrHandler(ctx, viteDevServer, { rootPath, __dirname, config })
+    ssrHandler(ctx, viteDevServer, handlePages, {
+      rootPath,
+      __dirname,
+      config,
+    })
   );
 
   app.onError(async (error) => {

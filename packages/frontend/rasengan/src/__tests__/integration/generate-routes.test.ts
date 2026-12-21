@@ -108,7 +108,7 @@ describe('generateRoutes: React Router routes from the compiled tree', () => {
     expect(response.headers.get('Location')).toBe('/new');
   });
 
-  it('a page loader error is caught and surfaced as loaderData with an empty props/default meta, not a thrown exception', async () => {
+  it('lets a page loader error reach the nearest error boundary, with status 500 (RFC-0018, ticket 06)', async () => {
     const Bad: PageComponent = () => null;
     Bad.path = '/bad';
     Bad.loader = async () => {
@@ -123,11 +123,10 @@ describe('generateRoutes: React Router routes from the compiled tree', () => {
       new Request('http://x/bad')
     )) as StaticHandlerContext;
 
-    // createLoaderFunction() swallows the throw and returns a fallback
-    // payload (see generate-routes.tsx) rather than letting it bubble
-    // into an error boundary.
-    expect(context.statusCode).toBe(200);
-    expect(leafLoaderData(context).props).toEqual({});
+    expect(context.statusCode).toBe(500);
+    expect(Object.values(context.errors ?? {})[0]).toMatchObject({
+      message: 'loader exploded',
+    });
   });
 
   it('gives each React Router route the identifier of its compiled route', () => {

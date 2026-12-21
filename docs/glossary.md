@@ -67,6 +67,11 @@ identifier gets `#2`.
 **Layout** (`LayoutComponent`): a component that wraps the pages below it in the route tree.
 
 **Loader**: a function that runs on the server before a page renders. It returns props, a redirect or metadata.
+It can throw `redirect()` or `notFound()`; any other error it throws renders the nearest error boundary, with status 500.
+
+**Page handler** (`pages()`, from `@rasenganjs/router/server`): the Futon handler of page requests, in development
+and in production. It matches the path, runs the loaders, answers redirects and errors, merges the headers, then
+calls the render function `rasengan` gives it.
 
 **Data request**: a request for a loader's data instead of the page, recognized by a `.data` suffix on the path or
 an `Accept: application/json` header.

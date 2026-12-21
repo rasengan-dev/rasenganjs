@@ -17,10 +17,8 @@ import {
   filterRoutesForPrerender,
   logRenderedPagesGrouped,
 } from './utils.js';
-import {
-  extractMetaFromRRContext,
-  isStaticRedirectFromConfig,
-} from '../dev/utils.js';
+import { isStaticRedirectFromConfig } from '../dev/utils.js';
+import { branchMetadata } from '../pages/react-router-render.js';
 import { OptimizedAppConfig } from '../../core/config/type.js';
 import { BuildOptions } from '../build/index.js';
 import ora from 'ora';
@@ -188,7 +186,10 @@ export async function preRenderApp(options: PreRenderAppOptions) {
       }
 
       if (!(context instanceof Response)) {
-        const metadata = extractMetaFromRRContext(context);
+        const metadata = branchMetadata(
+          context.matches.map((match) => match.route.id),
+          context.loaderData
+        );
         const source = context.loaderData.source;
         const assets = manifest.generateMetaTags(source);
         const router = createStaticRouter(handler.dataRoutes, context);

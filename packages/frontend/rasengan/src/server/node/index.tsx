@@ -4,21 +4,12 @@ import { ManifestManager, ManifestEntry } from '../build/manifest.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { RenderStreamFunction } from '../../entries/server/entry.server.js';
-import { generateRoutes, preloadMatches } from '../../routing/utils/index.js';
-import {
-  createStaticHandler,
-  createStaticRouter,
-  StaticRouterProvider,
-} from 'react-router';
-import {
-  extractHeadersFromRRContext,
-  extractMetaFromRRContext,
-  isDataRequest,
-  isRedirectResponse,
-  isStaticRedirectFromConfig,
-  stripDataSuffix,
-} from '../dev/utils.js';
-import { handleDataRequest, handleRedirectRequest } from '../dev/handlers.js';
+import { isDataRequest } from '../dev/utils.js';
+import { handleRouterDataRequest } from '../dev/handlers.js';
+import { pages } from '@rasenganjs/router/server';
+import { renderWithReactRouter } from '../pages/react-router-render.js';
+import { createConfigRedirects } from '../pages/config-redirects.js';
+import { logRedirection } from '../../core/utils/log.js';
 import { OptimizedAppConfig } from '../../core/config/type.js';
 import { resolvePath } from '../../core/config/utils/path.js';
 import { BuildOptions } from '../build/index.js';
@@ -73,135 +64,92 @@ export function createRequestHandler(options: CreateRequestHandlerOptions) {
         )
   );
 
+  // The server entry and the application router: pre-loaded, or imported
+  // from the build (imports are cached after the first request)
+  const loadRender = async (): Promise<RenderStreamFunction> =>
+    modules
+      ? modules.entryServer.render
+      : (
+          await import(
+            /* @vite-ignore */
+            resolvePath(
+              path.posix.join(
+                buildOptions.buildDirectory,
+                buildOptions.serverPathDirectory,
+                buildOptions.entryServerPath
+              )
+            )
+          )
+        ).render;
+
+  const loadAppRouter = async (): Promise<RouterComponent> =>
+    modules
+      ? modules.appRouter
+      : (
+          await import(
+            /* @vite-ignore */
+            resolvePath(
+              path.posix.join(
+                buildOptions.buildDirectory,
+                buildOptions.serverPathDirectory,
+                'app.router.js'
+              )
+            )
+          )
+        ).default;
+
+  const loadConfig = (): OptimizedAppConfig => {
+    if (modules) return modules.config;
+
+    const configPath = path.posix.join(
+      buildOptions.buildDirectory,
+      buildOptions.clientPathDirectory,
+      buildOptions.assetPathDirectory,
+      'config.json'
+    );
+
+    if (!fs.existsSync(configPath)) {
+      throw new Error(
+        'No config.json file found in dist/client/assets, please make a build again by running "npm run build"'
+      );
+    }
+
+    return JSON.parse(
+      fs.readFileSync(configPath, 'utf-8').toString()
+    ) as OptimizedAppConfig;
+  };
+
+  // Every page request goes through pages() (RFC-0018, ticket 06)
+  const handlePages = pages({
+    build: async () => ({ router: await loadAppRouter() }),
+    render: async (page) =>
+      renderWithReactRouter(page, await loadRender(), {
+        // No route source reaches the manifest yet: the entry's assets only
+        assets: manifest.generateMetaTags(undefined as unknown as string),
+        buildOptions,
+        modules: modules
+          ? { App: modules.app, Template: modules.template }
+          : undefined,
+      }),
+    sanitizeErrors: true,
+    onRedirect: (from, to) => logRedirection(from, to),
+  });
+
   return async function requestHandler(ctx: Context): Promise<Response> {
     const request = ctx.request;
 
     try {
-      // Get server entry
-      const render: RenderStreamFunction = modules
-        ? modules.entryServer.render
-        : (
-            await import(
-              /* @vite-ignore */
-              resolvePath(
-                path.posix.join(
-                  buildOptions.buildDirectory,
-                  buildOptions.serverPathDirectory,
-                  buildOptions.entryServerPath
-                )
-              )
-            )
-          ).render;
-      // Get AppRouter
-      const AppRouter = modules
-        ? modules.appRouter
-        : await (
-            await import(
-              /* @vite-ignore */
-              resolvePath(
-                path.posix.join(
-                  buildOptions.buildDirectory,
-                  buildOptions.serverPathDirectory,
-                  'app.router.js'
-                )
-              )
-            )
-          ).default;
+      const config = loadConfig();
 
-      let config: OptimizedAppConfig;
-
-      if (modules) {
-        config = modules.config;
-      } else {
-        // Get Config
-        const configPath = path.posix.join(
-          buildOptions.buildDirectory,
-          buildOptions.clientPathDirectory,
-          buildOptions.assetPathDirectory,
-          'config.json'
-        );
-
-        const configPathExist = fs.existsSync(configPath);
-
-        if (!configPathExist) {
-          throw new Error(
-            'No config.json file found in dist/client/assets, please make a build again by running "npm run build"'
-          );
+      // Redirects from the configuration, then data requests of React
+      // Router's browser router (until RFC-0018, ticket 07), then pages
+      return await createConfigRedirects(config.redirects)(ctx, async () => {
+        if (isDataRequest(request)) {
+          return handleRouterDataRequest(request, await loadAppRouter());
         }
 
-        // Read the config.json file
-        const configData = fs.readFileSync(configPath, 'utf-8').toString();
-
-        // Parse the config.json file
-        config = JSON.parse(configData) as OptimizedAppConfig;
-      }
-
-      // Get static routes
-      const staticRoutes = generateRoutes(AppRouter);
-
-      const pathname = stripDataSuffix(new URL(request.url).pathname);
-
-      // Preload matches
-      await preloadMatches(pathname, staticRoutes);
-
-      // Create static handler
-      let handler = createStaticHandler(staticRoutes);
-
-      // React Router client-side navigations (`.data` URL suffix or
-      // `Accept: application/json`) want just the matched route's
-      // loader/action data, not a full document render — this branch
-      // was previously dev-only, leaving production returning a full
-      // HTML document for these requests instead.
-      if (isDataRequest(request)) {
-        return await handleDataRequest(request, handler);
-      }
-
-      let context = await handler.query(request);
-
-      const redirectFound = await isStaticRedirectFromConfig(
-        request,
-        config.redirects
-      );
-
-      if (isRedirectResponse(context as Response) || redirectFound) {
-        return await handleRedirectRequest(request, {
-          context,
-          redirects: config.redirects,
-        });
-      }
-
-      if (!(context instanceof Response)) {
-        // Extract meta from context
-        const metadata = extractMetaFromRRContext(context);
-
-        // Get the source file from the context
-        const source = context.loaderData.source;
-
-        // Get assets tags
-        const assets = manifest.generateMetaTags(source);
-
-        // Create static router
-        let router = createStaticRouter(handler.dataRoutes, context);
-
-        const headers = extractHeadersFromRRContext(context);
-
-        const Router = (
-          <StaticRouterProvider router={router} context={context} />
-        );
-
-        return await render(Router, {
-          metadata,
-          assets,
-          buildOptions,
-          statusCode: context.statusCode,
-          responseHeaders: Object.fromEntries(headers),
-          modules: modules
-            ? { App: modules.app, Template: modules.template }
-            : undefined,
-        });
-      }
-
-      return context;
+        return handlePages(ctx);
+      });
     } catch (error) {
       console.error(error);
       return new Response('Internal Server Error', { status: 500 });

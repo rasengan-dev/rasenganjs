@@ -13,6 +13,7 @@ export type {
   RouteLoaderFunction,
   LoaderFunction,
   GenerateStaticPathsFunction,
+  HeadersFunction,
   RoutesGroupProps,
   RasenganPageComponentProps,
   ReactComponentProps,
@@ -29,6 +30,16 @@ export {
   RouteErrorResponse,
   isRouteErrorResponse,
 } from './model/route-error-response.js';
+export { redirect, notFound, isRedirectResponse } from './model/responses.js';
+export type { RedirectStatus } from './model/responses.js';
+
+// Route data
+export {
+  loadRouteData,
+  mergeLoaderMetadata,
+  notFoundMetadata,
+} from './loading/route-data.js';
+export type { RouteData, RouteDataSource } from './loading/route-data.js';
 
 // Route building
 export {

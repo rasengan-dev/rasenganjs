@@ -15,7 +15,7 @@ Where tickets cite React Router's source, they mean React Router 8.5.5
 | [03]   | The matcher                                             | 02         | Done        |
 | [04]   | Compile routers into the route tree, use the matcher    | 03         | Done        |
 | [05]   | turbo-stream, vendored, with our plugins                | 01         | Done        |
-| [06]   | `pages()`, one handler for page requests                | 04         | Not started |
+| [06]   | `pages()`, one handler for page requests                | 04         | Done        |
 | [07]   | The data protocol and hydration data in turbo-stream    | 05, 06     | Not started |
 | [08]   | Server loaders and their removal from the client        | 06         | Not started |
 | [09]   | Data requests from the browser, through `dataStrategy`  | 07, 08     | Not started |

@@ -6,8 +6,20 @@
   (`compileRouter()`). Each React Router route now has the route identifier of the router (such as `users/[id]` or
   `/users/:id`) instead of a position (`0-1`). `getAllRoutesPath()` is now the router's `listPaths()`, and the
   structural 404 guard matches with the router's matcher (RFC-0018, ticket 04).
+- **rasengan:** page requests are served by `pages()` from `@rasenganjs/router/server`, in development and in
+  production: one implementation instead of two. The redirects of `rasengan.config.js` run as a Futon middleware
+  before it. React Router still renders the page (RFC-0018, ticket 06).
+- **rasengan:** `redirect()` and `notFound()` are exported, for a loader to throw. `notFound()` renders the nearest
+  error boundary with status 404. Layouts and pages can set `headers`, merged from the root to the leaf.
+- **rasengan:** `createMatchRoutesGuard()` is deprecated and only calls `next()`: `createRequestHandler()` answers
+  404 itself for a path that matches no page.
+- **rasengan:** a HEAD request to a page answers its status and headers without a body.
 
 ### ⚠ BREAKING CHANGES
+
+- **rasengan:** an error thrown by a loader is no longer swallowed (it used to be logged, and the page rendered with
+  status 200 and empty props). It now renders the nearest error boundary with status 500, sanitized to "Unexpected
+  Server Error" in production, in server rendering and on client navigation (RFC-0018, ticket 06).
 
 - **rasengan:** `Adapters.UZUBASE` is removed, together with the `@rasenganjs/uzubase` adapter, which is no longer
   maintained.

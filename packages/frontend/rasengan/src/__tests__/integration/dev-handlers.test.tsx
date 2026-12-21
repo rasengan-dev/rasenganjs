@@ -1,10 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { createStaticHandler, type StaticHandlerContext } from 'react-router';
+import { createStaticHandler } from 'react-router';
 import {
-  handleRedirectRequest,
   handleDataRequest,
+  handleRouterDataRequest,
   handleSpaModeRequest,
-  handleDocumentRequest,
 } from '../../server/dev/handlers.js';
 import { RouterComponent } from '@rasenganjs/router';
 import type { LayoutComponent, PageComponent } from '../../routing/types.js';
@@ -27,57 +26,6 @@ function homePage(): PageComponent {
   Home.loader = async () => ({ props: { greeting: 'hi' } });
   return Home;
 }
-
-describe('handleRedirectRequest', () => {
-  it('returns a 301 for a permanent config-defined redirect', async () => {
-    const request = new Request('http://x/old');
-    const response = await handleRedirectRequest(request, {
-      context: new Response(),
-      redirects: [{ source: '/old', destination: '/new', permanent: true }],
-    });
-
-    expect(response.status).toBe(301);
-    expect(response.headers.get('Location')).toBe('/new');
-  });
-
-  it('returns a 302 for a non-permanent config-defined redirect', async () => {
-    const request = new Request('http://x/temp');
-    const response = await handleRedirectRequest(request, {
-      context: new Response(),
-      redirects: [{ source: '/temp', destination: '/new' }],
-    });
-
-    expect(response.status).toBe(302);
-  });
-
-  it('forwards a loader redirect Response (301/302) using its Location header', async () => {
-    const request = new Request('http://x/whatever');
-    const loaderRedirect = new Response(null, {
-      status: 302,
-      headers: { Location: '/from-loader' },
-    });
-
-    const response = await handleRedirectRequest(request, {
-      context: loaderRedirect,
-      redirects: [],
-    });
-
-    expect(response.status).toBe(302);
-    expect(response.headers.get('Location')).toBe('/from-loader');
-  });
-
-  it('returns a non-redirect Response context unchanged', async () => {
-    const request = new Request('http://x/whatever');
-    const passthrough = new Response('body', { status: 200 });
-
-    const response = await handleRedirectRequest(request, {
-      context: passthrough,
-      redirects: [],
-    });
-
-    expect(response).toBe(passthrough);
-  });
-});
 
 describe('handleDataRequest', () => {
   it('returns the loader data as JSON for a GET data request', async () => {
@@ -155,69 +103,42 @@ describe('handleSpaModeRequest', () => {
   });
 });
 
-describe('handleDocumentRequest', () => {
-  it('invokes the entry-server render() with the matched status code and metadata', async () => {
-    const router = makeRouter([homePage()]);
-    const routes = generateRoutes(router);
-    const handler = createStaticHandler(routes);
+describe('handleRouterDataRequest', () => {
+  it('answers 404 for a path that matches no page, without running a loader', async () => {
+    let ran = false;
+    const Layout: LayoutComponent = () => null;
+    Layout.path = '/app';
+    const Page: PageComponent = () => null;
+    Page.path = '/about';
+    Page.loader = async () => {
+      ran = true;
+      return { props: {} };
+    };
+    const router = new RouterComponent();
+    router.layout = Layout;
+    router.pages = [Page];
+    router.routers = [];
+    router.useParentLayout = true;
 
-    let renderCalledWith: any = null;
-    const fakeRunner = {
-      import: async (_path: string) => ({
-        render: async (_Router: unknown, opts: unknown) => {
-          renderCalledWith = opts;
-          return new Response('rendered', { status: 200 });
-        },
-      }),
-    } as any;
-
-    const response = await handleDocumentRequest(
-      new Request('http://x/'),
-      fakeRunner,
-      {
-        rootPath: '/app',
-        __dirname: '/pkg',
-        config: { redirects: async () => [] } as any,
-        handler,
-      }
+    const response = await handleRouterDataRequest(
+      new Request('http://x/elsewhere.data'),
+      router
     );
 
-    expect(await response.text()).toBe('rendered');
-    expect(renderCalledWith.statusCode).toBe(200);
+    expect(response.status).toBe(404);
+    expect(ran).toBe(false);
   });
 
-  it('short-circuits to a redirect Response without calling render() when the config declares one', async () => {
-    const router = makeRouter([homePage()]);
-    const routes = generateRoutes(router);
-    const handler = createStaticHandler(routes);
+  it('answers with the loader data of a matched page', async () => {
+    const Profile: PageComponent = () => null;
+    Profile.path = '/profile';
+    Profile.loader = async () => ({ props: { ok: true } });
 
-    let renderCalled = false;
-    const fakeRunner = {
-      import: async (_path: string) => ({
-        render: async () => {
-          renderCalled = true;
-          return new Response('rendered');
-        },
-      }),
-    } as any;
-
-    const response = await handleDocumentRequest(
-      new Request('http://x/old'),
-      fakeRunner,
-      {
-        rootPath: '/app',
-        __dirname: '/pkg',
-        config: {
-          redirects: async () => [
-            { source: '/old', destination: '/new', permanent: true },
-          ],
-        } as any,
-        handler,
-      }
+    const response = await handleRouterDataRequest(
+      new Request('http://x/profile.data'),
+      makeRouter([homePage(), Profile])
     );
 
-    expect(renderCalled).toBe(false);
-    expect(response.status).toBe(301);
-    expect(response.headers.get('Location')).toBe('/new');
+    expect((await response.json()).props.ok).toBe(true);
   });
 });

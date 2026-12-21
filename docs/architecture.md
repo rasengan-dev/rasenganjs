@@ -86,10 +86,12 @@ on React as a peer dependency; `rasengan` depends on it, never the reverse. The 
 ticket ([docs/tickets/rfc-0018/](tickets/rfc-0018/README.md)). Its main entry point already holds the route model
 (`RouterComponent` and the types of pages, layouts and loaders) and route building (`defineRouter()`,
 `flatRoutes()`), which `rasengan` re-exports unchanged, the compilation of a router into its route tree
-(`compileRouter()`, `listPaths()`), and the page matcher (`createMatcher()`), which the structural 404 guard of
-`rasengan` uses. `./turbo-stream` holds turbo-stream, vendored from React Router, with the plugins of the data
+(`compileRouter()`, `listPaths()`), the page matcher (`createMatcher()`), the running of loaders
+(`loadRouteData()`) and the `redirect()` and `notFound()` helpers. `./server` holds `pages()`, the handler of page
+requests, which `rasengan` installs in development and in production with a render function of its own.
+`./turbo-stream` holds turbo-stream, vendored from React Router, with the plugins of the data
 protocol (route error responses, sanitized errors, a time limit on pending promises). Its other entry points
-(`./react`, `./client`, `./server`, `./vite`) are empty for now, and `rasengan` still renders pages with React Router
+(`./react`, `./client`, `./vite`) are empty for now, and `rasengan` still renders pages with React Router
 until the cutover.
 
 ### 2.2 The server framework
@@ -180,13 +182,26 @@ variable, so its adapter always runs.
 Request
   → runtime adapter (development: Node HTTP server, with Vite middleware first)
   → Futon application
-      → routing guard: a path the router's matcher does not match gets the not-found response
-      → data request (".data" suffix or "Accept: application/json")? → run the loaders, answer JSON
-      → redirect from the configuration or from a loader? → answer the redirect
-      → otherwise: React Router's static handler runs the page and layout loaders,
-        TemplateLayout builds the document, renderToReadableStream streams it
+      → redirect from the configuration? → answer the redirect (a middleware before pages)
+      → data request (".data" suffix or "Accept: application/json")? → React Router's static handler
+        runs the loader, answer JSON (until RFC-0018, ticket 07)
+      → otherwise pages(), from @rasenganjs/router:
+          → match the path with the router's matcher (no match: a plain 404)
+          → run the loaders of the branch in parallel
+          → a redirect from a loader (thrown redirect() or "redirect" key)? → answer it
+          → an error? → kept for the nearest error boundary, with its status (notFound(): 404,
+            any other error: 500, sanitized in production)
+          → merge the headers of the routes, from the root to the leaf
+          → render: rasengan builds React Router's static context from the result,
+            TemplateLayout builds the document, renderToReadableStream streams it
+            (rendering throws: a second render at the error boundary, then a plain 500)
   → Response
 ```
+
+The development server and `createRequestHandler()` (production, through `@rasenganjs/serve` and the deployment
+adapters) install the same three steps: one implementation of page requests ([RFC-0018], ticket 06).
+
+[RFC-0018]: proposals/RFC-0018-Rasengan-Router.md
 
 ### 3.2 A static site generated at build time
 

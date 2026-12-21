@@ -12,12 +12,14 @@ import {
   convertMDXPageToPageComponent,
   isDefaultLayout,
   isMDXPage,
+  loadRouteData,
+  notFoundMetadata,
   RouterComponent,
   type CompiledRoute,
+  type RouteDataSource,
 } from '@rasenganjs/router';
 import {
   LoaderFunction,
-  RouteLoaderFunction,
   RouteObject,
   LayoutComponent,
   LoaderResponse,
@@ -28,190 +30,16 @@ import {
 import MetadataProvider from '../providers/metadata.js';
 import { OutletLayout } from '../components/template.js';
 
-const defaultMetadata: Metadata = {
-  title: 'Not Found',
-  description: 'Page not found',
-};
-
 /**
- * This function merge the metadata, giving priority to the ones comming from loader
+ * The loader of a layout or a page on React Router's side: the router's
+ * `loadRouteData()`, so that the data is the same as `pages()` gives on the
+ * server (RFC-0018, ticket 06). What the loader throws reaches React Router's
+ * error boundaries.
  */
-const mergeMetaData = (
-  responseMeta: Metadata | MetadataWithoutTitleAndDescription,
-  meta: Metadata | MetadataWithoutTitleAndDescription,
-  isLayout = false
-) => {
-  let mergedMetaData: Metadata | MetadataWithoutTitleAndDescription = {
-    metaTags: [],
-    links: [],
-    openGraph: {
-      url: '',
-      image: '',
-    },
-    twitter: {
-      card: 'summary_large_image',
-      image: '',
-      title: '',
-    },
-  };
-
-  if (!isLayout) {
-    // merge title and description
-    mergedMetaData['title'] =
-      (responseMeta as Metadata).title ?? (meta as Metadata).title;
-    mergedMetaData['description'] =
-      (responseMeta as Metadata).description ?? (meta as Metadata).description;
-  }
-
-  // merge openGraph datas
-  mergedMetaData['openGraph'] = {
-    ...meta.openGraph,
-    ...responseMeta.openGraph,
-  };
-
-  // merge twitter data
-  mergedMetaData['twitter'] = {
-    ...meta.twitter,
-    ...responseMeta.twitter,
-  };
-
-  // merge elements of type <array> eg. metaTags and links
-  const metaSet = new Set<string>();
-  const linkSet = new Set<string>();
-
-  if (meta['metaTags'] && Array.isArray(meta.metaTags)) {
-    // Loop through the metaTags and add every key to the set
-    for (const element of meta.metaTags) {
-      metaSet.add(element.name ?? element.property);
-    }
-
-    if (responseMeta['metaTags'] && Array.isArray(responseMeta.metaTags)) {
-      // Loop through the responseMeta and check if the key is already in the set
-      for (const element of responseMeta.metaTags) {
-        if (metaSet.has(element.name ?? element.property)) {
-          // remove the element from the set
-          metaSet.delete(element.name ?? element.property);
-        }
-
-        mergedMetaData.metaTags.push(element);
-      }
-    }
-
-    // Loop through the remaining elements in the set
-    for (const element of metaSet) {
-      const metaElement = meta.metaTags.find((el) => el.name === element);
-
-      if (metaElement) {
-        mergedMetaData.metaTags.push(metaElement);
-      }
-    }
-  } else {
-    mergedMetaData.metaTags = responseMeta.metaTags ?? [];
-  }
-
-  if (meta['links'] && Array.isArray(meta.links)) {
-    // Loop through the links and add every key to the set
-    for (const element of meta.links) {
-      linkSet.add(element.rel);
-    }
-
-    if (responseMeta['links'] && Array.isArray(responseMeta.links)) {
-      // Loop through the responseMeta and check if the key is already in the set
-      for (const element of responseMeta.links) {
-        if (linkSet.has(element.rel)) {
-          // remove the element from the set
-          linkSet.delete(element.rel);
-        }
-
-        mergedMetaData.links.push(element);
-      }
-    }
-
-    // Loop through the remaining elements in the set
-    for (const element of linkSet) {
-      const linkElement = meta.links.find((el) => el.rel === element);
-
-      if (linkElement) {
-        mergedMetaData.links.push(linkElement);
-      }
-    }
-  } else {
-    mergedMetaData.links = responseMeta.links ?? [];
-  }
-
-  return mergedMetaData;
-};
-
-/**
- * This function create a loader function
- */
-const createLoaderFunction = ({
-  loader,
-  metadata,
-  isLayout = false,
-  source,
-}: {
-  loader?: RouteLoaderFunction;
-  metadata?: Metadata | MetadataWithoutTitleAndDescription;
-  isLayout?: boolean;
-  source?: string;
-}): LoaderFunction => {
-  return async ({ params, request }) => {
-    try {
-      // Check if the loader is defined
-      if (!loader) {
-        return {
-          props: {},
-          meta: metadata,
-          source,
-        };
-      }
-
-      // Get the response from the loader
-      const response = await loader({ params, request });
-
-      // Handle redirection
-      if (response.redirect) {
-        const formData = new FormData();
-
-        formData.append('redirect', response.redirect);
-
-        return new Response(formData, {
-          status: 302,
-          headers: {
-            Location: response.redirect,
-          },
-        });
-      }
-
-      return {
-        props: response.props,
-        meta: mergeMetaData(response.meta ?? {}, metadata, isLayout),
-        source,
-      };
-    } catch (error) {
-      console.error(error);
-
-      return {
-        props: {},
-        meta: {
-          openGraph: {
-            url: '',
-            image: '',
-          },
-          twitter: {
-            card: 'summary_large_image',
-            image: '',
-            title: '',
-          },
-          metaTags: [],
-          links: [],
-        },
-        source,
-      };
-    }
-  };
-};
+const createLoaderFunction =
+  (source: RouteDataSource): LoaderFunction =>
+  ({ params, request }) =>
+    loadRouteData(source, { params, request }) as ReturnType<LoaderFunction>;
 
 /**
  * Loads the lazy routes matched by a location before the first render. Moved
@@ -467,7 +295,7 @@ function toNotFoundRoute(node: CompiledRoute): RouteObject {
       return data(
         {
           props: {},
-          meta: defaultMetadata,
+          meta: notFoundMetadata,
         },
         { status: 404 }
       );

@@ -1,144 +1,57 @@
+import { createStaticHandler, StaticHandler } from 'react-router';
 import {
-  createStaticRouter,
-  StaticHandler,
-  StaticHandlerContext,
-  StaticRouterProvider,
-} from 'react-router';
-import { logRedirection as log } from '../../core/utils/log.js';
-import {
-  redirect as redirectResponse,
   html as htmlResponse,
+  notFound as notFoundResponse,
 } from '@rasenganjs/futon';
-import { AppConfig, Redirect } from '../../core/config/type.js';
-import { join } from 'path';
 import {
-  isStaticRedirectFromConfig,
-  isRedirectResponse,
-  extractMetaFromRRContext,
-  extractHeadersFromRRContext,
-  stripDataSuffix,
-} from './utils.js';
+  compileRouter,
+  createMatcher,
+  type Matcher,
+  type RouterComponent,
+} from '@rasenganjs/router';
+import { AppConfig } from '../../core/config/type.js';
+import { stripDataSuffix } from './utils.js';
 import { ModuleRunner } from 'vite/module-runner';
 import { renderToString } from '../node/rendering.js';
 import { TemplateLayout } from '../../entries/server/index.js';
+import { generateRoutes, preloadMatches } from '../../routing/utils/index.js';
 
-/**
- * Build the redirect Response for a matched request — either a
- * config-defined static redirect (`rasengan.config.js`'s `redirects`)
- * or a redirect surfaced by a loader (`context` is already a
- * `Response` with a 301/302 status in that case).
- *
- * Errors thrown here (and by every other handler in this file)
- * propagate to the caller instead of being caught locally — the
- * futon pipeline's `app.onError` is the single place that turns an
- * uncaught error into a response (dev: `renderErrorPage`; prod: a
- * sanitized 500), so handlers stay free of their own try/catch.
- *
- * @param request
- * @param options
- * @returns
- */
-export async function handleRedirectRequest(
-  request: Request,
-  {
-    context,
-    redirects,
-  }: { context: StaticHandlerContext | Response; redirects: Redirect[] }
-): Promise<Response> {
-  // Mirrors Express's `req.originalUrl` (path + query, no origin).
-  const url = new URL(request.url);
-  const originalUrl = url.pathname + url.search;
+// One matcher per router, compiled on its first data request
+const matchers = new WeakMap<RouterComponent, Matcher>();
 
-  for (let redirect of redirects) {
-    if (redirect.source === originalUrl) {
-      // Log redirect
-      log(redirect.source, redirect.destination);
-
-      return redirectResponse(
-        redirect.destination,
-        redirect.permanent ? 301 : 302
-      );
-    }
+function matcherOf(router: RouterComponent): Matcher {
+  let matcher = matchers.get(router);
+  if (!matcher) {
+    matcher = createMatcher(compileRouter(router));
+    matchers.set(router, matcher);
   }
-
-  // Handle redirects from loader functions
-  if (context instanceof Response) {
-    const status = context.status; // "status" is only available when redirecting from loader, normally it's statusCode
-
-    if (status === 302 || status === 301) {
-      const redirectURL = context.headers.get('Location')!;
-
-      // Log redirect
-      log(originalUrl, redirectURL);
-
-      return redirectResponse(redirectURL, status);
-    }
-
-    // TODO: Check this line again
-    return context;
-  }
-
-  // Unreachable in practice — callers only invoke this when a config
-  // redirect matched above or `context` is itself a redirect Response.
-  return new Response('Internal Server Error', { status: 500 });
+  return matcher;
 }
 
 /**
- * Render a document (full-page) request via React Router's static
- * handler, then the app's `render()` entry point.
- * @param request
- * @param runner
- * @param options
- * @returns
+ * Answers a data request (`.data` suffix or `Accept: application/json`) of
+ * React Router's browser router, in development and in production, until the
+ * data protocol of `pages()` replaces it (RFC-0018, ticket 07): a path that
+ * matches no page answers 404; otherwise React Router's static handler runs
+ * the loader of the matched route.
+ *
+ * @param request The data request.
+ * @param router The application's router.
  */
-export async function handleDocumentRequest(
+export async function handleRouterDataRequest(
   request: Request,
-  runner: ModuleRunner,
-  options: {
-    rootPath: string;
-    __dirname: string;
-    config: AppConfig;
-    handler: StaticHandler;
-  }
+  router: RouterComponent
 ): Promise<Response> {
-  const { __dirname, config, handler } = options;
+  const pathname = stripDataSuffix(new URL(request.url).pathname);
 
-  // Get the render function and app router
-  const { render } = await runner.import(
-    join(`${__dirname}./../../entries/server/entry.server.js`)
-  );
-
-  let context = await handler.query(request);
-
-  // Handle redirects from config file
-  const redirects = await config.redirects();
-  const redirectFound = await isStaticRedirectFromConfig(request, redirects);
-
-  if (isRedirectResponse(context as Response) || redirectFound) {
-    return await handleRedirectRequest(request, { context, redirects });
+  if (!matcherOf(router).match(pathname)) {
+    return notFoundResponse('Not found');
   }
 
-  if (!(context instanceof Response)) {
-    // Extract meta from context
-    const metadata = extractMetaFromRRContext(context);
+  const routes = generateRoutes(router);
+  await preloadMatches(pathname, routes);
 
-    // Create static router
-    let router = createStaticRouter(handler.dataRoutes, context);
-
-    const headers = extractHeadersFromRRContext(context);
-
-    const Router = (
-      <StaticRouterProvider router={router} context={context} hydrate={true} />
-    );
-
-    return await render(Router, {
-      metadata,
-      statusCode: context.statusCode,
-      responseHeaders: Object.fromEntries(headers),
-    });
-  }
-
-  return context;
+  return handleDataRequest(request, createStaticHandler(routes));
 }
 
 /**

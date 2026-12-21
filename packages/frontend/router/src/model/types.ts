@@ -146,6 +146,14 @@ export type LoaderFunction = ({
   request: Request;
 }) => Promise<LoaderResponse | Response>;
 
+/** The `headers` of a layout or a page: the HTTP headers of the document. */
+export type HeadersFunction = (args: {
+  params: Record<string, string | undefined>;
+  request: Request;
+  /** The data of this route's loader, absent when it threw. */
+  loaderData: unknown;
+}) => HeadersInit;
+
 export type GenerateStaticPathsFunction = () => Promise<{
   paths: Array<{ params: Record<string, string> }>;
 }>;
@@ -199,6 +207,12 @@ export type LayoutComponent<T = ReactComponentProps> = FunctionComponent<T> & {
    * Loader function that loads data for the page from the server
    */
   loader?: RouteLoaderFunction;
+
+  /**
+   * HTTP headers of the document, merged from the root to the leaf of the
+   * matched branch: a deeper route overrides a header set above it.
+   */
+  headers?: HeadersFunction;
 
   /**
    * Source of the route

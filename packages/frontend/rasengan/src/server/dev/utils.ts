@@ -2,8 +2,6 @@ import chalk from 'chalk';
 import fs from 'fs/promises';
 import openBrowser from 'open';
 import os from 'node:os';
-import { StaticHandlerContext } from 'react-router';
-import { Metadata } from '../../routing/types.js';
 import { Redirect } from '../../core/config/type.js';
 import readline from 'node:readline';
 
@@ -177,69 +175,6 @@ function setupKeypress(log: () => void): void {
   process.stdin.resume();
 }
 
-/**
- * This function extracts the meta data from the React Router context
- * @param context React Router context
- */
-export function extractMetaFromRRContext(context: StaticHandlerContext) {
-  const leaf = context.matches[context.matches.length - 1]; // the last match is the leaf (the actual page requested)
-
-  // Get the loader id
-  const pageLoaderId = leaf.route.id;
-  // The layout is the first route of the branch (the root of its router)
-  const layoutLoaderId = context.matches[0].route.id;
-
-  // Get the meta from the loader based on the loader id
-  const pageLoaderData: { meta: Metadata } = context.loaderData[
-    pageLoaderId
-  ] ?? { meta: {} }; // This is the loader data specific to the page
-  const layoutLoaderData: { meta: Metadata } = context.loaderData[
-    layoutLoaderId
-  ] ?? { meta: {} }; // This is the loader data specific to the layout
-
-  // Get the meta from the loaders data
-  const pageMeta = pageLoaderData.meta;
-  const layoutMeta = layoutLoaderData.meta;
-
-  return {
-    page: pageMeta,
-    layout: layoutMeta,
-  };
-}
-
-/**
- * This function extracts the headers from the React Router context
- * @param context React Router context
- */
-export function extractHeadersFromRRContext(context: StaticHandlerContext) {
-  // Setup headers from action and loaders from deepest match
-  let leaf = context.matches[context.matches.length - 1];
-  let actionHeaders = context.actionHeaders[leaf.route.id];
-  let loaderHeaders = context.loaderHeaders[leaf.route.id];
-
-  let headers = new Headers(actionHeaders);
-
-  if (loaderHeaders) {
-    for (let [key, value] of loaderHeaders.entries()) {
-      headers.append(key, value);
-    }
-  }
-
-  headers.set('Content-Type', 'text/html; charset=utf-8');
-
-  return headers;
-}
-
-/**
- * Check if the request is a document request
- * @param request Web API Request object
- */
-export function isDocumentRequest(request: Request) {
-  // Check if the request accepts HTML in header
-  const accept = request.headers.get('accept') || '';
-  return accept.includes('text/html');
-}
-
 export function isDataRequest(request: Request) {
   // Check if the request accepts JSON (React Router's fetch requests)
   const acceptsJson = request.headers
@@ -267,47 +202,6 @@ export function stripDataSuffix(pathname: string): string {
   return pathname.endsWith('.data')
     ? pathname.slice(0, -'.data'.length)
     : pathname;
-}
-
-export function isResourceRequest(request: Request) {
-  const accept = request.headers.get('accept') || '';
-
-  // Check common resource-related MIME types in the Accept header
-  if (
-    accept.includes('image/') || // Images
-    accept.includes('font/') || // Fonts
-    accept.includes('text/css') || // Stylesheets
-    accept.includes('application/javascript') || // JavaScript
-    accept.includes('application/json') // JSON (if resources include it)
-  ) {
-    return true;
-  }
-
-  // Check if the URL includes common resource path segments
-  const pathname = new URL(request.url).pathname;
-  if (
-    pathname.includes('/assets/') ||
-    pathname.includes('/static/') ||
-    pathname.includes('/public/')
-  ) {
-    return true;
-  }
-
-  // Exclude cases that are clearly document or API requests
-  if (isDocumentRequest(request)) {
-    return false;
-  }
-
-  // Fallback: Treat unknown requests as resource requests
-  return true;
-}
-
-/**
- * Check if the request is an Redirect request
- * @param context Response context
- */
-export function isRedirectResponse(context: Response) {
-  return context.status === 302 || context.status === 301;
 }
 
 /**

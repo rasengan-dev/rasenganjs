@@ -69,7 +69,7 @@ packages: it changes neither the npm name nor the release tag (see [releasing](r
 
 - `index.ts`: The main export: the routing utilities and `defineConfig`.
 - `plugin.ts`: The `rasengan/plugin` export: the `rasengan()` Vite plugin, `Adapters`, the default plugin list.
-- `server.ts`: The `rasengan/server` export: `createRequestHandler`, the routing guard, the API router middleware,
+- `server.ts`: The `rasengan/server` export: `createRequestHandler`, the API router middleware,
   and the whole Futon interface re-exported so applications do not depend on Futon directly.
 - `client.ts`: The `rasengan/client` export: `renderApp()`.
 - `cli/`: The `rasengan dev` and `rasengan build` commands. Both start a child Node process on a file from `dist/`.
@@ -88,9 +88,18 @@ packages: it changes neither the npm name nor the release tag (see [releasing](r
 - `routing/error-overlay/`: The error overlay shown in development.
 - `entries/client/render.tsx`: `renderApp()`: hydration or first render in the browser.
 - `entries/server/`: `TemplateLayout` (the full HTML document), `render()` (streaming or static), the error page.
-- `server/dev/`: The development server: Node HTTP server, Vite middleware, Futon application, request handlers.
-- `server/node/`: Production: `createRequestHandler()`, the routing guard, the API router middleware, static
-  generation (`pre-render.tsx`), rendering to a stream.
+- `server/dev/`: The development server: Node HTTP server, Vite middleware, Futon application. `server.ts` installs
+  `pages()` from `@rasenganjs/router/server` as the fallback, with the router and the render entry imported through
+  Vite's module runner on each request. `handlers.tsx` keeps the data requests of React Router's browser router
+  (`handleRouterDataRequest()`, until RFC-0018, ticket 07) and the shell of a single-page application.
+- `server/node/`: Production: `createRequestHandler()`, which runs the redirects of the configuration, the data
+  requests, then `pages()`; the API router middleware, static generation (`pre-render.tsx`), rendering to a stream.
+  `match-routes-guard.ts` keeps `createMatchRoutesGuard()`, deprecated, which only calls `next()`: `pages()` answers
+  404 itself.
+- `server/pages/`: What `rasengan` gives `pages()`. `react-router-render.tsx`: `renderWithReactRouter()`, the render
+  function, which builds React Router's static context from the matches, data, errors and status that `pages()`
+  gives, until the router's own React bindings (RFC-0018, ticket 13). `config-redirects.ts`: the redirects of the
+  configuration, as a Futon middleware.
 - `server/build/`: Build options and the manifest reader that finds the assets of a page.
 - `server/runtime/`: Detection of the deployment platform from environment variables.
 - `scripts/`: `build-command.js`, run by `rasengan build`, and the generation of the `package.json` shipped with a
@@ -98,9 +107,8 @@ packages: it changes neither the npm name nor the release tag (see [releasing](r
 
 `routing/utils/generate-routes.tsx` is the React Router adapter of the route tree: it turns each route that the
 router's `compileRouter()` gives into a React Router route with the same identifier, with its component, loader,
-error boundary and lazy loading. It stays until the cutover (ticket 16 of RFC-0018). The structural 404 guard
-(`server/node/match-routes-guard.ts`) matches with the router's matcher on the compiled tree, not with React
-Router.
+error boundary and lazy loading. Its loaders are the router's `loadRouteData()`, the function `pages()` runs on
+the server, so the data has the same shape on both sides. It stays until the cutover (ticket 16 of RFC-0018).
 
 `packages/frontend/router/src/` (`@rasenganjs/router`) will hold all the routing code of `rasengan`
 ([RFC-0018](proposals/RFC-0018-Rasengan-Router.md), [Decision 0025](decisions/0025-rasengan-owns-its-router.md)).
@@ -137,11 +145,17 @@ in `rasengan`:
   becomes `undefined`) and the time limit on pending promises. `decode.ts`: `decode()`, which rebuilds only the error
   constructors of an allow list. `plugins.ts`: the plugin identifiers, part of the wire format. `serialize.ts`:
   `Serialize<T>`, the type of data once it went through turbo-stream.
-- `react.ts`, `client.ts`, `server.ts` and `vite.ts` are still empty:
+- `loading/route-data.ts`: `loadRouteData()`, which runs the loader of a layout or a page and merges its metadata
+  with the component's (`mergeLoaderMetadata()`), and `notFoundMetadata`. `model/responses.ts`: `redirect()`,
+  `notFound()` and `isRedirectResponse()`, for loaders.
+- `server/pages.ts`: `pages()`, the `@rasenganjs/router/server` export (RFC-0018, section 5): match, loaders in
+  parallel, redirects (checked by `resolveRedirectLocation()`: relative to the route, external only with a scheme,
+  other schemes refused), errors at the nearest error boundary with their status, sanitized by default, `headers`
+  merged from the root to the leaf, HEAD requests, then the render function it receives; a second render when
+  rendering throws, then a plain 500. A matcher per router, compiled on its first request.
+- `react.ts`, `client.ts` and `vite.ts` are still empty:
   - `react.ts`: The `@rasenganjs/router/react` export: the routing components, hooks and metadata.
   - `client.ts`: The `@rasenganjs/router/client` export: the browser engine (history, navigation, loading, hydration).
-  - `server.ts`: The `@rasenganjs/router/server` export: `pages()`, the page request handler. The only entry point
-    that imports `@rasenganjs/futon`.
   - `vite.ts`: The `@rasenganjs/router/vite` export: the transform that removes server-only exports from route modules.
 
 ## 3. The server framework
