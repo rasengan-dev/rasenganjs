@@ -1,4 +1,4 @@
-import { Metadata, MetadataLink, MetaTag } from '../types.js';
+import { Metadata, MetadataLink, MetaTag } from '../model/types.js';
 import { JSX } from 'react';
 
 /**

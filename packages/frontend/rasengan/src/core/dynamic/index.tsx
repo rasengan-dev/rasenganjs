@@ -1,6 +1,6 @@
 import type { FunctionComponent, ComponentType, ComponentProps } from 'react';
 import { Suspense, lazy } from 'react';
-import { Module, RouteNode } from '../../routing/utils';
+import type { Module, RouteNode } from '@rasenganjs/router';
 
 type DynamicComponent<T extends ComponentType<any>> = FunctionComponent<
   ComponentProps<T>

@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { flatRoutes } from '../../../routing/utils/flat-routes.js';
-import { DefaultLayout } from '../../../routing/components/template.js';
-import type { RouterComponent } from '../../../routing/interfaces.js';
-import type { PageComponent } from '../../../routing/types.js';
+import { flatRoutes } from '../../building/flat-routes.js';
+import { DefaultLayout } from '../../model/default-layout.js';
+import type { RouterComponent } from '../../model/router-component.js';
+import type { PageComponent } from '../../model/types.js';
 
 function mod(name: string) {
   const C: any = () => null;

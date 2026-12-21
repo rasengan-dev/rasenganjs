@@ -1,7 +1,7 @@
 import { useLocation, useMatches } from 'react-router';
 import { useEffect } from 'react';
 import { Metadata } from '../types.js';
-import { generateMetadata } from '../utils/generate-metadata.js';
+import { generateMetadata } from '@rasenganjs/router';
 import ReactDOMServer from 'react-dom/server';
 
 export default function MetadataProvider({

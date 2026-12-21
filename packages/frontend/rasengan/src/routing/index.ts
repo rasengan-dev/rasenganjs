@@ -19,7 +19,7 @@ export {
   generateRoutes,
   getAllRoutesPath,
 } from './utils/index.js';
-export { RouterComponent } from './interfaces.js';
+export { RouterComponent } from '@rasenganjs/router';
 export {
   Outlet,
   useLocation,

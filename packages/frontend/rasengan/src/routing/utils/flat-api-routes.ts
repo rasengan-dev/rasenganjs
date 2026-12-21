@@ -4,7 +4,7 @@ import {
   type HTTPMethod,
   type Middleware,
 } from '@rasenganjs/futon';
-import { normalizeSegment } from './flat-routes.js';
+import { normalizeSegment } from '@rasenganjs/router';
 
 const basePath = '/src/app/_api/';
 

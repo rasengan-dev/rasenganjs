@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { defineStaticPaths } from '../../../routing/utils/define-static-paths.js';
+import { defineStaticPaths } from '../../building/define-static-paths.js';
 
 describe('defineStaticPaths', () => {
   it('wraps each item as { params }', () => {

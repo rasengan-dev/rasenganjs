@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createStaticHandler, type StaticHandlerContext } from 'react-router';
-import { RouterComponent } from '../../routing/interfaces.js';
+import { RouterComponent } from '@rasenganjs/router';
 import { generateRoutes } from '../../routing/utils/generate-routes.js';
 import type { LayoutComponent, PageComponent } from '../../routing/types.js';
 

@@ -1,7 +1,7 @@
 import { FunctionComponent } from 'react';
-import { DefaultLayout } from '../components/template.js';
-import { RouterComponent } from '../interfaces.js';
-import { LayoutComponent, Metadata } from '../types.js';
+import { DefaultLayout } from '../model/default-layout.js';
+import { RouterComponent } from '../model/router-component.js';
+import { LayoutComponent, Metadata } from '../model/types.js';
 
 const basePath = '/src/app/_routes/';
 
@@ -116,7 +116,7 @@ function generateSkeletonTree(
       const existing = tmpLevel.find((n) => n.segment === segment);
 
       if (existing) {
-        tmpLevel = existing.children; // change level
+        tmpLevel = existing.children!; // change level
         continue;
       }
 
@@ -141,7 +141,7 @@ function insertNodeToTree(
   routeInfo: Partial<RouteNode>
 ) {
   let currentNode = tree[0];
-  let currentLevel = tree[0].children;
+  let currentLevel = tree[0].children!;
   let currentLayout = currentNode;
 
   // Handle the root layout
@@ -168,7 +168,7 @@ function insertNodeToTree(
     if (node) {
       // Go to the next node
       currentNode = node;
-      currentLevel = node.children;
+      currentLevel = node.children!;
       fullPath = node.fullPath;
 
       if (node.isLayout) {
@@ -216,7 +216,7 @@ function insertNodeToTree(
     const node: RouteNode = {
       path,
       fullPath: fullPath + '/' + (lastSegment === '.' ? '' : lastSegment),
-      segment: lastSegment,
+      segment: lastSegment!,
       isLayout: false,
       module: routeInfo.module,
       source: routeInfo.source,
@@ -252,14 +252,14 @@ async function generateRouter(tree: RouteNode[]) {
   }
 
   // Get pages
-  const { routes: pages, routers } = await generateRoutes(root.children);
+  const { routes: pages, routers } = await generateRoutes(root.children!);
 
   // Add pages to the router
   router.pages = pages;
   router.routers = routers;
 
   // Add layout to the router
-  router.layout = layout;
+  router.layout = layout!;
   router.useParentLayout = true;
 
   return router;

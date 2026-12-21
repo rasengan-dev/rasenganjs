@@ -119,13 +119,16 @@ export const ScriptComponent = ({
 /**
  * Default layout component
  */
-const DefaultLayout: LayoutComponent = () => {
+/**
+ * Renders the child route. Used in place of the router's `DefaultLayout`, which
+ * is only a marker (RFC-0018, ticket 02), until the router has its own `Outlet`.
+ */
+const OutletLayout: LayoutComponent = () => {
   return (
     <React.Fragment>
       <Outlet />
     </React.Fragment>
   );
 };
-DefaultLayout.path = '/';
 
-export { DefaultLayout };
+export { OutletLayout };

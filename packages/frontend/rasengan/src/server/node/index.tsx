@@ -22,7 +22,7 @@ import { handleDataRequest, handleRedirectRequest } from '../dev/handlers.js';
 import { OptimizedAppConfig } from '../../core/config/type.js';
 import { resolvePath } from '../../core/config/utils/path.js';
 import { BuildOptions } from '../build/index.js';
-import type { RouterComponent } from '../../routing/interfaces.js';
+import type { RouterComponent } from '@rasenganjs/router';
 import type { AppProps } from '../../core/types.js';
 import type { TemplateProps } from '../../routing/types.js';
 

@@ -81,10 +81,12 @@ against Futon's `Context`. They are served by the same server as the pages.
 `@rasenganjs/router` (`packages/frontend/router`, version 0.1.0) is the router of the frontend framework, written to
 replace React Router ([RFC-0018](proposals/RFC-0018-Rasengan-Router.md),
 [Decision 0025](decisions/0025-rasengan-owns-its-router.md)). It depends on Futon (for its server entry point) and
-on React as a peer dependency; `rasengan` depends on it, never the reverse. Its entry points (`.`, `./react`,
-`./client`, `./server`, `./vite`, `./turbo-stream`) are empty for now: the routing code moves into it ticket by
-ticket ([docs/tickets/rfc-0018/](tickets/rfc-0018/README.md)), and `rasengan` still renders pages with React Router
-until the cutover.
+on React as a peer dependency; `rasengan` depends on it, never the reverse. The routing code moves into it ticket by
+ticket ([docs/tickets/rfc-0018/](tickets/rfc-0018/README.md)). Its main entry point already holds the route model
+(`RouterComponent` and the types of pages, layouts and loaders) and route building (`defineRouter()`,
+`flatRoutes()`), which `rasengan` re-exports unchanged. Its other entry points (`./react`, `./client`, `./server`,
+`./vite`, `./turbo-stream`) are empty for now, and `rasengan` still renders pages with React Router until the
+cutover.
 
 ### 2.2 The server framework
 

@@ -2,7 +2,7 @@ import { hydrateRoot, createRoot } from 'react-dom/client';
 import { StrictMode, FunctionComponent } from 'react';
 import { type AppProps } from '../../core/index.js';
 import { RootComponent } from '../../routing/components/template.js';
-import { RouterComponent } from '../../routing/interfaces.js';
+import { RouterComponent } from '@rasenganjs/router';
 import {
   generateRoutes,
   preloadMatches,

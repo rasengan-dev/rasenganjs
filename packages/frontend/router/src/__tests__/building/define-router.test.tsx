@@ -4,10 +4,10 @@ import {
   defineRouter,
   isMDXPage,
   convertMDXPageToPageComponent,
-} from '../../../routing/utils/define-router.js';
-import { RouterComponent } from '../../../routing/interfaces.js';
-import { DefaultLayout } from '../../../routing/components/template.js';
-import type { PageComponent } from '../../../routing/types.js';
+} from '../../building/define-router.js';
+import { RouterComponent } from '../../model/router-component.js';
+import { DefaultLayout } from '../../model/default-layout.js';
+import type { PageComponent } from '../../model/types.js';
 
 function page(path: string): PageComponent {
   const P: PageComponent = () => null;

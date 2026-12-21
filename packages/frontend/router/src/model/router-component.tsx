@@ -1,6 +1,6 @@
 import React, { FunctionComponent } from 'react';
 import { LayoutComponent, PageComponent } from './types.js';
-import { RouteNode } from './utils/flat-routes.js';
+import { RouteNode } from '../building/flat-routes.js';
 
 /**
  * Router component that define a routing system

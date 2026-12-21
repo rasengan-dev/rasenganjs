@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   normalizeSegment,
   getPathSegments,
-} from '../../../routing/utils/flat-routes.js';
+} from '../../building/flat-routes.js';
 
 describe('normalizeSegment', () => {
   it('maps "index" to the "." leaf marker', () => {

@@ -10,7 +10,7 @@ import {
   NotFoundPageComponent,
   RasenganPageComponent,
 } from '../components/index.js';
-import { RouterComponent } from '../interfaces.js';
+import { isDefaultLayout, RouterComponent } from '@rasenganjs/router';
 import {
   LoaderFunction,
   RouteLoaderFunction,
@@ -29,6 +29,7 @@ import {
   RouteNode,
 } from './index.js';
 import { HydrationFallback } from '../components/fallback.js';
+import { OutletLayout } from '../components/template.js';
 
 const defaultMetadata: Metadata = {
   title: 'Not Found',
@@ -349,6 +350,11 @@ export const generateRoutes = (
       const Layout = router.layout as LayoutComponent;
       layoutPath = Layout.path;
 
+      // The router's DefaultLayout is only a marker: render the child route
+      // through React Router's Outlet instead (until RFC-0018, ticket 13).
+      // Not `===`: the application bundle may hold its own copy of the router.
+      const LayoutView = isDefaultLayout(Layout) ? OutletLayout : Layout;
+
       route = {
         path: !isRoot
           ? router.useParentLayout
@@ -380,12 +386,12 @@ export const generateRoutes = (
 
             return (
               <MetadataProvider>
-                <Layout {...layoutProps} />
+                <LayoutView {...layoutProps} />
               </MetadataProvider>
             );
           }
 
-          return <Layout {...layoutProps} />;
+          return <LayoutView {...layoutProps} />;
         },
         async loader({ params, request }) {
           // Extract metadata from the layout

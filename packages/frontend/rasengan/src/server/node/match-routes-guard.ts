@@ -6,7 +6,7 @@ import { resolvePath } from '../../core/config/utils/path.js';
 import { generateRoutes } from '../../routing/utils/index.js';
 import { BuildOptions } from '../build/index.js';
 import { stripDataSuffix } from '../dev/utils.js';
-import type { RouterComponent } from '../../routing/interfaces.js';
+import type { RouterComponent } from '@rasenganjs/router';
 
 interface MatchRoutesGuardOptions {
   build: BuildOptions;

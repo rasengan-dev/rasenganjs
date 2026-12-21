@@ -78,12 +78,12 @@ packages: it changes neither the npm name nor the release tag (see [releasing](r
 - `core/plugins/index.ts`: The Vite plugins: configuration, file-based router, file-based API routes, build
   information, Windows path fix, and the main `rasengan()` plugin that runs after the build.
 - `core/dynamic/`: `dynamicLoad()` and `lazyLoadPage()` for code splitting.
-- `routing/interfaces.tsx`: `RouterComponent`, the class every router is made of.
-- `routing/utils/`: `defineRouter()`, `defineRoutesGroup()`, `defineStaticPaths()`, `flatRoutes()` (pages from
-  files), `flatApiRoutes()` (API routes from files), `generateRoutes()` (`RouterComponent` to React Router routes)
-  and `generateMetadata()`.
-- `routing/components/`: The document template (`HeadComponent`, `BodyComponent`, `ScriptComponent`), the page
-  wrapper, the error boundary, the not-found page, links, scroll restoration.
+- `routing/types.ts`: Re-exports the route model from `@rasenganjs/router`, and keeps `RouteObject`, which extends
+  React Router's route type until the cutover (RFC-0018, ticket 16).
+- `routing/utils/`: `flatApiRoutes()` (API routes from files) and `generateRoutes()` (`RouterComponent` to React
+  Router routes). `index.tsx` re-exports route building from `@rasenganjs/router`.
+- `routing/components/`: The document template (`HeadComponent`, `BodyComponent`, `ScriptComponent`), `OutletLayout`
+  (rendered in place of the router's `DefaultLayout`), the page wrapper, the error boundary, the not-found page, links, scroll restoration.
 - `routing/providers/metadata.tsx`: Updates the document head on each client navigation.
 - `routing/error-overlay/`: The error overlay shown in development.
 - `entries/client/render.tsx`: `renderApp()`: hydration or first render in the browser.
@@ -101,16 +101,24 @@ and error boundary goes through it.
 
 `packages/frontend/router/src/` (`@rasenganjs/router`) will hold all the routing code of `rasengan`
 ([RFC-0018](proposals/RFC-0018-Rasengan-Router.md), [Decision 0025](decisions/0025-rasengan-owns-its-router.md)).
-`rasengan` depends on it, never the reverse. As of ticket 01 its entry points exist but are empty, and the code above
-still lives in `rasengan`:
+`rasengan` depends on it, never the reverse. The code moves in ticket by ticket; what is not listed here still lives
+in `rasengan`:
 
 - `index.ts`: The `@rasenganjs/router` export: the route model, route building and the matcher.
-- `react.ts`: The `@rasenganjs/router/react` export: the routing components, hooks and metadata.
-- `client.ts`: The `@rasenganjs/router/client` export: the browser engine (history, navigation, loading, hydration).
-- `server.ts`: The `@rasenganjs/router/server` export: `pages()`, the page request handler. The only entry point
-  that imports `@rasenganjs/futon`.
-- `vite.ts`: The `@rasenganjs/router/vite` export: the transform that removes server-only exports from route modules.
-- `turbo-stream.ts`: The `@rasenganjs/router/turbo-stream` export: turbo-stream, vendored, with our plugins.
+- `model/types.ts`: The types of pages, layouts, loaders and metadata (`PageComponent`, `LayoutComponent`,
+  `LoaderOptions`, `LoaderResponse`, `Metadata`, `RouterProps`).
+- `model/router-component.tsx`: `RouterComponent`, the class every router is made of.
+- `model/default-layout.ts`: `DefaultLayout`, the layout of a router that declares none, and `isDefaultLayout()`.
+  It renders nothing: `generateRoutes()`, in `rasengan`, renders the child route in its place.
+- `building/`: `defineRouter()`, `defineRoutesGroup()`, `defineStaticPaths()`, `flatRoutes()` (pages from files,
+  with `normalizeSegment()` and `getPathSegments()`, which API routes use too) and `generateMetadata()`.
+- `react.ts`, `client.ts`, `server.ts`, `vite.ts` and `turbo-stream.ts` are still empty:
+  - `react.ts`: The `@rasenganjs/router/react` export: the routing components, hooks and metadata.
+  - `client.ts`: The `@rasenganjs/router/client` export: the browser engine (history, navigation, loading, hydration).
+  - `server.ts`: The `@rasenganjs/router/server` export: `pages()`, the page request handler. The only entry point
+    that imports `@rasenganjs/futon`.
+  - `vite.ts`: The `@rasenganjs/router/vite` export: the transform that removes server-only exports from route modules.
+  - `turbo-stream.ts`: The `@rasenganjs/router/turbo-stream` export: turbo-stream, vendored, with our plugins.
 
 ## 3. The server framework
 
@@ -218,6 +226,11 @@ application). They depend on the workspace packages, so a change can be tried ri
   from `rasengan/server` only, never from `rasengan`.
 - **Virtual modules** are created with `createVirtualModule()` in `server/virtual/`. Their resolved identifiers
   start with `\0`, as Vite expects.
+- **The router can be loaded twice in one application.** The application bundle carries its own copy of
+  `@rasenganjs/router` (through `flatRoutes()` in the virtual router module), while `rasengan`, from `node_modules`,
+  loads another. Never compare a router value by identity (`===`, `instanceof`) across that boundary: mark it, as
+  `isDefaultLayout()` does with a `Symbol.for()` key. Tests run on one copy and do not show the bug; a real build
+  served by `rasengan-serve` does.
 - **Routes are loaded lazily** through React Router's `lazy()`. Before hydration, `preloadMatches()` loads the routes
   that match the current address, so the first render does not fall back to a loading state.
 - **Windows paths.** The `vite-plugin-rasengan-fix-c-path` plugin fixes paths that start with a drive letter

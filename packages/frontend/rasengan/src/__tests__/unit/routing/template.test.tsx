@@ -5,8 +5,9 @@ import {
   HeadComponent,
   BodyComponent,
   ScriptComponent,
-  DefaultLayout,
+  OutletLayout,
 } from '../../../routing/components/template.js';
+import { MemoryRouter, Route, Routes } from 'react-router';
 
 describe('RootComponent', () => {
   it('renders children directly when provided (the SSR static-router case)', () => {
@@ -132,8 +133,17 @@ describe('ScriptComponent', () => {
   });
 });
 
-describe('DefaultLayout', () => {
-  it('is a layout component rooted at "/"', () => {
-    expect(DefaultLayout.path).toBe('/');
+describe('OutletLayout', () => {
+  it('renders the child route', () => {
+    const html = renderToStaticMarkup(
+      <MemoryRouter>
+        <Routes>
+          <Route element={<OutletLayout />}>
+            <Route index element={<p>child</p>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    );
+    expect(html).toBe('<p>child</p>');
   });
 });

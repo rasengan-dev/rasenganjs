@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { generateMetadata } from '../../../routing/utils/generate-metadata.js';
-import type { Metadata } from '../../../routing/types.js';
+import { generateMetadata } from '../../building/generate-metadata.js';
+import type { Metadata } from '../../model/types.js';
 
 function render(metadatas: Metadata[]) {
   return renderToStaticMarkup(<>{generateMetadata(metadatas)}</>);

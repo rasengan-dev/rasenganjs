@@ -32,7 +32,7 @@ declare module '*.js?raw' {
  * virtual-rasengan-router.d.ts
  */
 declare module 'virtual:rasengan/router' {
-  import { RouterComponent } from '../lib/esm/routing/interfaces.js';
+  import { RouterComponent } from '@rasenganjs/router';
 
   // Define the type you expect Router to have.
   // Assuming flatRoutes returns a component

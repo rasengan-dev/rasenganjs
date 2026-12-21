@@ -1,9 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { defineRoutesGroup } from '../../../routing/utils/define-routes-group.js';
-import type {
-  PageComponent,
-  MDXPageComponent,
-} from '../../../routing/types.js';
+import { defineRoutesGroup } from '../../building/define-routes-group.js';
+import type { PageComponent, MDXPageComponent } from '../../model/types.js';
 
 function page(path: string): PageComponent {
   const P: PageComponent = () => null;
@@ -72,7 +69,7 @@ describe('defineRoutesGroup', () => {
       children: [MdxPage],
     }) as MDXPageComponent[];
 
-    expect(result.metadata.path).toBe('/docs/guide');
+    expect(result.metadata!.path).toBe('/docs/guide');
   });
 
   it('falls back to the function name for an MDX page with no metadata.path', () => {
@@ -86,6 +83,6 @@ describe('defineRoutesGroup', () => {
       children: [MdxPage],
     }) as MDXPageComponent[];
 
-    expect(result.metadata.path).toBe('/docs/about');
+    expect(result.metadata!.path).toBe('/docs/about');
   });
 });

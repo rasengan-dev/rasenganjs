@@ -6,7 +6,7 @@ import {
   handleSpaModeRequest,
   handleDocumentRequest,
 } from '../../server/dev/handlers.js';
-import { RouterComponent } from '../../routing/interfaces.js';
+import { RouterComponent } from '@rasenganjs/router';
 import type { LayoutComponent, PageComponent } from '../../routing/types.js';
 import { generateRoutes } from '../../routing/utils/generate-routes.js';
 

@@ -1,4 +1,8 @@
-import { RoutesGroupProps, PageComponent, MDXPageComponent } from '../types.js';
+import {
+  RoutesGroupProps,
+  PageComponent,
+  MDXPageComponent,
+} from '../model/types.js';
 
 /**
  * Recursively loops through an array of `PageComponent`, `MDXPageComponent`, or `RoutesGroupProps` and extracts all the pages into a single array.
@@ -48,11 +52,12 @@ const generateRoutesGroup = (
       }
       // Check if the page is a MDXPageComponent
       else {
-        let pagePath = page.metadata['path'] || page.name;
+        const metadata = page.metadata as Record<string, any>;
+        let pagePath = metadata['path'] || page.name;
 
         pagePath = pagePath[0] === '/' ? pagePath.slice(1) : pagePath;
 
-        page.metadata['path'] = `${routePath}/${pagePath}`;
+        metadata['path'] = `${routePath}/${pagePath}`;
 
         pages.push(page);
       }

@@ -1,13 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { createStaticHandler, type StaticHandlerContext } from 'react-router';
-import { RouterComponent } from '../../routing/interfaces.js';
+import { RouterComponent } from '@rasenganjs/router';
 import { generateRoutes } from '../../routing/utils/generate-routes.js';
 import type {
   LayoutComponent,
   PageComponent,
   RouteObject,
 } from '../../routing/types.js';
-import type { RouteNode } from '../../routing/utils/flat-routes.js';
+import type { RouteNode } from '@rasenganjs/router';
 
 function leafLoaderData(context: StaticHandlerContext): any {
   const leaf = context.matches[context.matches.length - 1];

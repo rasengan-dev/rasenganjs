@@ -33,7 +33,7 @@
 4. **Replace React Router** with a router of our own, `@rasenganjs/router` (RFC-0018, accepted, see its
    [tickets](tickets/rfc-0018/README.md)): one matcher, a Futon handler for pages, loaders that run on the server
    only, a smaller browser engine without fetchers, and all the routing code of `rasengan` moved into the new
-   package. In progress: the package exists, with empty entry points (ticket 01).
+   package. In progress: the package exists and holds the route model and route building (tickets 01 and 02).
 
 ## Open questions
 

@@ -1,7 +1,7 @@
-import { DefaultLayout } from '../components/template.js';
-import { RouterProps, PageComponent } from '../types.js';
-import { RouterComponent } from '../interfaces.js';
-import { RouteNode } from './index.js';
+import { DefaultLayout } from '../model/default-layout.js';
+import { RouterProps, PageComponent } from '../model/types.js';
+import { RouterComponent } from '../model/router-component.js';
+import { RouteNode } from './flat-routes.js';
 
 /**
  * This function adds metadata to a router
