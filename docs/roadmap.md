@@ -38,7 +38,8 @@
    of the data protocol (ticket 05), `pages()`, the one handler of page requests in development and in
    production (ticket 06), the data protocol with hydration data in turbo-stream (ticket 07), server loaders
    declared with `export const loader`, removed from the client build (ticket 08), and the first half of the
-   browser engine: the history and the navigation state, without data loading yet (ticket 11).
+   browser engine: the history and the navigation state (ticket 11), then loading, revalidation, redirects, scroll
+   and blocking (ticket 12).
 
 ## Open questions
 

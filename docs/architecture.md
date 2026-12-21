@@ -109,9 +109,10 @@ requests, which `rasengan` installs in development and in production with a rend
 `./turbo-stream` holds turbo-stream, vendored from React Router, with the plugins of the data
 protocol (route error responses, sanitized errors, a time limit on pending promises). `./vite` removes server
 loaders from the client build. `./client` holds the reading of the hydration data, the data strategy that
-`rasengan` gives React Router, and the first half of the browser engine: the history (`createBrowserHistory()`,
-`createMemoryHistory()`) and the navigation state (`createRouter()`), which does not load data yet (ticket 12)
-and is not used by `rasengan` yet. `./react` is empty for now, and `rasengan` still renders pages with React
+`rasengan` gives React Router, and the browser engine without React: the history (`createBrowserHistory()`,
+`createMemoryHistory()`) and `createRouter()`, which loads data through that data strategy, revalidates, follows
+redirects with the server's rules, restores the scroll and blocks navigations. `rasengan` does not use the engine
+yet. `./react` is empty for now, and `rasengan` still renders pages with React
 Router until the cutover.
 
 ### 2.2 The server framework

@@ -410,18 +410,23 @@ function isSameOrigin(a: URL, b: URL): boolean {
 }
 
 /**
- * Throws when a navigation of the router would leave the site: the destination
- * as written (`original`) or as resolved, read against `currentUrl`, is on
- * another origin. The router navigates inside the application only; an
- * external address goes through the document (an `<a>` element).
+ * Throws when a navigation of the router would leave the site, read against
+ * `currentUrl`.
+ *
+ * - `reject` (a navigation): the destination as written (`original`) or as
+ *   resolved is on another origin. The router navigates inside the
+ *   application only; an external address goes through the document.
+ * - `allow-explicit` (a redirect): a resolved destination on another origin is
+ *   accepted only when it was written as a URL with its host, on that origin.
  *
  * Adapted from React Router 8.5.5 (lib/router/navigation.ts,
- * validateNavigationTarget with the "reject" policy).
+ * validateNavigationTarget).
  */
 export function validateNavigationTarget(
   original: string | null,
   resolved: string,
-  currentUrl: URL
+  currentUrl: URL,
+  policy: 'reject' | 'allow-explicit' = 'reject'
 ): void {
   let originalUrl: URL | null = null;
   try {
@@ -430,9 +435,20 @@ export function validateNavigationTarget(
     // An invalid destination cannot leave the site
   }
   const resolvedUrl = new URL(resolved, currentUrl);
-  if (
-    (originalUrl != null && !isSameOrigin(originalUrl, currentUrl)) ||
-    !isSameOrigin(resolvedUrl, currentUrl)
+  const resolvedIsExternal = !isSameOrigin(resolvedUrl, currentUrl);
+
+  if (policy === 'reject') {
+    if (
+      (originalUrl != null && !isSameOrigin(originalUrl, currentUrl)) ||
+      resolvedIsExternal
+    ) {
+      throw new Error('External navigation is not allowed');
+    }
+  } else if (
+    resolvedIsExternal &&
+    (originalUrl == null ||
+      !isExplicitUrl(original!, originalUrl) ||
+      !isSameOrigin(originalUrl, resolvedUrl))
   ) {
     throw new Error('External navigation is not allowed');
   }

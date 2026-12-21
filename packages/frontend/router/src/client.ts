@@ -1,6 +1,6 @@
 // The browser engine: history, navigation, loading and hydration (RFC-0018, section 1).
-// History and navigation state (ticket 11), hydration data and data requests;
-// loading comes with ticket 12.
+// History, navigation state, loading, revalidation, redirects, scroll and
+// blocking (tickets 11 and 12), hydration data and data requests.
 export {
   createBrowserHistory,
   createMemoryHistory,
@@ -18,7 +18,12 @@ export type {
   MemoryHistoryOptions,
   InitialEntry,
 } from './client/history.js';
-export { createRouter, IDLE_NAVIGATION } from './client/router.js';
+export {
+  createRouter,
+  findNearestBoundary,
+  IDLE_NAVIGATION,
+  IDLE_BLOCKER,
+} from './client/router.js';
 export type {
   Router,
   RouterInit,
@@ -26,13 +31,26 @@ export type {
   RouterSubscriber,
   Navigation,
   NavigateOptions,
+  RevalidateOptions,
+  ClientRoute,
+  ClientLoaderFunction,
+  LoaderFunctionArgs,
+  ShouldRevalidateFunction,
+  ShouldRevalidateFunctionArgs,
+  Blocker,
+  BlockerFunction,
+  GetScrollRestorationKeyFunction,
 } from './client/router.js';
+export { applyScroll } from './client/scroll.js';
+export type { ScrollState } from './client/scroll.js';
 export { readHydrationData, isStaticBuild } from './client/hydration.js';
 export type { HydrationData } from './hydration/global.js';
 export {
   createDataStrategy,
   markServerLoader,
   isServerLoader,
+  REDIRECT_RELOAD_HEADER,
+  REDIRECT_REPLACE_HEADER,
 } from './client/data-strategy.js';
 export type {
   DataStrategy,

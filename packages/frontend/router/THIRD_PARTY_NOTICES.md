@@ -10,7 +10,9 @@
   `src/turbo-stream/serialize.ts` (the turbo-stream plugins and the `Serialize` type of single fetch);
   `src/server/hydration.tsx` (the hydration scripts, from `StreamTransfer`); `src/client/data-strategy.ts` (the
   data strategy of single fetch); `src/client/history.ts` (the browser and memory histories) and
-  `src/client/router.ts` (the navigation state of the browser engine), with their tests in `src/__tests__/client/`.
+  `src/client/router.ts` (the browser engine: navigation state, loading, revalidation, redirects, scroll and
+  blocking) and `src/client/scroll.ts` (the scroll of a committed navigation), with their tests in
+  `src/__tests__/client/`.
 - Vendored in: `src/turbo-stream/vendor/` (React Router's copy of turbo-stream version 2,
   `packages/react-router/vendor/turbo-stream-v2/`), with changes marked `Rasengan:`.
 

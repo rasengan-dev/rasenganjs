@@ -21,6 +21,44 @@ and the React bindings. It replaces React Router inside the `rasengan` package.
 | `@rasenganjs/router/vite`         | The transform that removes server-only exports from route modules |
 | `@rasenganjs/router/turbo-stream` | turbo-stream, vendored, with the plugins of the data protocol     |
 
+## The browser engine
+
+`createRouter()` from `@rasenganjs/router/client` runs the routing of the browser without React. It takes the
+routes, a history and, in `rasengan`, the data strategy of the data protocol:
+
+```ts
+import {
+  createBrowserHistory,
+  createDataStrategy,
+  createRouter,
+  readHydrationData,
+} from '@rasenganjs/router/client';
+
+const router = createRouter({
+  routes,
+  history: createBrowserHistory(),
+  hydrationData: readHydrationData(),
+  dataStrategy: createDataStrategy(),
+});
+
+router.subscribe((state) => render(state));
+await router.navigate('/docs');
+```
+
+- **Loading.** On each navigation the engine runs the loaders of the new routes, of the routes whose parameters
+  changed, and of every route when the search changed or the same URL is opened again. A route can decide for
+  itself with `shouldRevalidate`. `router.revalidate()` reloads the current page, or only the routes given.
+- **The last navigation wins.** A new navigation aborts the one in progress; its data, errors and redirects are
+  never committed.
+- **Errors** go to the nearest route with an error boundary.
+- **Redirects** follow the rules of the server: a path starting with `/` is kept as it is, a relative path is
+  resolved against the route that redirected, other schemes are refused, and an address on another site loads a
+  document.
+- **Scroll.** `router.enableScrollRestoration()` saves the position of each entry; `applyScroll()` applies the
+  result of a navigation to the page.
+- **Blocking.** `router.getBlocker()` stops a navigation started by the application, for example to keep a form
+  that is being filled. Back and forward navigations are not blocked.
+
 ## License
 
 MIT. `@rasenganjs/router/turbo-stream` vendors turbo-stream version 2 (by Jacob Ebey, MIT) from React Router's copy

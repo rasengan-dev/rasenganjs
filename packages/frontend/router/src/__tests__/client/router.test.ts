@@ -10,10 +10,9 @@
  * Published under the MIT license. The full notice is in THIRD_PARTY_NOTICES.md,
  * at the root of this package.
  *
- * Rasengan: until ticket 12 the engine loads nothing. Where React Router's
- * tests wait for a loader, these tests give the data of the navigation
- * themselves (`createTestRouter()`); tests on fetchers, actions, submissions
- * and blockers are left out ([Decision 0028]).
+ * Rasengan: tests on fetchers, actions and submissions are left out
+ * ([Decision 0028]). Loading, revalidation, redirects, scroll and blocking are
+ * tested in `loading.test.ts`.
  */
 import { JSDOM } from 'jsdom';
 import { describe, expect, it, vi } from 'vitest';
@@ -214,14 +213,11 @@ describe('a router', () => {
     });
 
     it('supports subscribers', async () => {
-      const { router, loads } = createTestRouter(
-        {
-          routes: [{ id: 'root', path: '/' }],
-          history: createMemoryHistory(),
-          hydrationData: { loaderData: { root: 0 }, errors: null },
-        },
-        ['/']
-      );
+      const t = createTestRouter({
+        routes: [{ id: 'root', path: '/', loader: true }],
+        hydrationData: { loaderData: { root: 0 }, errors: null },
+      });
+      const { router } = t;
       expect(router.state.loaderData).toEqual({ root: 0 });
 
       const subscriber = vi.fn<(state: RouterState<IdentifiedRoute>) => void>();
@@ -231,7 +227,7 @@ describe('a router', () => {
       const unsubscribe2 = router.subscribe(subscriber2);
 
       let navigation = router.navigate('/?key=a');
-      loads.at(-1)!.resolve({ loaderData: { root: 1 }, errors: null });
+      await t.last('root').resolve(1);
       await navigation;
       for (const spy of [subscriber, subscriber2]) {
         expect(spy.mock.calls[0]![0].navigation.state).toBe('loading');
@@ -244,14 +240,14 @@ describe('a router', () => {
 
       unsubscribe2();
       navigation = router.navigate('/?key=b');
-      loads.at(-1)!.resolve({ loaderData: { root: 2 }, errors: null });
+      await t.last('root').resolve(2);
       await navigation;
       expect(subscriber.mock.calls[2]![0].navigation.state).toBe('loading');
       expect(subscriber.mock.calls[3]![0].location.search).toBe('?key=b');
 
       unsubscribe();
       navigation = router.navigate('/?key=c');
-      loads.at(-1)!.resolve({ loaderData: { root: 3 }, errors: null });
+      await t.last('root').resolve(3);
       await navigation;
       expect(subscriber).toHaveBeenCalledTimes(4);
       expect(subscriber2).toHaveBeenCalledTimes(2);
@@ -261,9 +257,15 @@ describe('a router', () => {
 
   describe('no route match', () => {
     it('navigations to root catch', () => {
-      const router = createRouter({
-        routes: withIds(TASK_ROUTES),
-        history: createMemoryHistory(),
+      const { router } = createTestRouter({
+        routes: [
+          {
+            id: 'root',
+            path: '/',
+            loader: true,
+            children: [{ id: 'index', index: true, loader: true }],
+          },
+        ],
         hydrationData: {
           loaderData: { root: 'ROOT', index: 'INDEX' },
           errors: null,
@@ -535,182 +537,179 @@ describe('a router', () => {
     });
 
     it('handles promises for navigations', async () => {
-      const { router, loads } = createTestRouter(
-        { routes: TASK_ROUTES, history: createMemoryHistory() },
-        ['/tasks']
-      );
+      const t = createTestRouter({
+        routes: [
+          { id: 'index', path: '/' },
+          { id: 'a', path: '/a', loader: true },
+        ],
+      });
       const sequence: string[] = [];
-      router.navigate('/tasks').then(() => sequence.push('/tasks complete'));
+      t.router.navigate('/a').then(() => sequence.push('/a complete'));
       await tick();
       expect(sequence).toEqual([]);
 
-      loads[0]!.resolve({ loaderData: { tasks: 'TASKS' }, errors: null });
-      await tick();
-      expect(router.state.navigation).toBe(IDLE_NAVIGATION);
-      expect(sequence).toEqual(['/tasks complete']);
+      await t.last('a').resolve('A DATA');
+      expect(t.router.state.navigation).toBe(IDLE_NAVIGATION);
+      expect(sequence).toEqual(['/a complete']);
     });
 
     it('handles promises for popstate navigations', async () => {
-      const { router, loads } = createTestRouter(
-        {
-          routes: TASK_ROUTES,
-          history: createMemoryHistory(),
-          hydrationData: { loaderData: { index: 'INDEX DATA' }, errors: null },
-        },
-        ['/']
-      );
+      const t = createTestRouter({
+        routes: [
+          { id: 'index', path: '/', loader: true },
+          { id: 'a', path: '/a' },
+        ],
+        hydrationData: { loaderData: { index: 'INDEX DATA' }, errors: null },
+      });
       const sequence: string[] = [];
-      await router.navigate('/tasks');
-      expect(router.state.location.pathname).toBe('/tasks');
-      expect(router.state.navigation).toBe(IDLE_NAVIGATION);
+      await t.router.navigate('/a');
+      expect(t.router.state.location.pathname).toBe('/a');
+      expect(t.router.state.navigation).toBe(IDLE_NAVIGATION);
 
-      router.navigate(-1).then(() => sequence.push('back complete'));
+      t.router.navigate(-1).then(() => sequence.push('back complete'));
       await tick();
       expect(sequence).toEqual([]);
 
-      loads[0]!.resolve({ loaderData: { index: 'INDEX DATA' }, errors: null });
-      await tick();
-      expect(router.state.navigation).toBe(IDLE_NAVIGATION);
+      await t.last('index').resolve('INDEX DATA');
+      expect(t.router.state.navigation).toBe(IDLE_NAVIGATION);
       expect(sequence).toEqual(['back complete']);
     });
 
     it('handles promises for interrupted navigations', async () => {
-      const { router, loads } = createTestRouter(
-        {
-          routes: [
-            { id: 'index', path: '/' },
-            { id: 'a', path: '/a' },
-            { id: 'b', path: '/b' },
-            { id: 'c', path: '/c' },
-          ],
-          history: createMemoryHistory(),
-        },
-        ['/a', '/b', '/c']
-      );
+      const t = createTestRouter({
+        routes: [
+          { id: 'index', path: '/', loader: true },
+          { id: 'a', path: '/a', loader: true },
+          { id: 'b', path: '/b', loader: true },
+          { id: 'c', path: '/c', loader: true },
+        ],
+        hydrationData: { loaderData: { index: 'INDEX DATA' }, errors: null },
+      });
       const sequence: string[] = [];
-      router.navigate('/a').then(() => sequence.push('/a complete'));
-      loads[0]!.resolve({ loaderData: { a: 'A DATA' }, errors: null });
-      await tick();
-      expect(router.state.navigation).toBe(IDLE_NAVIGATION);
+      t.router.navigate('/a').then(() => sequence.push('/a complete'));
+      await t.last('a').resolve('A DATA');
+      expect(t.router.state.navigation).toBe(IDLE_NAVIGATION);
 
-      router.navigate('/b').then(() => sequence.push('/b complete'));
+      t.router.navigate('/b').then(() => sequence.push('/b complete'));
       await tick();
       expect(sequence).toEqual(['/a complete']);
 
-      router.navigate('/c').then(() => sequence.push('/c complete'));
+      t.router.navigate('/c').then(() => sequence.push('/c complete'));
       await tick();
       expect(sequence).toEqual(['/a complete', '/b complete']);
 
-      loads[1]!.resolve({ loaderData: { b: 'B DATA' }, errors: null }); // ignored
-      await tick();
-      expect(router.state.navigation.state).toBe('loading');
+      await t.last('b').resolve('B DATA'); // ignored
+      expect(t.router.state.navigation.state).toBe('loading');
       expect(sequence).toEqual(['/a complete', '/b complete']);
 
-      loads[2]!.resolve({ loaderData: { c: 'C DATA' }, errors: null });
-      await tick();
-      expect(router.state.navigation).toBe(IDLE_NAVIGATION);
-      expect(router.state.loaderData).toEqual({ c: 'C DATA' });
+      await t.last('c').resolve('C DATA');
+      expect(t.router.state.navigation).toBe(IDLE_NAVIGATION);
+      expect(t.router.state.loaderData).toEqual({ c: 'C DATA' });
       expect(sequence).toEqual(['/a complete', '/b complete', '/c complete']);
     });
 
     it('handles promises for interrupted popstate navigations', async () => {
-      const { router, loads } = createTestRouter(
-        {
-          routes: [
-            { id: 'index', path: '/' },
-            { id: 'a', path: '/a' },
-            { id: 'b', path: '/b' },
-          ],
-          history: createMemoryHistory(),
-          hydrationData: { loaderData: { index: 'INDEX DATA' }, errors: null },
-        },
-        ['/', '/a', '/b']
-      );
+      const t = createTestRouter({
+        routes: [
+          { id: 'index', path: '/', loader: true },
+          { id: 'a', path: '/a', loader: true },
+          { id: 'b', path: '/b', loader: true },
+        ],
+        hydrationData: { loaderData: { index: 'INDEX DATA' }, errors: null },
+      });
       const sequence: string[] = [];
-      router.navigate('/a').then(() => sequence.push('/a complete'));
-      loads[0]!.resolve({ loaderData: { a: 'A DATA' }, errors: null });
-      await tick();
-      expect(router.state.navigation).toBe(IDLE_NAVIGATION);
+      t.router.navigate('/a').then(() => sequence.push('/a complete'));
+      await t.last('a').resolve('A DATA');
+      expect(t.router.state.navigation).toBe(IDLE_NAVIGATION);
 
-      router.navigate(-1).then(() => sequence.push('back complete'));
+      t.router.navigate(-1).then(() => sequence.push('back complete'));
       await tick();
       expect(sequence).toEqual(['/a complete']);
 
-      router.navigate('/b').then(() => sequence.push('/b complete'));
+      t.router.navigate('/b').then(() => sequence.push('/b complete'));
       await tick();
       expect(sequence).toEqual(['/a complete', 'back complete']);
 
-      loads[1]!.resolve({ loaderData: { index: 'INDEX DATA' }, errors: null });
-      await tick();
-      expect(router.state.navigation.state).toBe('loading');
+      await t.last('index').resolve('INDEX DATA');
+      expect(t.router.state.navigation.state).toBe('loading');
       expect(sequence).toEqual(['/a complete', 'back complete']);
 
-      loads[2]!.resolve({ loaderData: { b: 'B DATA' }, errors: null });
-      await tick();
-      expect(router.state.navigation).toBe(IDLE_NAVIGATION);
+      await t.last('b').resolve('B DATA');
+      expect(t.router.state.navigation).toBe(IDLE_NAVIGATION);
       expect(sequence).toEqual(['/a complete', 'back complete', '/b complete']);
     });
   });
 
   describe('hash changes', () => {
+    const HASH_ROUTES: TestRoute[] = [
+      {
+        id: 'root',
+        path: '/',
+        loader: true,
+        children: [
+          { id: 'tasks', path: 'tasks', loader: true },
+          { id: 'tasksId', path: 'tasks/:id', loader: true },
+        ],
+      },
+    ];
+
     function hashSetup(initialEntry: string) {
-      return createTestRouter(
-        {
-          routes: TASK_ROUTES,
-          history: createMemoryHistory({ initialEntries: [initialEntry] }),
-          hydrationData: {
-            loaderData: { root: 'ROOT', tasks: 'TASKS' },
-            errors: null,
-          },
+      return createTestRouter({
+        routes: HASH_ROUTES,
+        initialEntries: [initialEntry],
+        hydrationData: {
+          loaderData: { root: 'ROOT', tasks: 'TASKS' },
+          errors: null,
         },
-        ['/tasks', '/tasks/1']
-      );
+      });
     }
 
-    it('does not load on hash change only navigations (no hash -> hash)', () => {
-      const { router, loads } = hashSetup('/tasks');
-      router.navigate('/tasks#hash');
-      expect(loads).toHaveLength(0);
-      expect(router.state.location.hash).toBe('#hash');
+    it('does not run loaders on hash change only navigations (no hash -> hash)', () => {
+      const t = hashSetup('/tasks');
+      t.router.navigate('/tasks#hash');
+      expect(t.count('root') + t.count('tasks')).toBe(0);
+      expect(t.router.state.location.hash).toBe('#hash');
     });
 
-    it('does not load on hash change only navigations (hash -> new hash)', () => {
-      const { router, loads } = hashSetup('/tasks#hash');
-      router.navigate('/tasks#other');
-      expect(loads).toHaveLength(0);
-      expect(router.state.location.hash).toBe('#other');
+    it('does not run loaders on hash change only navigations (hash -> new hash)', () => {
+      const t = hashSetup('/tasks#hash');
+      t.router.navigate('/tasks#other');
+      expect(t.count('root') + t.count('tasks')).toBe(0);
+      expect(t.router.state.location.hash).toBe('#other');
     });
 
-    it('does not load on same-hash navigations', () => {
-      const { router, loads } = hashSetup('/tasks#hash');
-      router.navigate('/tasks#hash');
-      expect(loads).toHaveLength(0);
+    it('does not run loaders on same-hash navigations', () => {
+      const t = hashSetup('/tasks#hash');
+      t.router.navigate('/tasks#hash');
+      expect(t.count('root') + t.count('tasks')).toBe(0);
     });
 
-    it('loads on same-hash navigations to new paths', () => {
-      const { router, loads } = hashSetup('/tasks#hash');
-      router.navigate('/tasks/1#hash');
-      expect(loads).toHaveLength(1);
+    it('runs loaders on same-hash navigations to new paths', () => {
+      const t = hashSetup('/tasks#hash');
+      t.router.navigate('/tasks/1#hash');
+      expect(t.count('tasksId')).toBe(1);
     });
 
-    it('loads on hash removal navigations (same path)', () => {
-      const { router, loads } = hashSetup('/tasks#hash');
-      router.navigate('/tasks');
-      expect(loads).toHaveLength(1);
+    it('runs loaders on hash removal navigations (same path)', () => {
+      const t = hashSetup('/tasks#hash');
+      t.router.navigate('/tasks');
+      // The same URL again: every loader runs, as on a reload
+      expect(t.count('root')).toBe(1);
+      expect(t.count('tasks')).toBe(1);
     });
 
     it('sets all right states on hash change only', () => {
-      const { router } = hashSetup('/tasks');
-      const key = router.state.location.key;
-      router.navigate('/tasks#hash');
-      expect(router.state).toMatchObject({
+      const t = hashSetup('/tasks');
+      const key = t.router.state.location.key;
+      t.router.navigate('/tasks#hash');
+      expect(t.router.state).toMatchObject({
         historyAction: 'PUSH',
         location: { pathname: '/tasks', hash: '#hash' },
         navigation: IDLE_NAVIGATION,
         loaderData: { root: 'ROOT', tasks: 'TASKS' },
         errors: null,
       });
-      expect(router.state.location.key).not.toBe(key);
+      expect(t.router.state.location.key).not.toBe(key);
     });
 
     it('tells hash-only changes apart', () => {
@@ -736,12 +735,17 @@ describe('a router', () => {
     });
 
     it('get', async () => {
-      const { router, loads } = createTestRouter(
-        { routes: TASK_ROUTES, history: createMemoryHistory() },
-        ['/tasks']
-      );
-      const navigation = router.navigate('/tasks');
-      expect(router.state.navigation).toEqual({
+      const t = createTestRouter({
+        routes: [
+          {
+            id: 'root',
+            path: '/',
+            children: [{ id: 'tasks', path: 'tasks', loader: true }],
+          },
+        ],
+      });
+      const navigation = t.router.navigate('/tasks');
+      expect(t.router.state.navigation).toEqual({
         state: 'loading',
         location: expect.objectContaining({ pathname: '/tasks' }),
         matches: [
@@ -755,133 +759,150 @@ describe('a router', () => {
         historyAction: 'PUSH',
       });
       // The page still shows the previous location while loading
-      expect(router.state.location.pathname).toBe('/');
+      expect(t.router.state.location.pathname).toBe('/');
 
-      loads[0]!.resolve({ loaderData: { tasks: 'TASKS' }, errors: null });
+      await t.last('tasks').resolve('TASKS');
       await navigation;
-      expect(router.state.navigation).toBe(IDLE_NAVIGATION);
-      expect(router.state.location.pathname).toBe('/tasks');
+      expect(t.router.state.navigation).toBe(IDLE_NAVIGATION);
+      expect(t.router.state.location.pathname).toBe('/tasks');
+      expect(t.router.state.loaderData).toEqual({ tasks: 'TASKS' });
     });
   });
 
   describe('interruptions', () => {
-    it('aborts previous load', async () => {
-      const { router, loads } = createTestRouter(
-        { routes: TASK_ROUTES, history: createMemoryHistory() },
-        ['/tasks', '/tasks/1']
-      );
-      router.navigate('/tasks');
-      router.navigate('/tasks/1');
-      expect(loads[0]!.args.signal.aborted).toBe(true);
-      expect(loads[1]!.args.signal.aborted).toBe(false);
+    const LOADING_ROUTES: TestRoute[] = [
+      {
+        id: 'root',
+        path: '/',
+        children: [
+          { id: 'tasks', path: 'tasks', loader: true },
+          { id: 'tasksId', path: 'tasks/:id', loader: true },
+          { id: 'static', path: 'static' },
+        ],
+      },
+    ];
+
+    it('aborts previous load', () => {
+      const t = createTestRouter({ routes: LOADING_ROUTES });
+      t.router.navigate('/tasks');
+      t.router.navigate('/tasks/1');
+      expect(t.last('tasks').signal.aborted).toBe(true);
+      expect(t.last('tasksId').signal.aborted).toBe(false);
     });
 
     it('aborts multiple subsequent loads', async () => {
-      const { router, loads } = createTestRouter(
-        { routes: TASK_ROUTES, history: createMemoryHistory() },
-        ['/tasks', '/tasks/1', '/tasks/2']
-      );
-      router.navigate('/tasks');
-      router.navigate('/tasks/1');
-      router.navigate('/tasks/2');
-      expect(loads.map((load) => load.args.signal.aborted)).toEqual([
-        true,
+      const t = createTestRouter({ routes: LOADING_ROUTES });
+      t.router.navigate('/tasks');
+      t.router.navigate('/tasks/1');
+      t.router.navigate('/tasks/2');
+      expect(t.calls.tasks!.map((c) => c.signal.aborted)).toEqual([true]);
+      expect(t.calls.tasksId!.map((c) => c.signal.aborted)).toEqual([
         true,
         false,
       ]);
 
       // A late answer of an aborted navigation is ignored
-      loads[0]!.resolve({ loaderData: { tasks: 'TASKS' }, errors: null });
-      await tick();
-      expect(router.state.navigation.state).toBe('loading');
+      await t.last('tasks').resolve('TASKS');
+      expect(t.router.state.navigation.state).toBe('loading');
 
-      loads[2]!.resolve({ loaderData: { tasksId: 'TASK 2' }, errors: null });
-      await tick();
-      expect(router.state.location.pathname).toBe('/tasks/2');
-      expect(router.state.loaderData).toEqual({ tasksId: 'TASK 2' });
+      await t.last('tasksId').resolve('TASK 2');
+      expect(t.router.state.location.pathname).toBe('/tasks/2');
+      expect(t.router.state.loaderData).toEqual({ tasksId: 'TASK 2' });
     });
 
     it('is interrupted by a navigation that loads nothing', async () => {
-      const { router, loads } = createTestRouter(
-        { routes: TASK_ROUTES, history: createMemoryHistory() },
-        ['/tasks']
-      );
-      router.navigate('/tasks');
-      await router.navigate('/tasks/1');
-      expect(loads[0]!.args.signal.aborted).toBe(true);
-      expect(router.state.location.pathname).toBe('/tasks/1');
-      expect(router.state.navigation).toBe(IDLE_NAVIGATION);
+      const t = createTestRouter({ routes: LOADING_ROUTES });
+      t.router.navigate('/tasks');
+      await t.router.navigate('/static');
+      expect(t.last('tasks').signal.aborted).toBe(true);
+      expect(t.router.state.location.pathname).toBe('/static');
+      expect(t.router.state.navigation).toBe(IDLE_NAVIGATION);
+
+      await t.last('tasks').resolve('TASKS');
+      expect(t.router.state.location.pathname).toBe('/static');
+      expect(t.router.state.loaderData).toEqual({});
     });
   });
 
   describe('loader data', () => {
     it('keeps the data of the routes that stay matched', async () => {
-      const { router, loads } = createTestRouter(
-        {
-          routes: TASK_ROUTES,
-          history: createMemoryHistory(),
-          hydrationData: {
-            loaderData: { root: 'ROOT', index: 'INDEX' },
-            errors: null,
+      const t = createTestRouter({
+        routes: [
+          {
+            id: 'root',
+            path: '/',
+            loader: true,
+            children: [
+              { id: 'index', index: true, loader: true },
+              { id: 'tasks', path: 'tasks', loader: true },
+            ],
           },
+        ],
+        hydrationData: {
+          loaderData: { root: 'ROOT', index: 'INDEX' },
+          errors: null,
         },
-        ['/tasks']
-      );
-      const navigation = router.navigate('/tasks');
-      loads[0]!.resolve({ loaderData: { tasks: 'TASKS' }, errors: null });
+      });
+      const navigation = t.router.navigate('/tasks');
+      expect(t.count('root')).toBe(0);
+      await t.last('tasks').resolve('TASKS');
       await navigation;
-      expect(router.state.loaderData).toEqual({ root: 'ROOT', tasks: 'TASKS' });
+      expect(t.router.state.loaderData).toEqual({
+        root: 'ROOT',
+        tasks: 'TASKS',
+      });
     });
 
     it('drops the data below a route that failed', async () => {
-      const { router, loads } = createTestRouter(
-        {
-          routes: [
-            {
-              id: 'root',
-              path: '/',
-              children: [
-                {
-                  id: 'parent',
-                  path: 'p',
-                  children: [{ id: 'child', path: 'c' }],
-                },
-              ],
-            },
-          ],
-          history: createMemoryHistory({ initialEntries: ['/p/c'] }),
-          hydrationData: {
-            loaderData: { root: 'ROOT', parent: 'PARENT', child: 'CHILD' },
-            errors: null,
+      const t = createTestRouter({
+        routes: [
+          {
+            id: 'root',
+            path: '/',
+            loader: true,
+            children: [
+              {
+                id: 'parent',
+                path: 'p',
+                loader: true,
+                hasErrorBoundary: true,
+                children: [{ id: 'child', path: 'c', loader: true }],
+              },
+            ],
           },
+        ],
+        initialEntries: ['/p/c'],
+        hydrationData: {
+          loaderData: { root: 'ROOT', parent: 'PARENT', child: 'CHILD' },
+          errors: null,
         },
-        ['/p/c']
-      );
-      const navigation = router.navigate('/p/c?again');
-      loads[0]!.resolve({
-        loaderData: {},
-        errors: { parent: new Error('boom') },
       });
+      const navigation = t.router.navigate('/p/c?again');
+      await t.last('root').resolve('ROOT 2');
+      await t.last('parent').resolve('PARENT 2');
+      await t.last('child').reject(new Error('boom'));
       await navigation;
-      expect(router.state.loaderData).toEqual({
-        root: 'ROOT',
-        parent: 'PARENT',
+      expect(t.router.state.loaderData).toEqual({
+        root: 'ROOT 2',
+        parent: 'PARENT 2',
       });
-      expect(router.state.errors).toEqual({ parent: new Error('boom') });
+      expect(t.router.state.errors).toEqual({ parent: new Error('boom') });
     });
   });
 
   describe('router.dispose', () => {
     it('cancels pending navigations', () => {
-      const { router, loads } = createTestRouter(
-        { routes: TASK_ROUTES, history: createMemoryHistory() },
-        ['/tasks']
-      );
-      router.navigate('/tasks');
-      expect(router.state.navigation.state).toBe('loading');
+      const t = createTestRouter({
+        routes: [
+          { id: 'root', path: '/' },
+          { id: 'tasks', path: '/tasks', loader: true },
+        ],
+      });
+      t.router.navigate('/tasks');
+      expect(t.router.state.navigation.state).toBe('loading');
 
-      router.dispose();
-      expect(loads[0]!.args.signal.aborted).toBe(true);
+      t.router.dispose();
+      expect(t.last('tasks').signal.aborted).toBe(true);
     });
 
     it('stops listening to the history and drops the subscribers', () => {

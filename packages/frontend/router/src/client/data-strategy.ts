@@ -275,9 +275,15 @@ function unwrap(
   }
 }
 
+/** Set on a redirect `Response` when the target must load as a new document. */
+export const REDIRECT_RELOAD_HEADER = 'X-Rasengan-Reload';
+/** Set on a redirect `Response` when the redirect replaces the current entry. */
+export const REDIRECT_REPLACE_HEADER = 'X-Rasengan-Replace';
+
 function defaultRedirect(redirect: DataRedirect): Response {
-  return new Response(null, {
-    status: redirect.status,
-    headers: { Location: redirect.redirect },
-  });
+  const headers = new Headers({ Location: redirect.redirect });
+  // Read by the browser engine (ticket 12); React Router ignores them
+  if (redirect.reload) headers.set(REDIRECT_RELOAD_HEADER, '1');
+  if (redirect.replace) headers.set(REDIRECT_REPLACE_HEADER, '1');
+  return new Response(null, { status: redirect.status, headers });
 }

@@ -186,16 +186,26 @@ in `rasengan`:
   accepts one listener at a time. `createMemoryHistory()` is the same history in memory, for tests; its `go()`
   calls the listener synchronously. No hash history ([Decision 0028](decisions/0028-no-fetchers-in-the-first-router.md)).
 - `client/router.ts`: `createRouter()`, the browser engine without React, exported by `@rasenganjs/router/client`:
-  its `state` (location, matches, loader data, errors, navigation `idle` or `loading`, revalidation, scroll),
-  `subscribe()`, `navigate()` and `dispose()`. `navigate()` resolves a relative destination and the base path
-  (`normalizeTo()`), refuses a destination on another site, commits a hash-only change at once, and gives the
-  not-found error to the root route when nothing matches. The last navigation wins: each one aborts the previous
-  one with an `AbortController`, and the data that arrives late is ignored. Loading is delegated to a
-  `LoadNavigation` function (`createRouterWithLoader()`, internal): until ticket 12 the engine loads nothing and
-  commits at once; the tests give their own. No fetchers, actions, forms or blockers
-  ([Decision 0028](decisions/0028-no-fetchers-in-the-first-router.md)). Both files and their tests in
-  `src/__tests__/client/` are adapted from React Router under its MIT license; the browser history is tested in a
-  DOM from `jsdom`.
+  its `state` (location, matches, loader data, errors, navigation `idle` or `loading`, revalidation, scroll,
+  blockers), `subscribe()`, `navigate()`, `revalidate()`, `enableScrollRestoration()`, `getBlocker()` and
+  `dispose()`. `navigate()` resolves a relative destination and the base path (`normalizeTo()`), refuses a
+  destination on another site, commits a hash-only change at once, and gives the not-found error to the root route
+  when nothing matches. The engine works on a copy of the routes, onto which it merges the parts of a `lazy` route
+  once loaded. It chooses the loaders to run with React Router's rules (new routes, changed parameters, a changed
+  search, the same URL again, then the route's `shouldRevalidate`) and runs them through the `dataStrategy` given
+  (the one of `client/data-strategy.ts` in `rasengan`), or calls them itself. The last navigation wins: each one
+  aborts the previous one with an `AbortController`, and the data, errors and redirects that arrive late are
+  ignored. An error goes to the nearest route with `hasErrorBoundary`. A redirect is read as the server reads it
+  (`resolveRedirectLocation()` in `pages()`): a path starting with `/` is taken as it is, a relative path is
+  resolved against the redirecting route, a scheme other than `http` or `https` and a `//host` address are refused
+  and become an error of the route; another site, a path outside the base path or the reload flag loads a document.
+  The first load runs at creation when routes are lazy or data is missing (`initialized` is then `false`), keeping
+  the errors of the server. Blockers stop `navigate()` only, never back and forward navigations. No fetchers,
+  actions or forms ([Decision 0028](decisions/0028-no-fetchers-in-the-first-router.md)). Both files and their tests
+  in `src/__tests__/client/` are adapted from React Router under its MIT license; the browser history is tested in
+  a DOM from `jsdom`.
+- `client/scroll.ts`: `applyScroll()`, exported by `@rasenganjs/router/client`: scrolls the page after a commit,
+  back to the saved position, to the element the hash names, or to the top unless the navigation kept the scroll.
 - `client/data-strategy.ts`: `createDataStrategy()`, `markServerLoader()` and `isServerLoader()`, exported by
   `@rasenganjs/router/client`: the `dataStrategy` of React Router's browser router, which sends one data request
   per navigation for the routes whose loader is marked, and lets the other routes run their loader; with `static`,
