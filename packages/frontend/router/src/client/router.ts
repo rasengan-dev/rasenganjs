@@ -41,7 +41,9 @@ import {
 import { RouteErrorResponse } from '../model/route-error-response.js';
 import { isRedirectResponse } from '../model/responses.js';
 import type { HydrationData } from '../hydration/global.js';
+import { dataRequestUrl } from '../model/data-protocol.js';
 import {
+  isServerLoader,
   REDIRECT_RELOAD_HEADER,
   REDIRECT_REPLACE_HEADER,
   type DataStrategy,
@@ -215,6 +217,20 @@ export interface RouterInit<Route extends ClientRoute = ClientRoute> {
    * default, none outside a browser.
    */
   window?: Window;
+  /**
+   * The properties the engine needs, read from what a route gives: the React
+   * bindings set `hasErrorBoundary` from `ErrorBoundary`. Applied to each
+   * route, and again once the lazy parts of a route are loaded.
+   */
+  mapRouteProperties?: (route: Route) => Partial<Route>;
+}
+
+/** What `router.prefetch()` takes. */
+export interface PrefetchOptions {
+  /** How a relative destination resolves, as in `navigate()`. */
+  relative?: 'route' | 'path';
+  /** The route a relative destination resolves from: the leaf by default. */
+  fromRouteId?: string;
 }
 
 export interface NavigateOptions {
@@ -289,6 +305,16 @@ export interface Router<Route extends ClientRoute = ClientRoute> {
    */
   getBlocker(key: string, blocker: BlockerFunction): Blocker;
   deleteBlocker(key: string): void;
+  /** The `href` of a destination, base path included. */
+  createHref(to: To): string;
+  /**
+   * Prepares a navigation to `to`: loads the lazy parts of the routes it
+   * matches, and gives the URL of the data request the navigation would send
+   * for the server loaders of the routes it would load, or `null` when it
+   * would send none. A destination on another site, or one that matches
+   * nothing, prepares nothing.
+   */
+  prefetch(to: To, options?: PrefetchOptions): Promise<string | null>;
   /** Stops listening to the history, aborts the navigation in progress and drops the subscribers. */
   dispose(): void;
 }
@@ -334,6 +360,7 @@ function createDeferred() {
 
 function cloneRoutes<Route extends ClientRoute>(
   routes: Route[],
+  mapRouteProperties: ((route: Route) => Partial<Route>) | undefined,
   seen = new Set<string>()
 ): Route[] {
   return routes.map((route) => {
@@ -344,8 +371,9 @@ function cloneRoutes<Route extends ClientRoute>(
     seen.add(route.id);
     return {
       ...route,
+      ...mapRouteProperties?.(route),
       children: route.children
-        ? cloneRoutes(route.children as Route[], seen)
+        ? cloneRoutes(route.children as Route[], mapRouteProperties, seen)
         : undefined,
     };
   });
@@ -365,7 +393,8 @@ export function createRouter<Route extends ClientRoute>(
   );
 
   const { history, dataStrategy } = init;
-  const routes = cloneRoutes(init.routes);
+  const { mapRouteProperties } = init;
+  const routes = cloneRoutes(init.routes, mapRouteProperties);
   const matcher = createMatcher(routes);
   const routerWindow =
     init.window ?? (typeof window !== 'undefined' ? window : undefined);
@@ -421,6 +450,11 @@ export function createRouter<Route extends ClientRoute>(
           (route as Record<string, unknown>)[key] = value;
         }
         delete route.lazy;
+        if (mapRouteProperties) {
+          const { children, ...mapped } = mapRouteProperties(route);
+          void children;
+          Object.assign(route, mapped);
+        }
       });
       // A module that failed to load may load on the next navigation
       loading.catch(() => lazyLoads.delete(route.id));
@@ -1107,6 +1141,55 @@ export function createRouter<Route extends ClientRoute>(
     return promise;
   }
 
+  async function prefetch(
+    to: To,
+    options: PrefetchOptions = {}
+  ): Promise<string | null> {
+    let location: Location;
+    try {
+      const path = normalizeTo(
+        state.location,
+        state.matches,
+        basename,
+        to,
+        options.fromRouteId,
+        options.relative
+      );
+      location = createLocation(state.location, path);
+      validateNavigationTarget(
+        typeof to === 'string' ? to : createPath(to),
+        history.createHref(location),
+        history.createURL('/')
+      );
+    } catch {
+      return null;
+    }
+
+    const matches = match(location);
+    if (!matches) return null;
+
+    try {
+      await Promise.all(matches.map((m) => loadLazy(m.route)));
+    } catch {
+      // The navigation will try again, and show the error
+      return null;
+    }
+
+    // The routes the navigation would load, as the engine stands now
+    const request = new Request(history.createURL(location));
+    const serverRoutes = getMatchesToLoad(request, location, matches, false)
+      .filter((m) => m.shouldLoad && isServerLoader(m.route.loader))
+      .map((m) => m.route.id);
+    if (serverRoutes.length === 0) return null;
+
+    // As the data strategy asks: no `_routes` when every route loads from the server
+    const everyRoute = serverRoutes.length === matches.length;
+    return dataRequestUrl(
+      history.createURL(location),
+      everyRoute ? null : serverRoutes
+    ).toString();
+  }
+
   function dispose() {
     unlistenHistory();
     subscribers.clear();
@@ -1162,6 +1245,10 @@ export function createRouter<Route extends ClientRoute>(
         updateState({ blockers });
       }
     },
+    createHref(to) {
+      return history.createHref(to);
+    },
+    prefetch,
     dispose,
   };
 }

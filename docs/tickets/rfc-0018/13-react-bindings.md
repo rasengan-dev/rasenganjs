@@ -50,6 +50,32 @@ provider of `rasengan` move here.
 
 - The router's README: the list of exports.
 
+## Differences from the plan
+
+Recorded when the ticket was done, for follow-up.
+
+- **No `useSyncExternalStore()`.** The ticket asks for both `useSyncExternalStore()` and transitions, which do not
+  go together: React always renders an update of `useSyncExternalStore()` synchronously. `RouterProvider` keeps
+  React Router's approach, `useState()` with `startTransition()`, so that a page already shown stays on screen
+  while a `<Suspense>` boundary of the next one waits.
+- **No React Testing Library.** It is not installed in the monorepo. The tests use React's `act()` and
+  `createRoot()` in the `jsdom` environment of Vitest (what React Testing Library wraps), with helpers in
+  `src/__tests__/react/render.tsx`. No dependency was added.
+- **`import.meta` in the CommonJS build.** `ErrorBoundary` reads `import.meta.env.DEV` to know whether the
+  application runs in development. The CommonJS output has no `import.meta`, so the build prints a warning and the
+  code falls back to `process.env.NODE_ENV`. A literal `import.meta.env` is kept (declared in
+  `src/import-meta.d.ts`) so that Vite and Vitest replace it.
+- **The default `Pending` delay** is 300 milliseconds (`DEFAULT_PENDING_DELAY`), as [Decision 0029] asked the
+  ticket to choose. On a navigation, `Pending` replaces the first route that the navigation changes; a navigation
+  that changes no route (only the search) keeps the page.
+- **`loaderComponent` as the default `Pending`** is carried by the compiled route tree (`CompiledRoute.pending`);
+  turning compiled routes into routes of the bindings is left to ticket 15.
+- **Small changes in the moved components.** `MetadataProvider` no longer writes `"undefined"` as the title or the
+  description of a page that has none. `ErrorBoundary`, in development without an `onError` reporter, shows the
+  error instead of an empty page.
+- **The engine gained** `mapRouteProperties` (a route with an `ErrorBoundary` catches errors), `createHref()` and
+  `prefetch()` (used by `<Link prefetch>`).
+
 ## Commit
 
 `feat(router): add the React bindings, routing components and metadata provider`

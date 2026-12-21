@@ -12,7 +12,8 @@
   data strategy of single fetch); `src/client/history.ts` (the browser and memory histories) and
   `src/client/router.ts` (the browser engine: navigation state, loading, revalidation, redirects, scroll and
   blocking) and `src/client/scroll.ts` (the scroll of a committed navigation), with their tests in
-  `src/__tests__/client/`.
+  `src/__tests__/client/`; `src/react/` (the React bindings: contexts, `RouterProvider`, the hooks, `Link`,
+  `NavLink`, `Navigate`, `Outlet`, `Await` and `ScrollRestoration`), with their tests in `src/__tests__/react/`.
 - Vendored in: `src/turbo-stream/vendor/` (React Router's copy of turbo-stream version 2,
   `packages/react-router/vendor/turbo-stream-v2/`), with changes marked `Rasengan:`.
 

@@ -139,7 +139,8 @@ in `rasengan`:
 - `building/`: `defineRouter()`, `defineRoutesGroup()`, `defineStaticPaths()`, `flatRoutes()` (pages from files,
   with `normalizeSegment()` and `getPathSegments()`, which API routes use too) and `generateMetadata()`.
   `compile-router.ts`: `compileRouter()` turns a `RouterComponent` into the route tree (`CompiledRoute`), each route
-  with its route identifier, its component or module, its metadata and its loader. `list-paths.ts`: `listPaths()`,
+  with its route identifier, its component or module, its metadata, its loader, and the `loaderComponent` of its
+  router as its default `Pending` (`pending`). `list-paths.ts`: `listPaths()`,
   every concrete path of the tree (static generation, sitemap; `rasengan` keeps the name `getAllRoutesPath()`),
   with `fillPath()`, which fills every dynamic segment of a path from one entry of `generatePaths()`.
   `preload-matches.ts`: `preloadMatches()`, which loads the lazy routes of a matched branch before rendering.
@@ -187,8 +188,10 @@ in `rasengan`:
   calls the listener synchronously. No hash history ([Decision 0028](decisions/0028-no-fetchers-in-the-first-router.md)).
 - `client/router.ts`: `createRouter()`, the browser engine without React, exported by `@rasenganjs/router/client`:
   its `state` (location, matches, loader data, errors, navigation `idle` or `loading`, revalidation, scroll,
-  blockers), `subscribe()`, `navigate()`, `revalidate()`, `enableScrollRestoration()`, `getBlocker()` and
-  `dispose()`. `navigate()` resolves a relative destination and the base path (`normalizeTo()`), refuses a
+  blockers), `subscribe()`, `navigate()`, `revalidate()`, `enableScrollRestoration()`, `getBlocker()`,
+  `createHref()`, `prefetch()` (loads the lazy routes of a destination and gives the URL of its data request, for
+  `<Link prefetch>`) and `dispose()`. `mapRouteProperties` sets what the engine reads from a route of the React
+  bindings (`hasErrorBoundary` from `ErrorBoundary`). `navigate()` resolves a relative destination and the base path (`normalizeTo()`), refuses a
   destination on another site, commits a hash-only change at once, and gives the not-found error to the root route
   when nothing matches. The engine works on a copy of the routes, onto which it merges the parts of a `lazy` route
   once loaded. It chooses the loaders to run with React Router's rules (new routes, changed parameters, a changed
@@ -218,8 +221,25 @@ in `rasengan`:
   (`vite` is an optional peer dependency of the router); removed code becomes spaces, line breaks kept, so that no
   source map is needed. A module that lost its `loader` ends with the `__rasenganServerLoader` marker, on a line
   after the source.
-- `react.ts` is still empty: the `@rasenganjs/router/react` export, for the routing components, hooks and
-  metadata.
+- `react/`: The React bindings, exported by `@rasenganjs/router/react`, with React Router's names
+  ([Decision 0029](decisions/0029-route-modules-keep-rasengan-conventions.md)). `route.ts`: `ReactRoute` (a route
+  of the engine with `Component`, `ErrorBoundary`, `Pending`, `pendingDelay` and `handle`), `createBrowserRouter()`
+  and `createMemoryRouter()`. `router-provider.tsx`: `RouterProvider`, which renders the state of the engine in a
+  transition (like React Router, `useState` and `startTransition()` rather than `useSyncExternalStore()`, which
+  cannot render in a transition), each route in its parent's `<Outlet />`, each error at its boundary (the root
+  always has one), and `Pending`: at once for the routes of the first page that wait for data, and on a navigation
+  after `DEFAULT_PENDING_DELAY` (300 milliseconds) in place of the first route the navigation changes; `onError`
+  receives each new error of a loader and each error thrown while rendering. `hooks.tsx`: `useLocation()` (without
+  the base path), `useNavigate()`, `useParams()`, `useSearchParams()`, `useMatch()`, `useMatches()`, `useHref()`,
+  `useResolvedPath()`, `useOutletContext()`, `useNavigation()`, `useLoaderData()`, `useRouteLoaderData()`,
+  `useRouteError()`, `useRevalidator()`, `useBlocker()` and `useBeforeUnload()`. `link.tsx`: `Link` (prefetching
+  through `router.prefetch()`, which renders a `<link rel="prefetch">` for the data request) and `NavLink`.
+  `components.tsx`: `Navigate`, `Outlet`, `Await` (React's `use()` inside the closest `<Suspense>`) and
+  `ScrollRestoration` (`applyScroll()`, with the `alwaysToTop` and `target` props `rasengan` had).
+  `rasengan/`: the components moved from the `routing/` folder of `rasengan`: `ErrorBoundary`,
+  `RasenganPageComponent`, `NotFoundPageComponent`, `HydrationFallback` and `MetadataProvider`; `rasengan` keeps
+  its own copies on React Router until ticket 16. Adapted from React Router under its MIT license; the tests in
+  `src/__tests__/react/` run in the `jsdom` environment of Vitest with React's `act()`.
 
 ## 3. The server framework
 

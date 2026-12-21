@@ -1057,6 +1057,111 @@ describe('loading', () => {
     });
   });
 
+  describe('mapRouteProperties', () => {
+    it('applies to every route, and again once a lazy route is loaded', async () => {
+      const t = createTestRouter({
+        routes: [
+          {
+            id: 'root',
+            path: '/',
+            children: [
+              {
+                id: 'lazy',
+                path: 'lazy',
+                lazy: async () => ({ boundary: 'yes' }),
+              },
+              { id: 'boom', path: 'boom', loader: true },
+            ],
+          },
+        ],
+        mapRouteProperties: (route) =>
+          (route as { boundary?: string }).boundary
+            ? { hasErrorBoundary: true }
+            : { hasErrorBoundary: false },
+      });
+      expect(t.router.routes[0]!.hasErrorBoundary).toBe(false);
+      await t.router.navigate('/lazy');
+      expect(t.router.routes[0]!.children![0]!.hasErrorBoundary).toBe(true);
+    });
+  });
+
+  describe('router.createHref', () => {
+    it('gives the href of a destination', () => {
+      const t = createTestRouter({ routes: TASK_ROUTES, ...HYDRATED });
+      expect(t.router.createHref('/tasks?a=1#b')).toBe('/tasks?a=1#b');
+      expect(t.router.createHref({ pathname: '/tasks', search: '?x' })).toBe(
+        '/tasks?x'
+      );
+    });
+  });
+
+  describe('router.prefetch', () => {
+    const serverLoader = markServerLoader(() => null);
+
+    function prefetchSetup() {
+      return createTestRouter({
+        routes: [
+          {
+            id: 'root',
+            path: '/',
+            loader: serverLoader,
+            children: [
+              { id: 'home', index: true },
+              {
+                id: 'users',
+                path: 'users',
+                lazy: async () => ({ loader: serverLoader }),
+              },
+              { id: 'browser', path: 'browser', loader: () => 'B' },
+              { id: 'static', path: 'static' },
+            ],
+          },
+        ],
+        hydrationData: { loaderData: { root: 'ROOT' }, errors: null },
+      });
+    }
+
+    it('loads the lazy routes and gives the URL of the data request', async () => {
+      const t = prefetchSetup();
+      expect(await t.router.prefetch('/users')).toBe(
+        'http://localhost/users.data?_routes=users'
+      );
+      expect(t.router.routes[0]!.children![1]!.lazy).toBeUndefined();
+      // Nothing navigated
+      expect(t.router.state.location.pathname).toBe('/');
+    });
+
+    it('asks for every route when every route loads from the server', async () => {
+      const t = prefetchSetup();
+      expect(await t.router.prefetch('/users?q=1')).toBe(
+        'http://localhost/users.data?q=1'
+      );
+    });
+
+    it('gives null when no server loader would run', async () => {
+      const t = prefetchSetup();
+      expect(await t.router.prefetch('/browser')).toBe(null);
+      expect(await t.router.prefetch('/static')).toBe(null);
+    });
+
+    it('resolves a relative destination from a route', async () => {
+      const t = prefetchSetup();
+      expect(await t.router.prefetch('users', { fromRouteId: 'root' })).toBe(
+        'http://localhost/users.data?_routes=users'
+      );
+    });
+
+    it('prepares nothing for another site or a missing route', async () => {
+      const t = prefetchSetup();
+      expect(await t.router.prefetch('https://example.com/x')).toBe(null);
+      const missing = createTestRouter({
+        routes: [{ id: 'only', path: '/only' }],
+        initialEntries: ['/only'],
+      });
+      expect(await missing.router.prefetch('/nothing')).toBe(null);
+    });
+  });
+
   describe('scroll restoration', () => {
     it('restores scroll on navigations', async () => {
       const t = createTestRouter({ routes: TASK_ROUTES, ...HYDRATED });

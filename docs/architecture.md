@@ -111,9 +111,10 @@ protocol (route error responses, sanitized errors, a time limit on pending promi
 loaders from the client build. `./client` holds the reading of the hydration data, the data strategy that
 `rasengan` gives React Router, and the browser engine without React: the history (`createBrowserHistory()`,
 `createMemoryHistory()`) and `createRouter()`, which loads data through that data strategy, revalidates, follows
-redirects with the server's rules, restores the scroll and blocks navigations. `rasengan` does not use the engine
-yet. `./react` is empty for now, and `rasengan` still renders pages with React
-Router until the cutover.
+redirects with the server's rules, restores the scroll and blocks navigations. `./react` holds the React bindings
+over that engine: `RouterProvider`, the components and the hooks with React Router's names, `Pending` and the
+components moved from `rasengan`. `rasengan` uses neither yet, and still renders pages with React Router until
+the cutover.
 
 ### 2.2 The server framework
 

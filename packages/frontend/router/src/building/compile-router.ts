@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { FunctionComponent, ReactNode } from 'react';
 import type { RouterComponent } from '../model/router-component.js';
 import type {
   LayoutComponent,
@@ -69,6 +69,11 @@ export interface CompiledRoute extends RouteTreeNode {
   nested?: boolean;
   /** For a not-found route: the element of the router's `notFoundComponent`, if it sets one. */
   notFoundElement?: ReactNode;
+  /**
+   * For a layout or a page: the `loaderComponent` of its router, the default
+   * `Pending` of the route ([Decision 0029]).
+   */
+  pending?: FunctionComponent;
 }
 
 /** Options of `compileRouter()`. */
@@ -173,6 +178,7 @@ function compile(
     routerRoot: isRoot || !router.useParentLayout,
     nested: router.useParentLayout,
   };
+  if (router.loaderComponent) route.pending = router.loaderComponent;
 
   if (isFileRoute(layout)) {
     route.module = layout.module;
@@ -224,6 +230,7 @@ function compile(
       index,
       fullPath: pageFullPath,
     };
+    if (router.loaderComponent) compiled.pending = router.loaderComponent;
 
     if (isFileRoute(page)) {
       compiled.id = uniqueId(idFromSource(page.source!));

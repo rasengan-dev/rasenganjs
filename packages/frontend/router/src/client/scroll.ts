@@ -26,15 +26,22 @@ export interface ScrollState {
  * position on a back or forward navigation, to the element the hash names,
  * or to the top, unless the navigation asked to keep the scroll
  * (`preventScrollReset`). `false` leaves the scroll as it is: the server
- * rendered the page, or the data was only revalidated.
+ * rendered the page, or the data was only revalidated. With a `container`,
+ * the positions are those of that element instead of the window.
  */
-export function applyScroll(state: ScrollState, window: Window): void {
+export function applyScroll(
+  state: ScrollState,
+  window: Window,
+  container?: HTMLElement | null
+): void {
   const { restoreScrollPosition, preventScrollReset, location } = state;
+  const scrollTo = (top: number) =>
+    container ? container.scrollTo(0, top) : window.scrollTo(0, top);
 
   if (restoreScrollPosition === false) return;
 
   if (typeof restoreScrollPosition === 'number') {
-    window.scrollTo(0, restoreScrollPosition);
+    scrollTo(restoreScrollPosition);
     return;
   }
 
@@ -54,5 +61,5 @@ export function applyScroll(state: ScrollState, window: Window): void {
 
   if (preventScrollReset) return;
 
-  window.scrollTo(0, 0);
+  scrollTo(0);
 }

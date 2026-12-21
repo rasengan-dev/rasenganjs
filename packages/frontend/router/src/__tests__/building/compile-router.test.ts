@@ -154,6 +154,27 @@ describe('compileRouter: configuration-based routing', () => {
   });
 });
 
+describe("compileRouter: the router's loaderComponent", () => {
+  it('is the default Pending of the layouts and pages of its router', () => {
+    const Loader = () => null;
+    const Imported = () => null;
+    const imported = makeRouter(layout('/docs'), [page('/intro')]);
+    imported.loaderComponent = Imported;
+    const router = makeRouter(layout('/'), [page('/')], {
+      routers: [imported],
+    });
+    router.loaderComponent = Loader;
+
+    const [root] = compileRouter(router);
+    const [notFound, home, docs] = root!.children!;
+    expect(root!.pending).toBe(Loader);
+    expect(home!.pending).toBe(Loader);
+    expect(notFound!.pending).toBeUndefined();
+    expect(docs!.pending).toBe(Imported);
+    expect(docs!.children!.at(-1)!.pending).toBe(Imported);
+  });
+});
+
 describe('compileRouter: the not-found route', () => {
   it("keeps the router's notFoundComponent", () => {
     const NotFound = () => null;
