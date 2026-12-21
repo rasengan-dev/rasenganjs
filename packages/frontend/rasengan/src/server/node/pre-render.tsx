@@ -3,26 +3,25 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { render } from '../../entries/server/entry.server.js';
 import {
-  generateRoutes,
-  getAllRoutesPath,
-  preloadMatches,
-} from '../../routing/utils/index.js';
+  compileRouter,
+  listPaths,
+  type RouterComponent,
+} from '@rasenganjs/router';
+import { pages } from '@rasenganjs/router/server';
 import {
-  createStaticHandler,
-  createStaticRouter,
-  StaticRouterProvider,
-} from 'react-router';
-import {
+  concretePaths,
   convertSecondsToMinutes,
+  dataFiles,
   filterRoutesForPrerender,
   logRenderedPagesGrouped,
 } from './utils.js';
 import { isStaticRedirectFromConfig } from '../dev/utils.js';
-import { branchMetadata } from '../pages/react-router-render.js';
+import { renderWithReactRouter } from '../pages/react-router-render.js';
 import { OptimizedAppConfig } from '../../core/config/type.js';
 import { BuildOptions } from '../build/index.js';
 import ora from 'ora';
 import { loadModuleSSR } from '../../core/config/utils/load-modules.js';
+import { logRedirection } from '../../core/utils/log.js';
 import chalk from 'chalk';
 
 // Spinner
@@ -119,7 +118,7 @@ export async function preRenderApp(options: PreRenderAppOptions) {
     );
 
     // 2. Load app-router
-    const AppRouter = await (
+    const AppRouter: RouterComponent = await (
       await loadModuleSSR(
         path.posix.join(
           buildOptions.buildDirectory,
@@ -138,12 +137,25 @@ export async function preRenderApp(options: PreRenderAppOptions) {
     const configData = fs.readFileSync(configPath, 'utf-8').toString();
     const config = JSON.parse(configData) as OptimizedAppConfig;
 
-    // 4. Generate static routes
-    const staticRoutes = generateRoutes(AppRouter);
+    // 4. The page handler of the router, as in production (RFC-0018, ticket
+    // 10): each page is rendered with its data file
+    const handlePages = pages({
+      build: { router: AppRouter },
+      render: (page) =>
+        renderWithReactRouter(page, render, {
+          // No route source reaches the manifest yet: the entry's assets only
+          assets: manifest.generateMetaTags(undefined as unknown as string),
+          buildOptions,
+        }),
+      sanitizeErrors: true,
+      onRedirect: (from, to) => logRedirection(from, to),
+    });
 
-    // Extracting all routes available
-    const { paths: routes, error: staticError } =
-      await getAllRoutesPath(staticRoutes);
+    // Every concrete path of the router, dynamic pages through generatePaths()
+    const { paths: listed, error: staticError } = await listPaths(
+      compileRouter(AppRouter)
+    );
+    const routes = concretePaths(listed, staticError);
 
     let routesToPrerender = routes;
 
@@ -151,87 +163,60 @@ export async function preRenderApp(options: PreRenderAppOptions) {
       routesToPrerender = filterRoutesForPrerender(options.routes, routes);
     }
 
+    // The not-found page is written once, as 404.html: the one of the root
+    const notFoundPath = routesToPrerender
+      .filter((route) => route.endsWith('*'))
+      .sort((a, b) => a.length - b.length)[0];
+
     const generatedFiles: string[] = [];
+    const write = (file: string, content: string | Uint8Array) => {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, content);
+      generatedFiles.push(path.relative(process.cwd(), file));
+    };
 
-    // 5. Loop through routes and render them to HTML
+    // 5. Render each path: its HTML file and its data files
     for (const route of routesToPrerender) {
-      const pathname = route === '/' ? '/' : `${route}/`;
-      // console.log(`🧩 Rendering ${pathname}`);
-      createSpinner.text = `Rendering ${pathname}`;
+      const isNotFound = route.endsWith('*');
+      if (isNotFound && route !== notFoundPath) continue;
 
-      // Prerendering never has a real HTTP connection to fake — build
-      // the Request directly instead of faking an Express req/res pair.
-      const normalizedPathname = pathname.startsWith('/')
-        ? pathname
-        : `/${pathname}`;
-
-      // Preload data
-      await preloadMatches(pathname, staticRoutes);
-
-      // Create static handler
-      const handler = createStaticHandler(staticRoutes);
-      const request = new Request(
-        `http://localhost:5320${normalizedPathname}`,
-        { method: 'GET' }
-      );
-      const context = await handler.query(request);
+      createSpinner.text = `Rendering ${route}`;
 
       const redirectFound = await isStaticRedirectFromConfig(
-        request,
+        new Request(`http://localhost${route}`),
         config.redirects
       );
       if (redirectFound) {
-        createSpinner.text = `Skipping redirect route: ${pathname}`;
+        createSpinner.text = `Skipping redirect route: ${route}`;
         continue;
       }
 
-      if (!(context instanceof Response)) {
-        const metadata = branchMetadata(
-          context.matches.map((match) => match.route.id),
-          context.loaderData
-        );
-        const source = context.loaderData.source;
-        const assets = manifest.generateMetaTags(source);
-        const router = createStaticRouter(handler.dataRoutes, context);
+      const { document, data } = await handlePages.prerender(route);
 
-        const Router = (
-          <StaticRouterProvider router={router} context={context} />
-        );
-
-        // Capture the HTML as string
-        const response = await render(
-          Router,
-          {
-            metadata,
-            assets,
-            buildOptions,
-          },
-          false
-        );
-        const html = await response.text();
-
-        let outputDir = '';
-
-        // Write to disk
-        if (route.includes('*')) {
-          // Generate a 404.html
-          outputDir = outDir;
-          fs.mkdirSync(outputDir, { recursive: true });
-          fs.writeFileSync(path.join(outputDir, '404.html'), html);
-
-          generatedFiles.push('static/404.html');
-        } else {
-          outputDir = path.join(outDir, route || 'index');
-          fs.mkdirSync(outputDir, { recursive: true });
-          fs.writeFileSync(path.join(outputDir, 'index.html'), html);
-
-          const splittedOutputDir = outputDir.split('static/');
-
-          generatedFiles.push(
-            `static/${splittedOutputDir[1] ? splittedOutputDir[1] + '/' : ''}index.html`
-          );
-        }
+      if (isNotFound) {
+        write(path.join(outDir, '404.html'), await document.text());
+        continue;
       }
+
+      // The data the browser fetches on client navigation: `<path>.data`,
+      // and `<path>/_.data` for a URL that ends in "/"
+      const dataBytes = new Uint8Array(await data.arrayBuffer());
+      for (const file of dataFiles(route)) {
+        write(path.join(outDir, file), dataBytes);
+      }
+
+      // A redirecting loader: a static server cannot answer a redirect, the
+      // data file lets client navigation follow it
+      if (document.status >= 300 && document.status < 400) {
+        await document.body?.cancel();
+        createSpinner.text = `Skipping redirect route: ${route}`;
+        continue;
+      }
+
+      write(
+        path.join(outDir, route === '/' ? '' : route, 'index.html'),
+        await document.text()
+      );
     }
 
     // End timer

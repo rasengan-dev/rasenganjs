@@ -63,6 +63,15 @@ export interface DataStrategyOptions {
    * default a `Response` with the status and a `Location` header.
    */
   toRedirect?: (redirect: DataRedirect) => unknown;
+  /**
+   * The site is static (RFC-0018, ticket 10): pages and their `.data` files
+   * were written at build time, and a static file server may answer instead
+   * of the router. The data request then asks for the whole file, without
+   * `_routes`, and a file served without `X-Rasengan-Data` is read as the data
+   * of the page; a missing one (an error status, or the HTML of a fallback
+   * page) becomes a route error response.
+   */
+  static?: boolean;
 }
 
 // A loader marked as running on the server. `Symbol.for`: the application
@@ -127,6 +136,7 @@ export function createDataStrategy(
     fetch: fetchData = (input, init) => globalThis.fetch(input, init),
     toError = (error) => error,
     toRedirect = defaultRedirect,
+    static: staticBuild = false,
   } = options;
 
   return async function dataStrategy({ request, matches }) {
@@ -140,13 +150,16 @@ export function createDataStrategy(
 
     let answer: Promise<ServerAnswer> | undefined;
     const ask = () => {
+      // A static file holds the data of every route of the page
       const everyRoute =
-        serverRoutes.length === matches.length &&
-        matches.every((match) => serverRoutes.includes(match.route.id));
+        staticBuild ||
+        (serverRoutes.length === matches.length &&
+          matches.every((match) => serverRoutes.includes(match.route.id)));
       answer ??= askServer(
         fetchData,
         request,
-        everyRoute ? null : orderedIds(matches, serverRoutes)
+        everyRoute ? null : orderedIds(matches, serverRoutes),
+        staticBuild
       );
       return answer;
     };
@@ -187,14 +200,23 @@ function orderedIds(matches: DataStrategyMatch[], ids: string[]): string[] {
 async function askServer(
   fetchData: typeof fetch,
   request: Request,
-  routes: string[] | null
+  routes: string[] | null,
+  staticBuild: boolean
 ): Promise<ServerAnswer> {
   const response = await fetchData(dataRequestUrl(request.url, routes), {
     signal: request.signal,
   });
 
-  // Not an answer of the router: an error of something in between
-  if (!response.headers.has(DATA_MARKER_HEADER) || !response.body) {
+  // Not an answer of the router: an error of something in between, or, on a
+  // static site, the file written at build time
+  const fromRouter = response.headers.has(DATA_MARKER_HEADER);
+  const staticFile =
+    staticBuild &&
+    !fromRouter &&
+    response.ok &&
+    !(response.headers.get('Content-Type') ?? '').includes('text/html');
+
+  if ((!fromRouter && !staticFile) || !response.body) {
     let text: string | undefined;
     try {
       text = await response.text();
@@ -211,7 +233,8 @@ async function askServer(
   // A stream that breaks after its first line rejects the promises it holds
   done.catch(() => {});
 
-  if (response.status === 202 && isDataRedirect(value)) {
+  // A static file of a redirecting page is served with status 200
+  if ((response.status === 202 || staticFile) && isDataRedirect(value)) {
     return { type: 'redirect', redirect: value };
   }
 

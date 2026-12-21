@@ -97,7 +97,9 @@ packages: it changes neither the npm name nor the release tag (see [releasing](r
   Vite's module runner on each request; `pages()` answers page and data requests. `handlers.tsx` keeps the shell
   of a single-page application.
 - `server/node/`: Production: `createRequestHandler()`, which runs the redirects of the configuration, then
-  `pages()`; the API router middleware, static generation (`pre-render.tsx`), rendering to a stream.
+  `pages()`; the API router middleware, static generation (`pre-render.tsx`: each path through
+  `pages().prerender()`, written as `index.html` and `.data` files, with `concretePaths()` and `dataFiles()` from
+  `utils.ts`), rendering to a stream.
   `match-routes-guard.ts` keeps `createMatchRoutesGuard()`, deprecated, which only calls `next()`: `pages()` answers
   404 itself.
 - `server/pages/`: What `rasengan` gives `pages()`. `react-router-render.tsx`: `renderWithReactRouter()`, the render
@@ -138,7 +140,8 @@ in `rasengan`:
   with `normalizeSegment()` and `getPathSegments()`, which API routes use too) and `generateMetadata()`.
   `compile-router.ts`: `compileRouter()` turns a `RouterComponent` into the route tree (`CompiledRoute`), each route
   with its route identifier, its component or module, its metadata and its loader. `list-paths.ts`: `listPaths()`,
-  every concrete path of the tree (static generation, sitemap; `rasengan` keeps the name `getAllRoutesPath()`).
+  every concrete path of the tree (static generation, sitemap; `rasengan` keeps the name `getAllRoutesPath()`),
+  with `fillPath()`, which fills every dynamic segment of a path from one entry of `generatePaths()`.
   `preload-matches.ts`: `preloadMatches()`, which loads the lazy routes of a matched branch before rendering.
 - `matcher/`: The page matcher ([Decision 0026](decisions/0026-pages-have-their-own-matcher.md)), pure, for the
   server and the browser. `matcher.ts`: `createMatcher()` compiles a tree of `RouteTreeNode` once, then `match()`
@@ -168,16 +171,19 @@ in `rasengan`:
   merged from the root to the leaf, HEAD requests, then the render function it receives; a second render when
   rendering throws, then a plain 500. A matcher per router, compiled on its first request. Also the data
   protocol (RFC-0018, section 6): `parseDataRequest()`, `_routes`, `{ data }` or `{ error }` by route, redirects as
-  202, the `X-Rasengan-Data` header on every response.
+  202, the `X-Rasengan-Data` header on every response. `prerender()`, on the handler it returns: one page for static
+  generation, the loaders run once for the document and the data response, the hydration data marked static.
 - `server/hydration.tsx`: `createHydrationScripts()`: the hydration data in inline scripts, one per chunk of the
   turbo-stream, each in its own Suspense boundary.
 - `hydration/global.ts`: What the server and the browser share for hydration: the global's name, the
   `HydrationData` type, the escaping of inline scripts.
 - `client/hydration.ts`: `readHydrationData()`, exported by `@rasenganjs/router/client`: decodes the hydration data
-  in the browser. The rest of the browser engine (history, navigation, loading) comes later.
+  in the browser, and `isStaticBuild()`, which reads the mark of a page generated at build time. The rest of the
+  browser engine (history, navigation, loading) comes later.
 - `client/data-strategy.ts`: `createDataStrategy()`, `markServerLoader()` and `isServerLoader()`, exported by
   `@rasenganjs/router/client`: the `dataStrategy` of React Router's browser router, which sends one data request
-  per navigation for the routes whose loader is marked, and lets the other routes run their loader. Adapted from
+  per navigation for the routes whose loader is marked, and lets the other routes run their loader; with `static`,
+  it reads the `.data` files of a static site. Adapted from
   React Router's single fetch (notice in `THIRD_PARTY_NOTICES.md`); its types are structural, so the router does
   not depend on React Router.
 - `vite/remove-server-exports.ts`: `removeServerExports()` and `isRouteModule()`, exported by

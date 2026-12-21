@@ -17,6 +17,7 @@ export type {
   PageMatch,
   PageRenderFunction,
   PagesHandler,
+  PrerenderedPage,
   PagesOptions,
 } from './server/pages.js';
 export { createHydrationScripts } from './server/hydration.js';

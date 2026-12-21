@@ -3,6 +3,8 @@ import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
+  concretePaths,
+  dataFiles,
   filterRoutesForPrerender,
   convertSecondsToMinutes,
   logRenderedPagesGrouped,
@@ -75,5 +77,33 @@ describe('logRenderedPagesGrouped', () => {
     await expect(
       logRenderedPagesGrouped(['/does/not/exist.html'])
     ).resolves.toBeUndefined();
+  });
+});
+
+describe('concretePaths', () => {
+  it('drops optional segments left without a value', () => {
+    expect(concretePaths(['/:locale?', '/:locale?/about'], new Set())).toEqual([
+      '/',
+      '/about',
+    ]);
+  });
+
+  it('skips and reports a path that still has a dynamic segment', () => {
+    const errors = new Set<string>();
+    expect(concretePaths(['/a', '/:locale/users/7'], errors)).toEqual(['/a']);
+    expect([...errors][0]).toMatch(/'\/:locale\/users\/7'/);
+  });
+});
+
+describe('dataFiles', () => {
+  it('gives _.data for the root', () => {
+    expect(dataFiles('/')).toEqual(['/_.data']);
+  });
+
+  it('gives <path>.data and <path>/_.data for any other page', () => {
+    expect(dataFiles('/blog/hello')).toEqual([
+      '/blog/hello.data',
+      '/blog/hello/_.data',
+    ]);
   });
 });

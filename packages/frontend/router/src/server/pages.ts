@@ -122,9 +122,30 @@ export interface PagesOptions {
  * The handler `pages()` returns: a Futon handler. Loaders receive its context
  * as `context`.
  */
-export type PagesHandler = (
-  ctx: Pick<Context, 'request'> & Partial<Context>
-) => Promise<Response>;
+export interface PagesHandler {
+  (ctx: Pick<Context, 'request'> & Partial<Context>): Promise<Response>;
+  /**
+   * Renders one page for static generation (RFC-0018, section 6, ticket 10):
+   * the loaders run once, and give both the document and the data response
+   * the browser asks for on client navigation. The document marks the page as
+   * static, so that the browser fetches the `.data` file without `_routes`.
+   *
+   * @param path The path of the page, with its search when it has one.
+   * @param origin The origin of the URL loaders see.
+   */
+  prerender(path: string, origin?: string): Promise<PrerenderedPage>;
+}
+
+/** A page rendered for static generation. */
+export interface PrerenderedPage {
+  /**
+   * The document: the rendered page, a redirect (3xx) or a plain 404 when no
+   * route matches.
+   */
+  document: Response;
+  /** The data response of the page, to write as its `.data` file. */
+  data: Response;
+}
 
 /** The message that replaces errors when they are sanitized. */
 const SANITIZED_MESSAGE = 'Unexpected Server Error';
@@ -385,6 +406,14 @@ function withMarker(response: Response): Response {
   }
 }
 
+/** The loaders of a branch, run: what a document and a data response are made of. */
+interface Evaluated {
+  url: URL;
+  matches: PageMatch[];
+  outcomes: [LoadedRoute, LoaderOutcome][];
+  redirect: CheckedRedirect | null;
+}
+
 /** A redirect answered by a loader, checked. */
 interface CheckedRedirect {
   location: string;
@@ -421,7 +450,9 @@ export function pages(options: PagesOptions): PagesHandler {
     renderFallback = () => plainResponse(500, SANITIZED_MESSAGE),
   } = options;
 
-  return async function handlePage(ctx): Promise<Response> {
+  const handlePage = async function handlePage(
+    ctx: Pick<Context, 'request'> & Partial<Context>
+  ): Promise<Response> {
     const original = ctx.request;
     const isHead = original.method === 'HEAD';
     const request = isHead
@@ -434,7 +465,31 @@ export function pages(options: PagesOptions): PagesHandler {
 
     const response = withMarker(await answer(request, ctx as Context));
     return isHead ? withoutBody(response) : response;
+  } as PagesHandler;
+
+  handlePage.prerender = async (path, origin = 'http://localhost') => {
+    const { router } = typeof build === 'function' ? await build() : build;
+    const { matcher } = compiledOf(router);
+    const request = new Request(new URL(path, origin), { method: 'GET' });
+    const context = undefined as unknown as Context;
+
+    const evaluated = await evaluate(request, context, matcher, null);
+    if (!evaluated) {
+      return {
+        document: withMarker(plainResponse(404, 'Not found')),
+        data: withMarker(dataResponse({}, 404, new Headers(), request)),
+      };
+    }
+
+    return {
+      data: withMarker(dataFrom(evaluated, request, false)),
+      document: withMarker(
+        await documentFrom(evaluated, request, router, true)
+      ),
+    };
   };
+
+  return handlePage;
 
   async function answer(request: Request, context: Context): Promise<Response> {
     const { router } = typeof build === 'function' ? await build() : build;
@@ -452,7 +507,7 @@ export function pages(options: PagesOptions): PagesHandler {
       return answerData(pageRequest, context, matcher, dataRequest.routes);
     }
 
-    return answerDocument(request, context, router, matcher, requestUrl);
+    return answerDocument(request, context, router, matcher);
   }
 
   /** Loads the routes, then runs their loaders, all in parallel. */
@@ -554,23 +609,51 @@ export function pages(options: PagesOptions): PagesHandler {
     );
   }
 
+  /**
+   * Matches the path of the request and runs the loaders of the branch (only
+   * those of `routes` when it is given), then picks the first redirect.
+   * `null` when no route matches.
+   */
+  async function evaluate(
+    request: Request,
+    context: Context,
+    matcher: Matcher<CompiledRoute>,
+    routes: Set<string> | null
+  ): Promise<Evaluated | null> {
+    const url = new URL(request.url);
+    const matches = matcher.match(url.pathname);
+    if (!matches) return null;
+
+    const outcomes = await runBranch(matches, request, context, routes);
+    const redirect = firstRedirect(outcomes, matches, url);
+    return { url, matches, outcomes, redirect };
+  }
+
   async function answerData(
     request: Request,
     context: Context,
     matcher: Matcher<CompiledRoute>,
     routes: Set<string> | null
   ): Promise<Response> {
-    const url = new URL(request.url);
+    const evaluated = await evaluate(request, context, matcher, routes);
+    if (!evaluated) return dataResponse({}, 404, new Headers(), request);
+    return dataFrom(evaluated, request, true);
+  }
 
-    const matches = matcher.match(url.pathname);
-    if (!matches) return dataResponse({}, 404, new Headers(), request);
-
-    const outcomes = await runBranch(matches, request, context, routes);
-
+  /**
+   * The data response of evaluated loaders.
+   *
+   * @param report Whether loader errors go to `onError`: not when the
+   *   document of the same evaluation reports them.
+   */
+  function dataFrom(
+    { url, matches, outcomes, redirect }: Evaluated,
+    request: Request,
+    report: boolean
+  ): Response {
     // A redirect is never a 3xx: `fetch` would follow it by itself
-    const redirect = firstRedirect(outcomes, matches, url);
     if (redirect) {
-      const headers = redirect.headers;
+      const headers = new Headers(redirect.headers);
       headers.delete('Location');
       const reload =
         schemePattern.test(redirect.location) &&
@@ -599,7 +682,7 @@ export function pages(options: PagesOptions): PagesHandler {
         loaderData[route.id] = outcome.data;
         if (!failed && route.type === 'not-found') status = 404;
       } else if (outcome.type === 'error') {
-        if (!(outcome.error instanceof RouteErrorResponse)) {
+        if (report && !(outcome.error instanceof RouteErrorResponse)) {
           onError(outcome.error, request);
         }
         body[route.id] = { error: outcome.error };
@@ -618,21 +701,29 @@ export function pages(options: PagesOptions): PagesHandler {
     request: Request,
     context: Context,
     router: RouterComponent,
-    matcher: Matcher<CompiledRoute>,
-    url: URL
+    matcher: Matcher<CompiledRoute>
   ): Promise<Response> {
-    const matches = matcher.match(url.pathname);
-    if (!matches) return plainResponse(404, 'Not found');
+    const evaluated = await evaluate(request, context, matcher, null);
+    if (!evaluated) return plainResponse(404, 'Not found');
+    return documentFrom(evaluated, request, router, false);
+  }
 
-    const outcomes = await runBranch(matches, request, context);
-
-    const redirect = firstRedirect(outcomes, matches, url);
+  /**
+   * The document of evaluated loaders.
+   *
+   * @param staticBuild Whether the page is generated at build time: its
+   *   hydration data says so to the browser.
+   */
+  async function documentFrom(
+    { url, matches, outcomes, redirect }: Evaluated,
+    request: Request,
+    router: RouterComponent,
+    staticBuild: boolean
+  ): Promise<Response> {
     if (redirect) {
-      redirect.headers.set('Location', redirect.location);
-      return new Response(null, {
-        status: redirect.status,
-        headers: redirect.headers,
-      });
+      const headers = new Headers(redirect.headers);
+      headers.set('Location', redirect.location);
+      return new Response(null, { status: redirect.status, headers });
     }
 
     // Data and errors
@@ -685,7 +776,7 @@ export function pages(options: PagesOptions): PagesHandler {
         headers,
         HydrationScripts: createHydrationScripts(
           { loaderData, errors },
-          { sanitizeErrors, signal: request.signal }
+          { sanitizeErrors, signal: request.signal, staticBuild }
         ),
       });
 

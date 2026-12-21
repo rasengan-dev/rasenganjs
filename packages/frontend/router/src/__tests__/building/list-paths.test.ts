@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { listPaths, type ListedRoute } from '../../building/list-paths.js';
+import {
+  fillPath,
+  listPaths,
+  type ListedRoute,
+} from '../../building/list-paths.js';
 import type { PageComponent } from '../../model/types.js';
 
 // Routes without `type`, as rasengan's generateRoutes() builds them for React
@@ -154,6 +158,76 @@ describe('listPaths', () => {
     ]);
 
     expect(paths).toEqual(['/:locale/users/7', '/:locale/*']);
+    expect(error.size).toBe(0);
+  });
+});
+
+describe('fillPath()', () => {
+  it('fills every dynamic segment at once', () => {
+    expect(
+      fillPath('/:locale/blog/:slug', { locale: 'fr', slug: 'hello' })
+    ).toEqual({ path: '/fr/blog/hello', errors: [] });
+  });
+
+  it('fills an optional segment, or leaves it out', () => {
+    expect(fillPath('/:locale?/about', { locale: 'en' }).path).toBe(
+      '/en/about'
+    );
+    expect(fillPath('/:locale?/about', {}).path).toBe('/about');
+    expect(fillPath('/:locale?', {}).path).toBe('/');
+  });
+
+  it('keeps a required segment without a value', () => {
+    expect(fillPath('/:locale/users/:id', { id: '7' }).path).toBe(
+      '/:locale/users/7'
+    );
+  });
+
+  it('refuses a param that names no segment', () => {
+    const result = fillPath('/blog/:slug', { wrong: 'x' });
+    expect(result.path).toBeNull();
+    expect(result.errors[0]).toMatch(/does not have a dynamic segment 'wrong'/);
+  });
+});
+
+describe('listPaths() with optional segments', () => {
+  it('lists a page under an optional segment without generatePaths()', async () => {
+    const { paths, error } = await listPaths([
+      {
+        type: 'layout',
+        path: '/:locale?',
+        module: () => Promise.resolve({ default: page() }),
+        children: [
+          {
+            type: 'page',
+            index: true,
+            module: () => Promise.resolve({ default: page() }),
+          },
+        ],
+      },
+    ]);
+
+    expect(paths).toEqual(['/']);
+    expect(error.size).toBe(0);
+  });
+
+  it('gives one path per entry of generatePaths(), with several params', async () => {
+    const Page = page(async () => ({
+      paths: [
+        { params: { locale: 'fr', slug: 'a' } },
+        { params: { locale: 'en', slug: 'b' } },
+      ],
+    }));
+
+    const { paths, error } = await listPaths([
+      {
+        type: 'page',
+        path: '/:locale/blog/:slug',
+        module: () => Promise.resolve({ default: Page }),
+      },
+    ]);
+
+    expect(paths).toEqual(['/fr/blog/a', '/en/blog/b']);
     expect(error.size).toBe(0);
   });
 });

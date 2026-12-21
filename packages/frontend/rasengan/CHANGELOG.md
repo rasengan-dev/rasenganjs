@@ -36,6 +36,15 @@
 - **rasengan:** `notFound()` and the other route error responses thrown by a page keep their status in development
   (they rendered as a 500, because the page and the server used two copies of the router class).
 - **rasengan:** the error overlay writes the data of a route error response as JSON instead of `[object Object]`.
+- **rasengan:** `prerender` renders each page through the router's `pages()`, as in production, and writes a
+  `.data` file next to each HTML file (`<path>.data` and `<path>/_.data`, `_.data` for the root). Client navigation
+  on a static site fetches these files, so server loaders work there without a server, and redirects from loaders
+  are followed. Pages generated at build time carry the router's turbo-stream hydration data instead of React
+  Router's JSON (RFC-0018, ticket 10).
+- **rasengan:** a page under an optional segment (`[_locale]`) is generated without a value for it, instead of
+  being reported as missing `generatePaths()`; `generatePaths()` fills several params of one path at once (each
+  param used to give a separate, half-filled path). A path that still has a dynamic segment is reported and no
+  longer written as a folder named after the segment.
 
 ### ⚠ BREAKING CHANGES
 

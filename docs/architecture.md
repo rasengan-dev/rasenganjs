@@ -239,8 +239,27 @@ The browser sends them on client navigation (section 3.3).
 ### 3.2 A static site generated at build time
 
 When `prerender` is set, the build adds a static generation environment. After it, `preRenderApp()` loads that
-build, lists every route path (calling `generatePaths()` for dynamic segments), renders each one to an HTML file
-under `static/`, and writes a `404.html` page.
+build and renders each page through the router, as the server would ([RFC-0018], ticket 10):
+
+```
+preRenderApp()
+  → copy dist/client into static/
+  → listPaths(compileRouter(router)): every concrete path; a dynamic page gives its values with
+    generatePaths(), several params at once; an optional segment without a value is left out
+  → keep the paths that can be files (a path that still holds a dynamic segment is reported and
+    skipped), then those of prerender.routes when it is given
+  → for each path: pages().prerender(path), the loaders run once and give
+      → the document: static/<path>/index.html (a redirecting loader writes no HTML)
+      → the data response: static/<path>.data and static/<path>/_.data (static/_.data for "/")
+  → the root not-found route: static/404.html
+```
+
+`pages()` renders the page with the same render function as in production, and marks its hydration data as static
+(`window.__rasenganHydration.static`). The browser reads the mark with `isStaticBuild()` and gives the data strategy
+`static: true`, as it does for a single-page application (section 3.3). A static file server answers instead of
+the router: a `.data` file served without `X-Rasengan-Data` is read as the data of the page (a redirect body
+included, served with 200), and a missing one, or the HTML of a fallback page, becomes a route error response.
+Writing the files stays in `rasengan`; incremental regeneration is not supported.
 
 ### 3.3 A page hydrated in the browser
 
@@ -253,8 +272,8 @@ U+2028 and U+2029, and every script takes the nonce when one is given.
 
 `renderApp()` resolves the router, turns it into React Router routes, loads the modules of the matched routes
 ahead of time, decodes the hydration data with `readHydrationData()` from `@rasenganjs/router/client` (resolved as
-soon as the first chunk arrives), and creates a browser router with it. Pages generated at build time still carry
-React Router's JSON hydration data, read as before, until ticket 10. With server rendering it hydrates the existing
+soon as the first chunk arrives), and creates a browser router with it; pages generated at build time carry the
+same hydration data. With server rendering it hydrates the existing
 markup; as a single-page application it renders from scratch. `MetadataProvider` updates
 the document head on each navigation.
 
@@ -272,6 +291,8 @@ routes to load run:
   origin) and for a replacement of the history entry.
 - A response without `X-Rasengan-Data` (an error page of a proxy or a content delivery network) becomes a route
   error response with its status, and its text as data.
+- On a static site (a generated page, or a single-page application), the request asks for the whole `.data` file,
+  without `_routes`, and accepts it without `X-Rasengan-Data` (section 3.2).
 - The other routes run their loader in the browser: an isomorphic `Page.loader`, every route of
   configuration-based routing, the not-found route. A navigation where no route loads from the server sends no
   request.

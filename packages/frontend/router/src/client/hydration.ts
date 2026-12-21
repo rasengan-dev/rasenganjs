@@ -24,3 +24,14 @@ export async function readHydrationData(
   const { value } = await decode<HydrationData>(hydration.stream);
   return value;
 }
+
+/**
+ * Whether the page was generated at build time (RFC-0018, ticket 10): its
+ * hydration data says so. The site may then have no server, only the `.data`
+ * files written next to each page.
+ */
+export function isStaticBuild(target: object = globalThis): boolean {
+  const hydration = (target as Record<string, unknown>)[HYDRATION_GLOBAL] as
+    Partial<HydrationGlobal> | undefined;
+  return hydration?.static === true;
+}

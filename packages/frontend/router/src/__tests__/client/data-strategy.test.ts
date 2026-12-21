@@ -353,3 +353,82 @@ describe('createDataStrategy() against pages()', () => {
     expect(response.headers.get('Location')).toBe('/login');
   });
 });
+
+describe('createDataStrategy() on a static site', () => {
+  /** A `.data` file as a static file server answers it: no router header. */
+  function staticFile(value: unknown): Response {
+    return new Response(encode(value), {
+      headers: { 'Content-Type': 'application/octet-stream' },
+    });
+  }
+
+  it('asks for the whole file, without _routes, and reads it without the router header', async () => {
+    const fetch = vi.fn(async () =>
+      staticFile({ root: { data: 'r' }, page: { data: 'p' } })
+    );
+    const strategy = createDataStrategy({ fetch, static: true });
+
+    const results = await strategy({
+      request: request('/a'),
+      matches: fakeMatches([
+        { id: 'root', server: true, load: false },
+        { id: 'page', server: true },
+      ]),
+    });
+
+    expect(String((fetch.mock.calls[0] as unknown[])[0])).toBe(
+      'https://app.test/a.data'
+    );
+    expect(results).toEqual({ page: { type: 'data', result: 'p' } });
+  });
+
+  it('follows the redirect a static file holds', async () => {
+    const fetch = vi.fn(async () =>
+      staticFile({ redirect: '/b', status: 302, replace: false, reload: false })
+    );
+    const results = await createDataStrategy({ fetch, static: true })({
+      request: request('/a'),
+      matches: fakeMatches([{ id: 'page', server: true }]),
+    });
+
+    const response = results.page.result as Response;
+    expect(response.status).toBe(302);
+    expect(response.headers.get('Location')).toBe('/b');
+  });
+
+  it('turns a missing file, or the HTML of a fallback page, into a route error response', async () => {
+    const missing = await createDataStrategy({
+      fetch: vi.fn(async () => new Response('Not Found', { status: 404 })),
+      static: true,
+    })({
+      request: request('/a'),
+      matches: fakeMatches([{ id: 'page', server: true }]),
+    });
+    expect((missing.page.result as RouteErrorResponse).status).toBe(404);
+
+    const fallback = await createDataStrategy({
+      fetch: vi.fn(
+        async () =>
+          new Response('<!DOCTYPE html>', {
+            headers: { 'Content-Type': 'text/html' },
+          })
+      ),
+      static: true,
+    })({
+      request: request('/a'),
+      matches: fakeMatches([{ id: 'page', server: true }]),
+    });
+    expect(fallback.page.type).toBe('error');
+    expect(fallback.page.result).toBeInstanceOf(RouteErrorResponse);
+  });
+
+  it('still refuses a response without the router header when the site is not static', async () => {
+    const results = await createDataStrategy({
+      fetch: vi.fn(async () => staticFile({ page: { data: 'p' } })),
+    })({
+      request: request('/a'),
+      matches: fakeMatches([{ id: 'page', server: true }]),
+    });
+    expect(results.page.type).toBe('error');
+  });
+});

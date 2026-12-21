@@ -10,6 +10,7 @@ import {
 import { createBrowserRouter, RouterProvider } from 'react-router';
 import {
   createDataStrategy,
+  isStaticBuild,
   readHydrationData,
 } from '@rasenganjs/router/client';
 import {
@@ -60,24 +61,27 @@ export default async function renderApp(
     await preloadMatches(window.location, routes);
   }
 
-  // Hydration data: the turbo-stream the server wrote in the page (RFC-0018,
-  // ticket 07), decoded before the router starts. Pages generated at build
-  // time still carry React Router's own, until ticket 10.
+  // Hydration data: the turbo-stream the server, or the static generation,
+  // wrote in the page (RFC-0018, tickets 07 and 10), decoded before the
+  // router starts
   const hydration = await readHydrationData(window);
   const hydrationData = hydration
     ? {
         loaderData: hydration.loaderData,
         errors: toReactRouterErrors(hydration.errors),
       }
-    : window.__staticRouterHydrationData;
+    : undefined;
 
   // Create router. Server loaders run on the server: one data request per
-  // navigation loads their data (RFC-0018, ticket 09)
+  // navigation loads their data (RFC-0018, ticket 09). A generated page or a
+  // single-page application may have no server: the request then asks for
+  // the static `.data` file of the page (ticket 10)
   let router = createBrowserRouter(routes, {
     hydrationData,
     dataStrategy: createDataStrategy({
       toError: toReactRouterError,
       toRedirect: toReactRouterRedirect,
+      static: isSpaMode || isStaticBuild(window),
     }),
   });
 

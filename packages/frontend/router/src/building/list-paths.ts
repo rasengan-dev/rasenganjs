@@ -37,6 +37,52 @@ function pathJoin(parent: string, child: string): string {
   return `${parent.replace(/\/+$/, '')}/${child.replace(/^\/+/, '')}`;
 }
 
+/**
+ * Fills the dynamic segments of a path with params, all at once: `:name` and
+ * `:name?` take their value; an optional segment without a value is left out.
+ * Gives `null` with the reasons when a param names no segment.
+ */
+export function fillPath(
+  path: string,
+  params: Record<string, string>
+): { path: string | null; errors: string[] } {
+  const names = new Set(
+    path
+      .split('/')
+      .map((segment) => /^:([^?]+)\??$/.exec(segment)?.[1])
+      .filter((name): name is string => name !== undefined)
+  );
+
+  const errors = Object.keys(params)
+    .filter((key) => !names.has(key))
+    .map(
+      (key) =>
+        `[rasengan:router]: Path '${path}' does not have a dynamic segment '${key}'`
+    );
+  if (errors.length > 0) return { path: null, errors };
+
+  // A segment without a value stays as it is: a layout above the page may
+  // resolve it (`listPaths()` has always left it so)
+  const filled = path
+    .split('/')
+    .flatMap((segment) => {
+      const dynamic = /^:([^?]+)(\?)?$/.exec(segment);
+      if (!dynamic) return [segment];
+      const [, name, optional] = dynamic;
+      const value = params[name];
+      if (value !== undefined && value !== '') return [value];
+      return optional ? [] : [segment];
+    })
+    .join('/');
+
+  return { path: filled || '/', errors: [] };
+}
+
+/** Whether a path has a dynamic segment that needs a value (`:name`, not `:name?`). */
+function hasRequiredSegment(path: string): boolean {
+  return path.split('/').some((segment) => /^:[^?]+$/.test(segment));
+}
+
 async function listStaticPaths(
   path: string,
   route: ListedRoute
@@ -53,22 +99,17 @@ async function listStaticPaths(
     const { paths: generated } = await generatePaths();
 
     for (const { params } of generated) {
-      for (const [key, value] of Object.entries(params)) {
-        if (!path.includes(`:${key}`)) {
-          error.add(
-            `[rasengan:router]: Path '${path}' does not have a dynamic segment '${key}'`
-          );
-          continue;
-        }
-
-        // Replace the dynamic segment with the static value
-        paths.push(path.replace(`:${key}`, value));
-      }
+      const filled = fillPath(path, params);
+      filled.errors.forEach((message) => error.add(message));
+      if (filled.path !== null) paths.push(filled.path);
     }
-  } else {
+  } else if (hasRequiredSegment(path)) {
     error.add(
       `[rasengan:router]: Path '${path}' does not have a generatePaths function`
     );
+  } else {
+    // Only optional segments: the page exists without a value for them
+    paths.push(fillPath(path, {}).path!);
   }
 
   return { paths, error };

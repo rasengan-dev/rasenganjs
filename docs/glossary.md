@@ -35,7 +35,8 @@ written with `defineConfig()`.
 
 - **server rendering** (`ssr: true`, the default): each request renders the page on the server, then the browser
   hydrates it;
-- **static generation** (`prerender`): every page is rendered once, at build time, into an HTML file;
+- **static generation** (`prerender`): every page is rendered once, at build time, into an HTML file, with a
+  `.data` file of its loaders' data that client navigation fetches without a server;
 - **single-page application** (`ssr: false`): the server sends one empty shell, the browser renders everything.
 
 **Hydration**: attaching React to markup that the server already rendered, instead of rendering it again.

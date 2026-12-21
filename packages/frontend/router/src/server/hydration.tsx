@@ -29,6 +29,11 @@ export interface HydrationScriptsOptions {
   sanitizeErrors?: boolean;
   /** Rejects the pending promises when it aborts: the request's signal. */
   signal?: AbortSignal;
+  /**
+   * Marks the page as generated at build time (RFC-0018, ticket 10): the
+   * browser then fetches the static `.data` file of each page.
+   */
+  staticBuild?: boolean;
 }
 
 type Chunk = { done: boolean; text: string };
@@ -112,10 +117,14 @@ export function createHydrationScripts(
     );
   }
 
+  const start = options.staticBuild
+    ? `${bootstrap}window.${HYDRATION_GLOBAL}.static=true;`
+    : bootstrap;
+
   return function HydrationScripts({ nonce }: HydrationScriptsProps) {
     return (
       <Fragment>
-        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: bootstrap }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: start }} />
         <Suspense>
           <ChunkScript index={0} nonce={nonce} />
         </Suspense>

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import chalk from 'chalk';
+import { dataRequestUrl } from '@rasenganjs/router/client';
 
 /**
  * Log formatted and grouped HTML build output, similar to Vite/Next.js style.
@@ -110,4 +111,41 @@ export function convertSecondsToMinutes(seconds: number) {
   }
 
   return `${minutes}m ${remainingSeconds.toFixed(2)}s`;
+}
+
+/**
+ * The paths that can be written as files: an optional segment left without a
+ * value is dropped, and a path that still holds a dynamic segment (a layout
+ * whose pages give no value for it) is reported and skipped.
+ */
+export function concretePaths(paths: string[], errors: Set<string>): string[] {
+  const concrete = new Set<string>();
+
+  for (const listed of paths) {
+    const route =
+      listed
+        .split('/')
+        .filter((segment) => !/^:[^/]+\?$/.test(segment))
+        .join('/') || '/';
+
+    if (route.split('/').some((segment) => segment.startsWith(':'))) {
+      errors.add(
+        `[rasengan]: Path '${listed}' has a dynamic segment without a value: give it one with generatePaths()`
+      );
+      continue;
+    }
+    concrete.add(route);
+  }
+
+  return [...concrete];
+}
+
+/** The data files of a page path, relative to the output directory. */
+export function dataFiles(route: string): string[] {
+  const base = 'http://localhost';
+  const files = [dataRequestUrl(new URL(route, base)).pathname];
+  if (route !== '/') {
+    files.push(dataRequestUrl(new URL(`${route}/`, base)).pathname);
+  }
+  return files;
 }

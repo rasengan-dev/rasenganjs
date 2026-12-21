@@ -19,6 +19,8 @@ export interface HydrationGlobal {
   stream: ReadableStream<Uint8Array>;
   /** Receives each chunk of the stream, then is closed by the last script. */
   controller: ReadableStreamDefaultController<string>;
+  /** Set on pages generated at build time: the site may have no server. */
+  static?: boolean;
 }
 
 const escapes: Record<string, string> = {
