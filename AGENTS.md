@@ -58,6 +58,9 @@ the source of truth**: read the document that covers your task before changing t
   (for example "RFC-0008 §2"); they live in [docs/proposals/](docs/proposals/README.md).
 - **pnpm only.** Any other package manager is refused.
 - **Keep `pnpm run typecheck` clean.** Continuous integration runs it on every pull request.
+- **Never commit without the user's permission.** When a task is finished, leave the changes in the working tree,
+  propose the commit message, and wait for the user to allow the commit. Permission for one commit does not carry
+  over to the next.
 - **Commits follow Conventional Commits** (`type(scope): description`), and never carry an artificial intelligence
   co-author line (see the top of this file).
 - **No em dash ("—") in interface text**: the documentation site, interface labels, README files and generated
