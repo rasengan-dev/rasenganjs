@@ -1468,6 +1468,9 @@ importers:
       '@rasenganjs/futon':
         specifier: workspace:^
         version: link:../../core/futon
+      '@rasenganjs/router':
+        specifier: workspace:*
+        version: link:../router
       '@rasenganjs/runtime':
         specifier: workspace:^
         version: link:../../core/runtime
@@ -1535,6 +1538,40 @@ importers:
       vite:
         specifier: ^8.3.7
         version: 8.4.4(@types/node@22.20.1)(esbuild@0.28.1)(jiti@2.7.0)(less@4.8.0)(sass@1.101.7)(stylus@0.64.0)(tsx@4.23.1)(yaml@2.9.0)
+      vitest:
+        specifier: 4.1.12
+        version: 4.1.12(@opentelemetry/api@1.9.0)(@types/node@22.20.1)(@vitest/coverage-v8@4.1.12)(vite@8.4.4(@types/node@22.20.1)(esbuild@0.28.1)(jiti@2.7.0)(less@4.8.0)(sass@1.101.7)(stylus@0.64.0)(tsx@4.23.1)(yaml@2.9.0))
+
+  packages/frontend/router:
+    dependencies:
+      '@rasenganjs/futon':
+        specifier: workspace:*
+        version: link:../../core/futon
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 22.20.1
+      '@types/react':
+        specifier: ^19.0.1
+        version: 19.2.17
+      '@types/react-dom':
+        specifier: ^19.0.1
+        version: 19.2.3(@types/react@19.2.17)
+      react:
+        specifier: ^19.1.1
+        version: 19.2.8
+      react-dom:
+        specifier: ^19.1.1
+        version: 19.2.8(react@19.2.8)
+      rimraf:
+        specifier: ^6.1.5
+        version: 6.1.5
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.10(publint@0.3.22)(tsx@4.23.1)(typescript@7.1.2)
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
       vitest:
         specifier: 4.1.12
         version: 4.1.12(@opentelemetry/api@1.9.0)(@types/node@22.20.1)(@vitest/coverage-v8@4.1.12)(vite@8.4.4(@types/node@22.20.1)(esbuild@0.28.1)(jiti@2.7.0)(less@4.8.0)(sass@1.101.7)(stylus@0.64.0)(tsx@4.23.1)(yaml@2.9.0))
@@ -5512,7 +5549,6 @@ packages:
 
   libsql@0.4.7:
     resolution: {integrity: sha512-T9eIRCs6b0J1SHKYIvD8+KCJMcWZ900iZyxdnSCdqxN12Z1ijzT+jY5nrk72Jw4B0HGzms2NgpryArlJqvc3Lw==}
-    cpu: [x64, arm64, wasm32]
     os: [darwin, linux, win32]
 
   light-my-request@6.6.0:

@@ -12,7 +12,7 @@ the living documents, the detail in the git history.
 
 | Piece of work                          | State       |
 | -------------------------------------- | ----------- |
-| [RFC-0018: a router of our own][r0018] | Not started |
+| [RFC-0018: a router of our own][r0018] | In progress |
 
 [r0018]: rfc-0018/README.md
 

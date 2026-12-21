@@ -4,7 +4,7 @@
 > is refused. Changing an invariant takes a [decision](decisions/README.md), never a side effect of a pull request.
 >
 > Each rule links to the decision that set it. Rules 13, 16, 17 and 18 are project conventions, sourced from the
-> file that states them. Last updated: 2026-12-18.
+> file that states them. Last updated: 2026-12-21.
 
 ## Public interfaces and compatibility
 
@@ -64,6 +64,12 @@
     are; framework terms are spelled out. Source: this documentation's [README].
 18. **Commits and pull requests never carry an artificial intelligence co-author line.** Source: `AGENTS.md`.
 
+## Frontend framework
+
+19. **`rasengan` depends on `@rasenganjs/router`, never the reverse.** The router knows nothing of
+    `rasengan.config.js`, Vite or the document template: it receives what it needs as arguments. Source:
+    [Decision 0025].
+
 [Decision 0002]: decisions/0002-file-uploads-in-futon.md
 [Decision 0003]: decisions/0003-modules-are-encapsulation-boundaries.md
 [Decision 0004]: decisions/0004-every-provider-resolved-at-start.md
@@ -76,5 +82,6 @@
 [Decision 0016]: decisions/0016-only-prefixed-variables-reach-the-browser.md
 [Decision 0019]: decisions/0019-workerd-bindings-reach-handlers-per-request.md
 [Decision 0022]: decisions/0022-library-package-outputs.md
+[Decision 0025]: decisions/0025-rasengan-owns-its-router.md
 [README]: README.md
 [releasing]: running/releasing.md

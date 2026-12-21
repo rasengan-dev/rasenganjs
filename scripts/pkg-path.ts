@@ -30,6 +30,7 @@ export const pkgPath: Record<string, string> = {
   'rasengan-drizzle': 'packages/server/drizzle',
   'rasengan-queue': 'packages/server/queue',
   'rasengan-sitemap': 'packages/frontend/sitemap',
+  'rasengan-router': 'packages/frontend/router',
   'rasengan-serve': 'packages/frontend/adapters/serve',
   'rasengan-vercel': 'packages/frontend/adapters/vercel',
   'rasengan-netlify': 'packages/frontend/adapters/netlify',

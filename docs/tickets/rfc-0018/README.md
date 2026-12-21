@@ -10,7 +10,7 @@ Where tickets cite React Router's source, they mean React Router 8.5.5
 
 | Ticket | Title                                                   | Depends on | State       |
 | ------ | ------------------------------------------------------- | ---------- | ----------- |
-| [01]   | Create the `@rasenganjs/router` package                 | None       | Not started |
+| [01]   | Create the `@rasenganjs/router` package                 | None       | Done        |
 | [02]   | Move the route model and route building into the router | 01         | Not started |
 | [03]   | The matcher                                             | 02         | Not started |
 | [04]   | Compile routers into the route tree, use the matcher    | 03         | Not started |

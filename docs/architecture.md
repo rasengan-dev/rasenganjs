@@ -4,7 +4,7 @@
 > that makes it wrong. The reasons behind each choice live in the [decisions](decisions/README.md) and the
 > [proposals](proposals/README.md).
 >
-> Last updated: 2026-12-18.
+> Last updated: 2026-12-21.
 
 ## 1. Overview
 
@@ -77,6 +77,14 @@ against Futon's `Context`. They are served by the same server as the pages.
 
 `@rasenganjs/mdx` adds MDX pages: a Vite plugin that compiles `.mdx` and `.md` files, and components to render them
 (table of contents, code blocks, headings with anchors).
+
+`@rasenganjs/router` (`packages/frontend/router`, version 0.1.0) is the router of the frontend framework, written to
+replace React Router ([RFC-0018](proposals/RFC-0018-Rasengan-Router.md),
+[Decision 0025](decisions/0025-rasengan-owns-its-router.md)). It depends on Futon (for its server entry point) and
+on React as a peer dependency; `rasengan` depends on it, never the reverse. Its entry points (`.`, `./react`,
+`./client`, `./server`, `./vite`, `./turbo-stream`) are empty for now: the routing code moves into it ticket by
+ticket ([docs/tickets/rfc-0018/](tickets/rfc-0018/README.md)), and `rasengan` still renders pages with React Router
+until the cutover.
 
 ### 2.2 The server framework
 

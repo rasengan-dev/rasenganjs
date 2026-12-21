@@ -4,7 +4,7 @@
 > [design steps](design/README.md), the [decisions](decisions/README.md) and the [proposals](proposals/README.md).
 > The system as a whole is described in [architecture.md](architecture.md).
 >
-> Last updated: 2026-12-19.
+> Last updated: 2026-12-21.
 
 ## 1. The repository at a glance
 
@@ -18,6 +18,7 @@ rasenganjs/
 │   │   └── ✅ runtime               runtime adapters (@rasenganjs/runtime): Node.js, Bun, workerd
 │   ├── frontend/                   the frontend framework and what extends it
 │   │   ├── ✅ rasengan              the frontend framework: Vite plugin, routing, server rendering, command line
+│   │   ├── 🚧 router                the router (@rasenganjs/router), replacing React Router (RFC-0018)
 │   │   ├── ✅ mdx                   MDX pages and their components (@rasenganjs/mdx)
 │   │   ├── 🚧 sitemap               sitemap generation after a frontend build
 │   │   ├── ✅ i18n                  internationalization
@@ -97,6 +98,19 @@ packages: it changes neither the npm name nor the release tag (see [releasing](r
 
 `generate-routes.tsx` (about 840 lines) is the heart of the frontend framework: every page, layout, loader, metadata
 and error boundary goes through it.
+
+`packages/frontend/router/src/` (`@rasenganjs/router`) will hold all the routing code of `rasengan`
+([RFC-0018](proposals/RFC-0018-Rasengan-Router.md), [Decision 0025](decisions/0025-rasengan-owns-its-router.md)).
+`rasengan` depends on it, never the reverse. As of ticket 01 its entry points exist but are empty, and the code above
+still lives in `rasengan`:
+
+- `index.ts`: The `@rasenganjs/router` export: the route model, route building and the matcher.
+- `react.ts`: The `@rasenganjs/router/react` export: the routing components, hooks and metadata.
+- `client.ts`: The `@rasenganjs/router/client` export: the browser engine (history, navigation, loading, hydration).
+- `server.ts`: The `@rasenganjs/router/server` export: `pages()`, the page request handler. The only entry point
+  that imports `@rasenganjs/futon`.
+- `vite.ts`: The `@rasenganjs/router/vite` export: the transform that removes server-only exports from route modules.
+- `turbo-stream.ts`: The `@rasenganjs/router/turbo-stream` export: turbo-stream, vendored, with our plugins.
 
 ## 3. The server framework
 
