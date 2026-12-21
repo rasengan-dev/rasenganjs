@@ -34,7 +34,8 @@
    [tickets](tickets/rfc-0018/README.md)): one matcher, a Futon handler for pages, loaders that run on the server
    only, a smaller browser engine without fetchers, and all the routing code of `rasengan` moved into the new
    package. In progress: the package exists and holds the route model, route building, the compiled route tree
-   and the page matcher, which the structural 404 guard uses (tickets 01 to 04).
+   and the page matcher, which the structural 404 guard uses (tickets 01 to 04), and turbo-stream with the plugins
+   of the data protocol (ticket 05).
 
 ## Open questions
 

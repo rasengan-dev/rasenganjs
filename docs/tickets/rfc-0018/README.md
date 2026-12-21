@@ -14,7 +14,7 @@ Where tickets cite React Router's source, they mean React Router 8.5.5
 | [02]   | Move the route model and route building into the router | 01         | Done        |
 | [03]   | The matcher                                             | 02         | Done        |
 | [04]   | Compile routers into the route tree, use the matcher    | 03         | Done        |
-| [05]   | turbo-stream, vendored, with our plugins                | 01         | Not started |
+| [05]   | turbo-stream, vendored, with our plugins                | 01         | Done        |
 | [06]   | `pages()`, one handler for page requests                | 04         | Not started |
 | [07]   | The data protocol and hydration data in turbo-stream    | 05, 06     | Not started |
 | [08]   | Server loaders and their removal from the client        | 06         | Not started |

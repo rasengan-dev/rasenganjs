@@ -71,6 +71,15 @@ identifier gets `#2`.
 **Data request**: a request for a loader's data instead of the page, recognized by a `.data` suffix on the path or
 an `Accept: application/json` header.
 
+**turbo-stream**: the format of page data, in data responses and in hydration data
+([Decision 0027](decisions/0027-page-data-travels-in-turbo-stream.md)). Unlike JSON it keeps `Date`, `Map`, `Set`,
+`BigInt`, errors and promises, and streams each promise on its own line when it settles. Vendored in
+`@rasenganjs/router/turbo-stream`.
+
+**Route error response** (`RouteErrorResponse`): an HTTP error that a loader throws on purpose, with a status, a
+status text and data. It reaches the browser as the same class; any other error is replaced by "Unexpected Server
+Error" in production.
+
 **Metadata**: the title, description, Open Graph and Twitter fields, links and meta tags of a page or a layout.
 
 **API route**: a server route built from a file under `src/app/_api/`, exporting one handler per HTTP method

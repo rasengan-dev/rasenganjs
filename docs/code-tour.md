@@ -112,6 +112,8 @@ in `rasengan`:
 - `model/types.ts`: The types of pages, layouts, loaders and metadata (`PageComponent`, `LayoutComponent`,
   `LoaderOptions`, `LoaderResponse`, `Metadata`, `RouterProps`).
 - `model/router-component.tsx`: `RouterComponent`, the class every router is made of.
+- `model/route-error-response.ts`: `RouteErrorResponse`, the HTTP error a loader throws on purpose, and
+  `isRouteErrorResponse()`.
 - `model/default-layout.ts`: `DefaultLayout`, the layout of a router that declares none, and `isDefaultLayout()`.
   It renders nothing: `generateRoutes()`, in `rasengan`, renders the child route in its place.
 - `building/`: `defineRouter()`, `defineRoutesGroup()`, `defineStaticPaths()`, `flatRoutes()` (pages from files,
@@ -127,13 +129,20 @@ in `rasengan`:
   adapted from React Router under its MIT license, kept in `THIRD_PARTY_NOTICES.md`, as are their tests in
   `src/__tests__/matcher/`. `rasengan`'s `integration/matcher-equivalence.test.ts` checks that, on the compiled
   tree, it answers like React Router on every file-based playground.
-- `react.ts`, `client.ts`, `server.ts`, `vite.ts` and `turbo-stream.ts` are still empty:
+- `turbo-stream/`: The `@rasenganjs/router/turbo-stream` export
+  ([Decision 0027](decisions/0027-page-data-travels-in-turbo-stream.md)). `vendor/`: turbo-stream version 2, copied
+  from React Router 8.5.5 under its MIT license (notice in `THIRD_PARTY_NOTICES.md`), left out of Prettier so that it
+  stays comparable with its source; our changes are marked `Rasengan:`. `encode.ts`: `encode()`, with our plugins
+  (route error responses, errors sanitized when `sanitizeErrors` is on, class instances flattened, anything else
+  becomes `undefined`) and the time limit on pending promises. `decode.ts`: `decode()`, which rebuilds only the error
+  constructors of an allow list. `plugins.ts`: the plugin identifiers, part of the wire format. `serialize.ts`:
+  `Serialize<T>`, the type of data once it went through turbo-stream.
+- `react.ts`, `client.ts`, `server.ts` and `vite.ts` are still empty:
   - `react.ts`: The `@rasenganjs/router/react` export: the routing components, hooks and metadata.
   - `client.ts`: The `@rasenganjs/router/client` export: the browser engine (history, navigation, loading, hydration).
   - `server.ts`: The `@rasenganjs/router/server` export: `pages()`, the page request handler. The only entry point
     that imports `@rasenganjs/futon`.
   - `vite.ts`: The `@rasenganjs/router/vite` export: the transform that removes server-only exports from route modules.
-  - `turbo-stream.ts`: The `@rasenganjs/router/turbo-stream` export: turbo-stream, vendored, with our plugins.
 
 ## 3. The server framework
 

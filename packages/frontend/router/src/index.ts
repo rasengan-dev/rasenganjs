@@ -25,6 +25,10 @@ export type {
 } from './model/types.js';
 export { RouterComponent } from './model/router-component.js';
 export { DefaultLayout, isDefaultLayout } from './model/default-layout.js';
+export {
+  RouteErrorResponse,
+  isRouteErrorResponse,
+} from './model/route-error-response.js';
 
 // Route building
 export {

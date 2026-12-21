@@ -87,9 +87,10 @@ ticket ([docs/tickets/rfc-0018/](tickets/rfc-0018/README.md)). Its main entry po
 (`RouterComponent` and the types of pages, layouts and loaders) and route building (`defineRouter()`,
 `flatRoutes()`), which `rasengan` re-exports unchanged, the compilation of a router into its route tree
 (`compileRouter()`, `listPaths()`), and the page matcher (`createMatcher()`), which the structural 404 guard of
-`rasengan` uses. Its other entry points (`./react`, `./client`, `./server`,
-`./vite`, `./turbo-stream`) are empty for now, and `rasengan` still renders pages with React Router until the
-cutover.
+`rasengan` uses. `./turbo-stream` holds turbo-stream, vendored from React Router, with the plugins of the data
+protocol (route error responses, sanitized errors, a time limit on pending promises). Its other entry points
+(`./react`, `./client`, `./server`, `./vite`) are empty for now, and `rasengan` still renders pages with React Router
+until the cutover.
 
 ### 2.2 The server framework
 

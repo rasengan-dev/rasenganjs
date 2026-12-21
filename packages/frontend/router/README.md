@@ -6,8 +6,8 @@ The router of [Rasengan.js](https://rasengan.dev): the route model, the matcher,
 and the React bindings. It replaces React Router inside the `rasengan` package.
 
 > **Work in progress.** This package is being built in steps, following
-> [RFC-0018](https://github.com/rasengan-dev/rasenganjs/blob/main/docs/proposals/RFC-0018-Rasengan-Router.md). Its
-> entry points are empty for now. Applications keep importing routing from `rasengan`, which re-exports the
+> [RFC-0018](https://github.com/rasengan-dev/rasenganjs/blob/main/docs/proposals/RFC-0018-Rasengan-Router.md). Some
+> of its entry points are still empty. Applications keep importing routing from `rasengan`, which re-exports the
 > router's public interface.
 
 ## Entry points
@@ -23,4 +23,6 @@ and the React bindings. It replaces React Router inside the `rasengan` package.
 
 ## License
 
-MIT
+MIT. `@rasenganjs/router/turbo-stream` vendors turbo-stream version 2 (by Jacob Ebey, MIT) from React Router's copy
+(React Router 8.5.5, MIT), and parts of the matcher are adapted from React Router. Their notices are in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

@@ -2,4 +2,5 @@ node_modules
 build
 dist
 apps/docs/**/*.mdx
-apps/docs-v2/**/*.mdx
+apps/docs-v2/**/*.mdx# Vendored code, kept as close as possible to its source
+packages/frontend/router/src/turbo-stream/vendor
