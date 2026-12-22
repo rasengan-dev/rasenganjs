@@ -1,8 +1,21 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+// @vitest-environment jsdom
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { errorStore } from '../../../error-overlay/error-store.js';
+import {
+  installBridge,
+  type InstalledBridge,
+} from '../../../devtools/install.js';
+
+// The store is a view of the bridge, which the page installs first
+let installed: InstalledBridge;
 
 beforeEach(() => {
+  installed = installBridge();
   errorStore.clearAll();
+});
+
+afterEach(() => {
+  installed.uninstall();
 });
 
 describe('errorStore', () => {
@@ -21,15 +34,15 @@ describe('errorStore', () => {
     expect(second.id).toBeGreaterThan(first.id);
   });
 
-  it('addError() defaults source to "global"', () => {
+  it('addError() defaults source to "runtime"', () => {
     errorStore.addError(new Error('x'));
-    expect(errorStore.getErrors()[0].source).toBe('global');
+    expect(errorStore.getErrors()[0].source).toBe('runtime');
   });
 
   it('addError() accepts an explicit source and componentStack', () => {
-    errorStore.addError(new Error('x'), 'react', 'at <App>');
+    errorStore.addError(new Error('x'), 'render', 'at <App>');
     const entry = errorStore.getErrors()[0];
-    expect(entry.source).toBe('react');
+    expect(entry.source).toBe('render');
     expect(entry.componentStack).toBe('at <App>');
   });
 
@@ -70,5 +83,16 @@ describe('errorStore', () => {
     errorStore.addError(new Error('x'));
 
     expect(listener).not.toHaveBeenCalled();
+  });
+
+  it('getErrors() gives the same array while nothing changes', () => {
+    errorStore.addError(new Error('x'));
+    expect(errorStore.getErrors()).toBe(errorStore.getErrors());
+  });
+
+  it('is empty without a bridge', () => {
+    installed.uninstall();
+    errorStore.addError(new Error('x'));
+    expect(errorStore.getErrors()).toEqual([]);
   });
 });

@@ -74,18 +74,18 @@ Level 1
 
 Level 2
   @rasenganjs/devtools     needs router
-  rasengan                 needs futon, runtime, router
   @rasenganjs/serve        needs futon, runtime
   @rasenganjs/server       needs futon, runtime (validators only as a peer dependency)
 
 Level 3
-  @rasenganjs/sitemap      needs rasengan
+  rasengan                 needs futon, runtime, router, devtools
   @rasenganjs/drizzle      needs futon, server
   @rasenganjs/openapi      needs futon, server, validators
   @rasenganjs/queue        needs server
   @rasenganjs/ws           needs server, runtime
 
 Level 4
+  @rasenganjs/sitemap      needs rasengan
   @rasenganjs/io           needs runtime, server, ws
 
 Last

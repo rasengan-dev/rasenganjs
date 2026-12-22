@@ -122,9 +122,10 @@ points:
 `@rasenganjs/devtools` (`packages/frontend/devtools`, version 0.1.0) will show the developer tools in the browser, in
 development only ([RFC-0019](proposals/RFC-0019-Devtools.md),
 [Decision 0030](decisions/0030-rasengan-records-devtools-show.md)). It depends on `@rasenganjs/router`, and on React
-as a peer dependency. It never imports `rasengan`: it reads the bridge, an object on `globalThis` whose type
-(`DevtoolsBridge`) it exports. Today it only holds that contract: `rasengan` does not install the bridge yet, and
-nothing loads the package.
+as a peer dependency; `rasengan` depends on it. It never imports `rasengan`: it reads the bridge, an object on
+`globalThis` whose type (`DevtoolsBridge`) it exports. `rasengan` installs the bridge in development and loads the
+package (section 3.3), which shows nothing yet: the error overlay of `rasengan` still shows the errors, read from the
+bridge.
 
 ### 2.2 The server framework
 
@@ -293,7 +294,23 @@ the browser router with it; pages generated at build time carry the same hydrati
 that router. With server rendering React hydrates the existing markup, from the position in React's tree that the
 server wrote on the root element (`data-rg-position`), so that `useId()` gives the same identifiers on both sides; as
 a single-page application it renders from scratch. `MetadataProvider` updates the document head on each navigation.
-In development, `RouterProvider` gives the errors of routes to the error overlay (`onError`).
+In development, `RouterProvider` gives the errors of routes to the bridge of the devtools (`onError`).
+
+**The devtools in development** ([Decision 0031](decisions/0031-devtools-load-on-their-own-in-development.md)). The
+first script of the document is `/@id/virtual:rasengan/devtools`, then come the client of Vite, the React Refresh
+preamble and `/src/index`; the error page of the server and the shell of a single-page application have the same
+order. The virtual module, given by `devtoolsPlugin()` to the development server only, imports the client of Vite, so
+that both run in one step: between two module scripts the browser may already handle the error Vite sends when a
+module cannot be transformed. It installs the **bridge** on `globalThis` under `Symbol.for('rasengan.devtools')`,
+with its listeners: `error` in the capture phase (a script that fails to load is a `startup` error),
+`unhandledrejection`, and `vite:error` through its own `import.meta.hot` (a `build` error). The bridge keeps an error
+log, where the same source, message and first stack frame make one entry that counts its occurrences, and the last
+200 events. Once the document is parsed, the module imports `@rasenganjs/devtools`, found from the folder of
+`rasengan` and optimized by Vite from the start. `renderApp()` then records hydration errors (`onRecoverableError`),
+the error of a page the server could not render, and, after `hydrate()`, the router and its compiled routes
+(`bridge.app`). Every call from the application to the bridge goes through `withBridge()`: without a bridge it does
+nothing, and a failure of the bridge stays in the console. The error overlay reads its errors from the bridge
+(`errorStore`).
 
 **Client navigation** ([Decision 0027]). The browser engine runs navigations; `hydrate()` gives it
 `createDataStrategy()` as its `dataStrategy`, which decides how the loaders of the routes to load run:

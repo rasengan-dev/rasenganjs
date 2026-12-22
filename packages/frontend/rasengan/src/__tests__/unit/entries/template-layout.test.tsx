@@ -69,6 +69,13 @@ describe('TemplateLayout', () => {
     expect(html).toContain('routed content');
   });
 
+  it('loads no devtools outside development', () => {
+    const html = renderToStaticMarkup(
+      <TemplateLayout Template={RawTemplate} isSpaMode={false} />
+    );
+    expect(html).not.toContain('virtual:rasengan/devtools');
+  });
+
   it('renders no app content in the body when App is not provided', () => {
     const html = renderToStaticMarkup(
       <TemplateLayout Template={RawTemplate} />
@@ -97,6 +104,25 @@ describe('TemplateLayout', () => {
       expect(preamble).toBeGreaterThan(-1);
       expect(entry).toBeGreaterThan(preamble);
       expect(html).not.toMatch(/src="\/src\/index"[^>]*async/);
+    });
+
+    // RFC-0019, ticket 03: the bridge records the errors of the first module,
+    // and the error Vite sends while the page loads
+    it('loads the devtools first, before the client of Vite', () => {
+      for (const isSpaMode of [false, true]) {
+        const html = renderToStaticMarkup(
+          <TemplateLayout Template={RawTemplate} isSpaMode={isSpaMode} />
+        );
+
+        const devtools = html.indexOf(
+          '<script type="module" src="/@id/virtual:rasengan/devtools">'
+        );
+        const client = html.indexOf('src="/@vite/client"');
+        const entry = html.indexOf('src="/src/index"');
+        expect(devtools).toBeGreaterThan(-1);
+        expect(client).toBeGreaterThan(devtools);
+        expect(entry).toBeGreaterThan(client);
+      }
     });
 
     it('writes the entry once in single-page application mode', () => {

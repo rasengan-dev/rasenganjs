@@ -20,7 +20,7 @@ export class ErrorBoundaryFallback extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
-    errorStore.addError(error, 'react', info.componentStack);
+    errorStore.addError(error, 'render', info.componentStack ?? undefined);
   }
 
   render(): ReactNode {

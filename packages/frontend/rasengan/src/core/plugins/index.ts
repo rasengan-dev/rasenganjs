@@ -1,4 +1,4 @@
-import { ResolvedConfig, type Plugin } from 'vite';
+import { normalizePath, ResolvedConfig, type Plugin } from 'vite';
 import path, { resolve } from 'path';
 import fs from 'fs';
 import { loadModuleSSR } from '../config/utils/load-modules.js';
@@ -6,7 +6,7 @@ import { AppConfig, AppConfigFunctionAsync } from '../config/type.js';
 import { detectDeploymentPlatform, resolveBuildOptions } from '../../server.js';
 import { renderIndexHTML } from '../../server/build/rendering.js';
 import { createVirtualModule } from '../../server/virtual/index.js';
-import { pathToFileURL } from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
 import { preRenderApp } from '../../server/node/pre-render.js';
 import { isRouteModule, removeServerExports } from '@rasenganjs/router/vite';
 
@@ -131,6 +131,91 @@ function removeServerExportsPlugin(): Plugin {
       return result ? { code: result.code, map: null } : null;
     },
   };
+}
+
+/** The package of the devtools interface, a dependency of `rasengan`. */
+const DEVTOOLS_PACKAGE = '@rasenganjs/devtools';
+
+/**
+ * The devtools in development (RFC-0019, section 2, [Decision 0031]): the
+ * virtual module `virtual:rasengan/devtools`, which `TemplateLayout` loads
+ * before the entry of the application. It installs the bridge, then loads the
+ * interface without waiting for it. A build never resolves it.
+ */
+export function devtoolsPlugin(): Plugin {
+  const { id: virtualModuleId, resolvedId } = createVirtualModule('devtools');
+
+  // A file of `rasengan`: the application may not depend on the devtools
+  // itself, and with pnpm they are only found from the folder of `rasengan`
+  const rasenganFile = fileURLToPath(import.meta.url);
+  const installFile = normalizePath(
+    fileURLToPath(new URL('../../devtools/install.js', import.meta.url))
+  );
+
+  return {
+    name: 'vite-plugin-rasengan-devtools',
+    apply: 'serve',
+
+    config() {
+      // Optimized from the start: discovered on the first visit, the
+      // dependency would make Vite reload the page
+      return {
+        optimizeDeps: { include: [`rasengan > ${DEVTOOLS_PACKAGE}`] },
+      };
+    },
+
+    resolveId(id, importer) {
+      if (id === virtualModuleId) return resolvedId;
+      if (id === DEVTOOLS_PACKAGE && importer === resolvedId) {
+        return this.resolve(id, rasenganFile, { skipSelf: true });
+      }
+    },
+
+    load(id) {
+      if (id !== resolvedId) return;
+      return devtoolsModuleCode(installFile, readRasenganVersion());
+    },
+  };
+}
+
+/** The code of `virtual:rasengan/devtools`. */
+export function devtoolsModuleCode(installFile: string, version: string) {
+  return `
+import { installBridge } from ${JSON.stringify(installFile)};
+
+installBridge({ hot: import.meta.hot, version: ${JSON.stringify(version)} });
+
+// Once the module scripts of the document have run, the refresh preamble of
+// React included: the interface never delays the application
+function loadInterface() {
+  import(${JSON.stringify(DEVTOOLS_PACKAGE)})
+    .then(({ getBridge, mountDevtools }) => {
+      const bridge = getBridge();
+      if (bridge) mountDevtools(bridge);
+    })
+    .catch((error) => {
+      console.error('[rasengan] The devtools could not load:', error);
+    });
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', loadInterface, { once: true });
+} else {
+  loadInterface();
+}
+`;
+}
+
+/** The version of this copy of `rasengan`, or an empty string. */
+function readRasenganVersion(): string {
+  try {
+    const file = fileURLToPath(
+      new URL('../../../package.json', import.meta.url)
+    );
+    return JSON.parse(fs.readFileSync(file, 'utf-8')).version ?? '';
+  } catch {
+    return '';
+  }
 }
 
 function flatApiRoutesPlugin(): Plugin {
@@ -505,4 +590,5 @@ export const plugins: Plugin[] = [
   flatRoutesPlugin(),
   flatApiRoutesPlugin(),
   removeServerExportsPlugin(),
+  devtoolsPlugin(),
 ];

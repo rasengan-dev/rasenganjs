@@ -74,6 +74,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@rasenganjs/devtools": "workspace:^",
     "@rasenganjs/futon": "workspace:^",
     "@rasenganjs/router": "workspace:*",
     "@rasenganjs/runtime": "workspace:^",

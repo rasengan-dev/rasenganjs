@@ -13,6 +13,7 @@ import {
 import { Outlet, useRevalidator } from '../../index.js';
 import type { AppProps } from '../../core/types.js';
 import { renderErrorPage } from '../../entries/server/error-template.js';
+import { installBridge, type InstalledBridge } from '../../devtools/install.js';
 
 const App: FunctionComponent<AppProps> = ({ Component, children }) => (
   <Component>{children}</Component>
@@ -44,7 +45,12 @@ function makeRouter(loader?: PageComponent['loader']) {
   return router;
 }
 
-/** Starts an application in the browser, with a new copy of its modules. */
+let installed: InstalledBridge | undefined;
+
+/**
+ * Starts an application in the browser, with a new copy of its modules. The
+ * bridge comes first, as the script of `virtual:rasengan/devtools` does.
+ */
 async function start({
   app = App,
   router = Promise.resolve(makeRouter()),
@@ -60,6 +66,7 @@ async function start({
   window.__RASENGAN_SPA_MODE__ = !hydrates;
 
   vi.resetModules();
+  installed = installBridge();
   const { default: renderApp } = await import('../../entries/client/render.js');
   const { errorStore } = await import('../../error-overlay/index.js');
 
@@ -95,6 +102,8 @@ beforeEach(() => {
 afterEach(() => {
   window.removeEventListener('error', ignore);
   delete window.__RASENGAN_SSR_ERROR__;
+  installed?.uninstall();
+  installed = undefined;
   vi.restoreAllMocks();
 });
 
@@ -106,7 +115,7 @@ describe('errors in development', () => {
     expect(document.querySelector('#page')).not.toBeNull();
 
     await act(async () => void throwInWindow(new Error('late')));
-    expect(errors()).toEqual([{ message: 'late', source: 'global' }]);
+    expect(errors()).toEqual([{ message: 'late', source: 'runtime' }]);
   });
 
   it.fails('gap 1, ticket 05: an error leaves once it is fixed', async () => {
@@ -132,23 +141,20 @@ describe('errors in development', () => {
     expect(errors()).toEqual([]);
   });
 
-  it.fails(
-    'gap 2, ticket 03: an error thrown before the first render is kept',
-    async () => {
-      let settle!: (router: RouterComponent) => void;
-      const { started, errors } = await start({
-        router: new Promise((resolve) => (settle = resolve)),
-      });
+  it('gap 2, ticket 03: an error thrown before the first render is kept', async () => {
+    let settle!: (router: RouterComponent) => void;
+    const { started, errors } = await start({
+      router: new Promise((resolve) => (settle = resolve)),
+    });
 
-      throwInWindow(new Error('early'));
-      settle(makeRouter());
-      await started;
+    throwInWindow(new Error('early'));
+    settle(makeRouter());
+    await started;
 
-      expect(errors().map(({ message }) => message)).toEqual(['early']);
-    }
-  );
+    expect(errors().map(({ message }) => message)).toEqual(['early']);
+  });
 
-  it.fails('gap 3, ticket 03: a hydration error is kept', async () => {
+  it('gap 3, ticket 03: a hydration error is kept', async () => {
     const { started, errors } = await start({
       app: () => <p>browser</p>,
       html: '<p>server</p>',
@@ -160,21 +166,18 @@ describe('errors in development', () => {
     expect(errors()).toHaveLength(1);
   });
 
-  it.fails(
-    'gap 4, ticket 03: an error that repeats makes one entry',
-    async () => {
-      const { started, errors } = await start();
-      await started;
+  it('gap 4, ticket 03: an error that repeats makes one entry', async () => {
+    const { started, errors } = await start();
+    await started;
 
-      const error = new Error('again');
-      await act(async () => {
-        throwInWindow(error);
-        throwInWindow(error);
-      });
+    const error = new Error('again');
+    await act(async () => {
+      throwInWindow(error);
+      throwInWindow(error);
+    });
 
-      expect(errors()).toHaveLength(1);
-    }
-  );
+    expect(errors()).toHaveLength(1);
+  });
 
   it.fails('gap 5, ticket 04: an error of the server says so', async () => {
     window.__RASENGAN_SSR_ERROR__ = { name: 'Error', message: 'no page' };

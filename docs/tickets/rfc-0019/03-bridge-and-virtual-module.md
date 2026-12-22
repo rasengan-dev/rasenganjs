@@ -56,6 +56,41 @@ script of its own. The current overlay stays, and reads its errors from the brid
 - `docs/code-tour.md`: the new folder and the virtual module.
 - `docs/running/releasing.md`: `rasengan` now needs `@rasenganjs/devtools`, so it moves down one release level.
 
+## Differences from the plan
+
+Recorded when the ticket was done, for follow-up.
+
+- **The script of the devtools comes first, before the client of Vite**, not after the refresh preamble. Between two
+  module scripts, the browser may handle the error that Vite sends when a module cannot be transformed: placed after
+  the client, the bridge missed it on the first load. The virtual module imports the client of Vite (for
+  `import.meta.hot`), so both now run in one step. To keep the interface after the preamble, the virtual module
+  imports `@rasenganjs/devtools` once the document is parsed (`DOMContentLoaded`). Fast Refresh still works in
+  `rasengan-router-demo`.
+- **Provisional sources**, until ticket 04: an uncaught error, a rejected promise and the error of a page the server
+  could not render are `runtime`; every error given by `RouterProvider` is `loader`; `ErrorBoundaryFallback` gives
+  `render`. The new listeners already give `build` (`vite:error`), `startup` (a script that fails to load) and
+  `hydration`. `isBlocking()` follows the table of section 7 and is already in the bridge: ticket 04 checks it row by
+  row.
+- **For ticket 04, to check**: on the error page of the server, the inline module script that sets
+  `__RASENGAN_SSR_ERROR__` comes after `/src/index` in the document, so `renderApp()` may read it before it is set.
+- **The error page writes `/src/index` twice**: a failed start makes one `startup` entry counted twice.
+- **`compileRouter()` runs a second time** in development, for `bridge.app.routes`: `hydrate()` does not return its
+  compiled routes.
+
+Checks:
+
+- A syntax error in `src/main.tsx` of `rasengan-router-demo` gives two entries in the bridge, the message of Vite
+  (`build`) and the script that failed (`startup`), on three reloads out of three, although the application did not
+  start.
+- In an application installed from packed tarballs, where `rasengan` is a real folder of `node_modules` and the
+  application does not depend on `@rasenganjs/devtools`: the devtools are found from `rasengan`, optimized from the
+  start (no reload on the first visit), and `vite:error` reaches the bridge.
+- The single-page application shell and the error page have the script first. `hydrate-document.test.tsx` passes:
+  `useId()` gives the same identifiers.
+- Time to hydrate `file-based-routing` in development, from the start of the navigation to the end of `renderApp()`,
+  over six loads after a first one: before, 284, 205, 132, 154, 297 and 151 milliseconds (median 180); after, 144,
+  185, 255, 95, 99 and 129 milliseconds (median 137). The difference is within the noise of the measure.
+
 ## Commit
 
 `feat(rasengan): record errors before the application starts`

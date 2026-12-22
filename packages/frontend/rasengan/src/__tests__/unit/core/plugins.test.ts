@@ -1,8 +1,12 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { plugins } from '../../../core/plugins/index.js';
+import {
+  devtoolsModuleCode,
+  devtoolsPlugin,
+  plugins,
+} from '../../../core/plugins/index.js';
 
 // Only `plugins` (loadRasenganGlobal, flatRoutesPlugin,
 // flatApiRoutesPlugin — see core/plugins/index.ts's own `plugins[]`
@@ -117,5 +121,58 @@ describe('flatApiRoutesPlugin', () => {
       'virtual:rasengan/api-router'
     );
     expect(resolved).toBe('\0virtual:rasengan/api-router');
+  });
+});
+
+// RFC-0019, ticket 03
+describe('devtoolsPlugin', () => {
+  const plugin = devtoolsPlugin();
+
+  it('applies to the development server only', () => {
+    expect(plugin.apply).toBe('serve');
+  });
+
+  it('optimizes the devtools from the start, found from rasengan', () => {
+    const config: any = (plugin.config as Function)();
+    expect(config.optimizeDeps.include).toEqual([
+      'rasengan > @rasenganjs/devtools',
+    ]);
+  });
+
+  it('resolves its own virtual module id', () => {
+    const resolved = (plugin.resolveId as Function)(
+      'virtual:rasengan/devtools'
+    );
+    expect(resolved).toBe('\0virtual:rasengan/devtools');
+  });
+
+  it('resolves the devtools from the folder of rasengan', async () => {
+    const resolve = vi.fn(async () => ({ id: '/devtools.js' }));
+    const resolved = await (plugin.resolveId as Function).call(
+      { resolve },
+      '@rasenganjs/devtools',
+      '\0virtual:rasengan/devtools'
+    );
+
+    expect(resolved).toEqual({ id: '/devtools.js' });
+    const [, importer] = resolve.mock.calls[0] as unknown as [string, string];
+    expect(importer).toMatch(/core[\\/]plugins[\\/]index\.ts$/);
+  });
+
+  it('installs the bridge before it loads the interface', () => {
+    const code = devtoolsModuleCode(
+      '/rasengan/dist/devtools/install.js',
+      '2.0.0'
+    );
+
+    const install = code.indexOf('installBridge({ hot: import.meta.hot');
+    const load = code.indexOf('import("@rasenganjs/devtools")');
+    expect(code).toContain("addEventListener('DOMContentLoaded'");
+    expect(code).toContain(
+      'import { installBridge } from "/rasengan/dist/devtools/install.js"'
+    );
+    expect(code).toContain('version: "2.0.0"');
+    expect(install).toBeGreaterThan(-1);
+    expect(load).toBeGreaterThan(install);
   });
 });

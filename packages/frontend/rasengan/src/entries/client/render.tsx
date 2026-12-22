@@ -2,10 +2,12 @@ import { hydrateRoot, createRoot } from 'react-dom/client';
 import { StrictMode, FunctionComponent } from 'react';
 import { type AppProps } from '../../core/index.js';
 import { RootComponent } from '../template.js';
-import { RouterComponent } from '@rasenganjs/router';
+import { compileRouter, RouterComponent } from '@rasenganjs/router';
 import { atServerPosition } from '../tree-position.js';
 import { createClientRouter } from './router.js';
-import { ErrorOverlayProvider, errorStore } from '../../error-overlay/index.js';
+import { isStaticBuild } from '@rasenganjs/router/client';
+import { ErrorOverlayProvider } from '../../error-overlay/index.js';
+import { withBridge } from '../../devtools/bridge.js';
 
 const isSpaMode = Boolean(window.__RASENGAN_SPA_MODE__);
 
@@ -16,13 +18,10 @@ export default async function renderApp(
     reactStrictMode?: boolean;
   }
 ) {
-  // Forward SSR errors to the error overlay
+  // The error of a page the server could not render
   const ssrError = window.__RASENGAN_SSR_ERROR__;
   if (ssrError) {
-    const err = new Error(ssrError.message);
-    err.name = ssrError.name;
-    err.stack = ssrError.stack;
-    errorStore.addError(err, 'global');
+    withBridge((bridge) => bridge.report(ssrError, 'runtime'));
   }
 
   // Get root element
@@ -41,11 +40,23 @@ export default async function renderApp(
     (import.meta as { env?: { DEV?: boolean } }).env?.DEV === true;
 
   // Start the router from the page of the server
-  const ClientRouter = await createClientRouter(RasenganRouter, {
-    isSpaMode,
-    preload: !ssrError,
-    devMode,
-  });
+  const { router, Component: ClientRouter } = await createClientRouter(
+    RasenganRouter,
+    { isSpaMode, preload: !ssrError, devMode }
+  );
+
+  // The devtools read the router from here on (RFC-0019, section 3)
+  withBridge((bridge) =>
+    bridge.setApp({
+      router,
+      routes: compileRouter(RasenganRouter),
+      mode: isSpaMode
+        ? 'single-page'
+        : isStaticBuild(window)
+          ? 'static'
+          : 'server',
+    })
+  );
 
   // Generate app tree
   const appContent = options.reactStrictMode ? (
@@ -76,10 +87,7 @@ export default async function renderApp(
         console.error(error);
         console.error(errorInfo);
       },
-      onRecoverableError(error, errorInfo) {
-        console.error(error);
-        console.error(errorInfo);
-      },
+      onRecoverableError: reportRecoverableError,
     }).render(appTree);
   } else {
     // SSR markup present, hydrate instead of re-rendering
@@ -87,10 +95,24 @@ export default async function renderApp(
       onCaughtError: (error) => {
         console.error(error);
       },
-      onRecoverableError(error, errorInfo) {
-        console.error(error);
-        console.error(errorInfo);
-      },
+      onRecoverableError: reportRecoverableError,
     });
   }
+}
+
+/**
+ * An error React recovered from, a markup that differs at hydration most of
+ * the time: to the console, and to the devtools.
+ */
+function reportRecoverableError(
+  error: unknown,
+  errorInfo: { componentStack?: string }
+) {
+  console.error(error);
+  console.error(errorInfo);
+  withBridge((bridge) =>
+    bridge.report(error, 'hydration', {
+      componentStack: errorInfo.componentStack,
+    })
+  );
 }

@@ -14,6 +14,9 @@ import {
 import { isServerMode, ServerMode } from '../../server/runtime/mode.js';
 import { ErrorBoundaryFallback } from '../../error-overlay/ErrorBoundaryFallback.js';
 
+/** The virtual module of the devtools, given by `devtoolsPlugin()`. */
+const DEVTOOLS_SCRIPT = '/@id/virtual:rasengan/devtools';
+
 export const TemplateLayout = ({
   StaticRouterComponent,
   metadata,
@@ -51,6 +54,13 @@ export const TemplateLayout = ({
       window.__vite_plugin_react_preamble_installed__ = true
     `;
 
+    // The devtools come first (RFC-0019, section 2): their bridge records the
+    // errors of the application from its first module on. Their module imports
+    // the client of Vite, so that both run in one step: between two module
+    // scripts, the browser may already handle the error Vite sends when a
+    // module of the application cannot be transformed. The interface loads
+    // once the document is parsed, after the refresh preamble.
+    //
     // The entry comes after the refresh preamble, as a plain module script:
     // module scripts run in document order once the document is parsed, so
     // the preamble always runs first. An `async` entry (React's
@@ -59,6 +69,7 @@ export const TemplateLayout = ({
     // same way, from the manifest.
     viteScripts = (
       <React.Fragment>
+        <script type="module" src={DEVTOOLS_SCRIPT} />
         <script type="module" src="/@vite/client" />
         <script
           type="module"
