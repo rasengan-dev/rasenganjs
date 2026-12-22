@@ -40,6 +40,11 @@ export type {
   Blocker,
   BlockerFunction,
   GetScrollRestorationKeyFunction,
+  NavigationTrigger,
+  RouterEvent,
+  RouterLoaderEvent,
+  RouterNavigationEvent,
+  RouterObserver,
 } from './client/router.js';
 export { applyScroll } from './client/scroll.js';
 export type { ScrollState } from './client/scroll.js';

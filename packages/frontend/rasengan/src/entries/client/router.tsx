@@ -2,7 +2,11 @@
 // it from the page the server wrote.
 import type { FunctionComponent } from 'react';
 import type { RouterComponent } from '@rasenganjs/router';
-import { hydrate, type Router } from '@rasenganjs/router/client';
+import {
+  hydrate,
+  type Router,
+  type RouterObserver,
+} from '@rasenganjs/router/client';
 import {
   isRouteErrorResponse,
   RouterProvider,
@@ -49,6 +53,15 @@ export const showInDevtools: RouterErrorHandler = (
   });
 };
 
+/**
+ * Each navigation and each loader goes to the event log of the devtools
+ * (RFC-0019, section 4). The events of the router have the shape of the
+ * bridge's.
+ */
+const recordInDevtools: RouterObserver = (event) => {
+  withBridge((bridge) => bridge.record(event));
+};
+
 /** A fixed render error leaves the devtools (RFC-0019, section 8). */
 const renderedInDevtools = (routeId: string) => {
   withBridge((bridge) => bridge.routeRendered(routeId));
@@ -63,6 +76,7 @@ export async function createClientRouter(
     // Otherwise the page says whether it was generated at build time
     static: isSpaMode || undefined,
     preload,
+    observe: devMode ? recordInDevtools : undefined,
   });
 
   const Component = () => (

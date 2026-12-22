@@ -4,6 +4,8 @@
 
 - **rasengan:** in development, page and data responses carry the duration of each loader in `Server-Timing`
   (RFC-0019, ticket 08).
+- **rasengan:** in development, the router reports each navigation and each loader to the devtools (RFC-0019,
+  ticket 09).
 - **rasengan:** in development, errors show in the popup of `@rasenganjs/devtools`, which opens only for an error that
   leaves the page without content, and the error overlay of `rasengan` is removed (`ErrorOverlay`,
   `ErrorOverlayProvider`, `error-overlay.css`). `ErrorBoundaryFallback` stays, and gives what it catches to the

@@ -376,17 +376,20 @@ describe('the source of each error', () => {
     });
     await started;
 
+    // The loader events of the router are there too (ticket 09)
     await vi.waitFor(() =>
-      expect(installed!.bridge.events.entries).toEqual([
-        expect.objectContaining({ type: 'not-found', path: '/' }),
-      ])
+      expect(
+        installed!.bridge.events.entries.filter(
+          (event) => event.type === 'not-found'
+        )
+      ).toEqual([expect.objectContaining({ type: 'not-found', path: '/' })])
     );
     expect(recorded()).toEqual([]);
     // The default error boundary shows the not-found page, not a blank one
     expect(document.body.textContent).toContain('Page not found');
   });
 
-  it('redirect() is neither an error nor an event', async () => {
+  it('redirect() is not an error, and not a not-found event', async () => {
     const router = makeRouter(async () => {
       if (window.location.pathname === '/') throw redirect('/elsewhere');
       return { props: {} };
@@ -395,6 +398,11 @@ describe('the source of each error', () => {
     await started;
 
     expect(recorded()).toEqual([]);
-    expect(installed!.bridge.events.entries).toEqual([]);
+    // The router reports what it did (ticket 09): a redirect, no `not-found`
+    const events = installed!.bridge.events.entries;
+    expect(events.some((event) => event.type === 'not-found')).toBe(false);
+    expect(events).toContainEqual(
+      expect.objectContaining({ type: 'loader', outcome: 'redirect' })
+    );
   });
 });

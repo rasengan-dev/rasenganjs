@@ -324,7 +324,11 @@ an error log, where the same source, message and first stack frame make one entr
 last 200 events. Once the document is parsed, the module imports `@rasenganjs/devtools`, found from the folder of
 `rasengan` and optimized by Vite from the start. `renderApp()` then records hydration errors (`onRecoverableError`), the
 error of a page the server could not render (a `server` error, set by a classic script of the error page, its JSON
-escaped as the hydration data is), and, after `hydrate()`, the router and its compiled routes (`bridge.app`). Every call
+escaped as the hydration data is), and, after `hydrate()`, the router and its compiled routes (`bridge.app`). The
+bridge is also the `observe` function of `hydrate()` ([Decision 0033]): the engine reports each navigation (from, to,
+`link`, `history` or `revalidate`, then `committed`, `interrupted` or `redirected`) and the loader of each route of
+it (server or browser, the duration of a loader of the browser, `data`, `error`, `redirect` or `kept`) into the event
+log. The first load reports only the loaders it runs. Every call
 from the application to the bridge goes through `withBridge()`: without a bridge it does nothing, and a failure of the
 bridge stays in the console.
 

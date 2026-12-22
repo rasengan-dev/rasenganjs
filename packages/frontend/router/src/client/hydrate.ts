@@ -8,7 +8,7 @@ import { createBrowserRouter, type ReactRoute } from '../react/route.js';
 import { createReactRoutes } from '../react/rasengan/routes.js';
 import { createDataStrategy } from './data-strategy.js';
 import { isStaticBuild, readHydrationData } from './hydration.js';
-import type { Router } from './router.js';
+import type { Router, RouterObserver } from './router.js';
 
 export interface HydrateOptions {
   /**
@@ -22,6 +22,11 @@ export interface HydrateOptions {
    * then matches what the server rendered.
    */
   preload?: boolean;
+  /**
+   * Follows each navigation and each loader: `rasengan` gives the bridge of
+   * its devtools in development (RFC-0019, section 4).
+   */
+  observe?: RouterObserver;
 }
 
 /**
@@ -43,6 +48,7 @@ export async function hydrate(
 
   return createBrowserRouter(routes, {
     hydrationData,
+    observe: options.observe,
     dataStrategy: createDataStrategy({
       static: options.static ?? isStaticBuild(window),
     }),
