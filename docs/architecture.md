@@ -224,6 +224,7 @@ Request
           → an error? → kept for the nearest error boundary, with its status (notFound(): 404,
             any other error: 500, sanitized in production)
           → merge the headers of the routes, from the root to the leaf
+          → development only: add the duration of each loader to "Server-Timing"
           → render: renderPage() gives the result to createStaticRouter() and RouterProvider, of
             @rasenganjs/router/react,
             TemplateLayout builds the document, renderToReadableStream streams it, with the
@@ -247,10 +248,19 @@ adapters) install the same two steps: one implementation of page and data reques
 - Errors are sanitized in production, including those of promises that reject after the response started.
 - Anyone can send a data request: a loader checks authentication itself, like an API route.
 
+**Loader durations** ([Decision 0033]). With its `timing` option, which the development server turns on and
+production leaves off, `pages()` measures each loader, without the time to load its module, and adds one entry per
+loader to the `Server-Timing` header of documents and data responses, redirects included:
+`loader;desc="<route identifier, percent-encoded>";dur=<milliseconds>`. The entries follow a `Server-Timing` the
+routes set. The not-found route, routes without a loader and routes that `_routes` leaves out have none, and a
+promise that streams after the response started is not measured. The devtools read them (RFC-0019, ticket 11), and
+so does the network tab of the browser.
+
 The browser sends them on client navigation (section 3.3).
 
 [Decision 0027]: decisions/0027-page-data-travels-in-turbo-stream.md
 [Decision 0029]: decisions/0029-route-modules-keep-rasengan-conventions.md
+[Decision 0033]: decisions/0033-the-router-reports-what-it-does.md
 [RFC-0018]: proposals/RFC-0018-Rasengan-Router.md
 
 ### 3.2 A static site generated at build time

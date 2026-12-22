@@ -14,7 +14,7 @@ One ticket, one commit. Update a ticket's line when it starts and when it ends.
 | [05]   | Errors leave once they are fixed                                   | 04         | Done  |
 | [06]   | The interface root and the floating button                         | 03         | Done  |
 | [07]   | The error popup replaces the overlay                               | 04, 05, 06 | Done  |
-| [08]   | Loader durations from the server                                   | None       | To do |
+| [08]   | Loader durations from the server                                   | None       | Done  |
 | [09]   | Observe navigations and loaders in the browser engine              | None       | To do |
 | [10]   | The panel, the Errors tab and the preferences                      | 07         | To do |
 | [11]   | The Route tab                                                      | 08, 09, 10 | To do |

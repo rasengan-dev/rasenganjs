@@ -42,7 +42,7 @@ type ServerError = Error & { code: string };
  * The page handler of the development server: `pages()` (RFC-0018, ticket
  * 06), with the router and the render entry imported through the dev
  * server's module runner on each request, so that edits are picked up. Errors
- * are not sanitized.
+ * are not sanitized, and the durations of the loaders go in `Server-Timing`.
  * @param viteDevServer
  * @param options
  */
@@ -66,6 +66,9 @@ function createDevPagesHandler(
       return renderPage(page, render);
     },
     sanitizeErrors: false,
+    // The duration of each loader, in `Server-Timing`, for the devtools and
+    // the network tab of the browser (RFC-0019, section 4)
+    timing: true,
     onError(error) {
       if (error instanceof Error) viteDevServer.ssrFixStacktrace(error);
       console.error(error);
