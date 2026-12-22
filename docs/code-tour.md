@@ -83,6 +83,8 @@ packages: it changes neither the npm name nor the release tag (see [releasing](r
 - `error-overlay/`: The error overlay shown in development. Its style sheet is copied to `dist/` by the build script.
 - `entries/template.tsx`: The components of the document template (`HeadComponent`, `BodyComponent`,
   `ScriptComponent`) and `RootComponent`, which renders the router.
+- `entries/tree-position.tsx`: Keeps the `useId()` of the server in the browser. `RootElement` writes the position of
+  the root element in React's tree, `atServerPosition()` hydrates the application from that position.
 - `entries/client/`: `render.tsx`: `renderApp()`, hydration or first render in the browser. `router.tsx`:
   `createClientRouter()`, which starts the router with `hydrate()` and gives its errors to the error overlay.
 - `entries/server/`: `TemplateLayout` (the full HTML document), `render()` (streaming or static), the error page.
@@ -326,9 +328,6 @@ application). They depend on the workspace packages, so a change can be tried ri
 - **Dependency injection reads constructor parameter names.** It relies on `Function.prototype.toString()`, so
   any tool that renames identifiers breaks it. The server framework's build turns renaming off; another bundler
   would not.
-- **`useId()` gives one identifier on the server and another in the browser.** The server renders the application inside
-  the whole document, and the browser hydrates `#root` alone, so React counts from another place in the tree. React
-  reports a hydration mismatch in development.
 - **A page in error has an empty `<title>`**: a loader that throws gives no metadata.
 - **Some packages have no tests**: `mdx`, `sitemap`, `image`, `theme`, `kage-demo`, `cloudflare`,
   `shuriken`.
@@ -355,6 +354,12 @@ application). They depend on the workspace packages, so a change can be tried ri
   `bootstrapModules` (which adds `async`): an `async` entry runs before the preamble while a page is still streaming,
   and the page does not hydrate (`$RefreshSig$ is not defined`). Production loads its entry the same way, from the
   manifest.
+- **`useId()` depends on every array of children above a component.** The server renders the application inside the
+  whole document and the browser hydrates `#root` alone, so the server writes the position of the root element in
+  `data-rg-position` and `atServerPosition()` reproduces it (`entries/tree-position.tsx`). What surrounds the
+  application inside `#root` must have the same number of children on both sides: `TemplateLayout` on the server,
+  `ErrorOverlayProvider` in the browser. The file follows the format of React's identifiers, which React does not
+  document: `hydrate-document.test.tsx` fails when an upgrade of React changes it.
 - **Virtual modules** are created with `createVirtualModule()` in `server/virtual/`. Their resolved identifiers
   start with `\0`, as Vite expects.
 - **The router can be loaded twice in one application.** The application bundle carries its own copy of

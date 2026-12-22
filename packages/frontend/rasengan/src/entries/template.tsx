@@ -5,6 +5,7 @@ import {
   type MetadataWithoutTitleAndDescription,
   type RootComponentProps,
 } from '@rasenganjs/router';
+import { RootElement } from './tree-position.js';
 
 /**
  * App component that represent the entry point of the application
@@ -102,7 +103,11 @@ export const BodyComponent = ({
         }}
       />
 
-      <div id="root">{asChild && AppContent}</div>
+      {asChild && AppContent ? (
+        <RootElement>{AppContent}</RootElement>
+      ) : (
+        <div id="root"></div>
+      )}
 
       {hydrationScripts}
 

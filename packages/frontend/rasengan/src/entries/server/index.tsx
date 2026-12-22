@@ -110,11 +110,16 @@ export const TemplateLayout = ({
           hydrationScripts={hydrationScripts}
           AppContent={
             App && (
-              <ErrorBoundaryFallback>
-                <App Component={(props) => <RootComponent {...props} />}>
-                  {StaticRouterComponent}
-                </App>
-              </ErrorBoundaryFallback>
+              // Two children, as in `ErrorOverlayProvider` in the browser:
+              // `useId()` depends on their number
+              <>
+                <ErrorBoundaryFallback>
+                  <App Component={(props) => <RootComponent {...props} />}>
+                    {StaticRouterComponent}
+                  </App>
+                </ErrorBoundaryFallback>
+                {null}
+              </>
             )
           }
         >

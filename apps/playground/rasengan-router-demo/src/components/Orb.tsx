@@ -1,6 +1,4 @@
-// `useId()` gives another id on the server than in the browser, because the
-// browser hydrates `#root` alone. Every orb has the same fill: one id for all.
-const FILL = 'orb-fill';
+import { useId } from 'react';
 
 const arcs = [
   { rx: 44, ry: 16, turn: 0 },
@@ -13,6 +11,7 @@ const arcs = [
 
 /** The sphere: it turns slowly at rest, and fast while something loads. */
 export function Orb({ size, busy = false }: { size: number; busy?: boolean }) {
+  const fill = useId();
   const swirl = arcs.map(({ rx, ry, turn }) => (
     <ellipse
       key={`${rx}-${turn}`}
@@ -35,14 +34,14 @@ export function Orb({ size, busy = false }: { size: number; busy?: boolean }) {
       aria-hidden="true"
     >
       <defs>
-        <radialGradient id={FILL} cx="42%" cy="36%">
+        <radialGradient id={fill} cx="42%" cy="36%">
           <stop offset="0" stopColor="#ffffff" />
           <stop offset="0.28" stopColor="#a9d8ff" />
           <stop offset="0.7" stopColor="#2f86ee" />
           <stop offset="1" stopColor="#0f4ea8" />
         </radialGradient>
       </defs>
-      <circle cx="50" cy="50" r="48" fill={`url(#${FILL})`} />
+      <circle cx="50" cy="50" r="48" fill={`url(#${fill})`} />
       <g className="orb-calm">{swirl}</g>
       <g className="orb-fast">{swirl}</g>
     </svg>

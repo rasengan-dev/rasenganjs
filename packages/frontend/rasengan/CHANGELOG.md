@@ -57,6 +57,8 @@
   being reported as missing `generatePaths()`; `generatePaths()` fills several params of one path at once (each
   param used to give a separate, half-filled path). A path that still has a dynamic segment is reported and no
   longer written as a folder named after the segment.
+- **rasengan:** `useId()` gives the same identifier on the server and in the browser: a component that calls it no
+  longer causes a hydration mismatch.
 
 ### ⚠ BREAKING CHANGES
 

@@ -18,11 +18,12 @@ let baseUrl: string;
 
 /** Markup inside `<div id="root">`, before the hydration scripts. */
 function renderedRoot(html: string): string {
-  const start = html.indexOf('<div id="root">');
+  const [tag = ''] = /<div id="root"[^>]*>/.exec(html) ?? [];
+  const start = tag ? html.indexOf(tag) : -1;
   const end = html.indexOf('<script>window.__rasenganHydration');
   expect(start).toBeGreaterThan(-1);
   expect(end).toBeGreaterThan(start);
-  return html.slice(start + '<div id="root">'.length, end);
+  return html.slice(start + tag.length, end);
 }
 
 beforeAll(async () => {

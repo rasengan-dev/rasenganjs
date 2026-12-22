@@ -3,6 +3,7 @@ import { StrictMode, FunctionComponent } from 'react';
 import { type AppProps } from '../../core/index.js';
 import { RootComponent } from '../template.js';
 import { RouterComponent } from '@rasenganjs/router';
+import { atServerPosition } from '../tree-position.js';
 import { createClientRouter } from './router.js';
 import { ErrorOverlayProvider, errorStore } from '../../error-overlay/index.js';
 
@@ -82,7 +83,7 @@ export default async function renderApp(
     }).render(appTree);
   } else {
     // SSR markup present, hydrate instead of re-rendering
-    hydrateRoot(root, appTree, {
+    hydrateRoot(root, atServerPosition(root, appTree), {
       onCaughtError: (error) => {
         console.error(error);
       },

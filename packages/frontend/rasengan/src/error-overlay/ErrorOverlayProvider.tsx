@@ -49,6 +49,8 @@ export function ErrorOverlayProvider({ children, devMode }: Props) {
     };
   }, [devMode]);
 
+  // Two children in every mode: `TemplateLayout` renders as many on the server,
+  // so that `useId()` gives the same identifiers
   return (
     <>
       <ErrorBoundaryFallback>{children}</ErrorBoundaryFallback>

@@ -283,9 +283,10 @@ U+2028 and U+2029, and every script takes the nonce when one is given.
 of the bindings from the compiled route tree (`createReactRoutes()`), loads the modules of the matched routes ahead of
 time, decodes the hydration data with `readHydrationData()` (resolved as soon as the first chunk arrives), and creates
 the browser router with it; pages generated at build time carry the same hydration data. `RouterProvider` renders
-that router. With server rendering React hydrates the existing markup; as a single-page application it renders from
-scratch. `MetadataProvider` updates the document head on each navigation. In development, `RouterProvider` gives the
-errors of routes to the error overlay (`onError`).
+that router. With server rendering React hydrates the existing markup, from the position in React's tree that the
+server wrote on the root element (`data-rg-position`), so that `useId()` gives the same identifiers on both sides; as
+a single-page application it renders from scratch. `MetadataProvider` updates the document head on each navigation.
+In development, `RouterProvider` gives the errors of routes to the error overlay (`onError`).
 
 **Client navigation** ([Decision 0027]). The browser engine runs navigations; `hydrate()` gives it
 `createDataStrategy()` as its `dataStrategy`, which decides how the loaders of the routes to load run:

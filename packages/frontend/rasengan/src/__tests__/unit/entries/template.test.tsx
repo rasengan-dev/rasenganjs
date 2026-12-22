@@ -105,6 +105,16 @@ describe('BodyComponent', () => {
     expect(withoutChild).not.toContain('<p>app</p>');
   });
 
+  // Nothing to hydrate: a single-page application, the page of a server error
+  it('writes the position of the root element only with AppContent', () => {
+    expect(renderToStaticMarkup(<BodyComponent />)).toContain(
+      '<div id="root"></div>'
+    );
+    expect(
+      renderToStaticMarkup(<BodyComponent asChild AppContent={<p>app</p>} />)
+    ).toMatch(/<div id="root" data-rg-position="_R_\w+_"><p>app<\/p><\/div>/);
+  });
+
   it('renders children after #root (e.g. scripts)', () => {
     const html = renderToStaticMarkup(
       <BodyComponent>
