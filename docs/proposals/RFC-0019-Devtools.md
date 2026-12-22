@@ -35,8 +35,8 @@ questions, they read the code, the terminal and the network tab of the browser s
 Data requests (`<path>.data`) make it harder: they travel in turbo-stream ([Decision 0027]), which nobody reads by
 eye.
 
-The only tool in the page today is the error overlay (`packages/frontend/rasengan/src/error-overlay/`). Reading its
-code shows these gaps. They have not been reproduced one by one yet, the first ticket does it:
+The only tool in the page today is the error overlay (`packages/frontend/rasengan/src/error-overlay/`). It has
+these gaps, each reproduced by a test (`error-overlay-gaps.test.tsx`):
 
 1. **Errors are never cleared.** Nothing outside the tests calls `errorStore.clearAll()`: a fixed error stays until
    the page reloads.

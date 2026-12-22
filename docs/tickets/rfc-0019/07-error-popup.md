@@ -21,6 +21,8 @@ then go.
 
 - The popup: the kind of error, its message, the code frame with the line marked, the stack with the frames of the
   framework folded, and "1 of 2" with previous and next.
+- A thrown `Response` has no stack of its own: `toError()` makes an `Error` in the router (seen in ticket 01). Show its
+  status, its data and the file of its route instead of a code frame of the framework.
 - Actions: "Open file" (`/__open-in-editor`), "Try again" for a loader error, and "Copy for an agent", which copies
   the error, the file, the code frame and the route as text.
 - It opens for a new blocking error, stays closed for one the person already closed, and closes when the last blocking

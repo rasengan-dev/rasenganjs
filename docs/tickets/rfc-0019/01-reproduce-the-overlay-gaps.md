@@ -41,6 +41,22 @@ that the next tickets know what they repair.
 
 - None.
 
+## Differences from the plan
+
+Recorded when the ticket was done, for follow-up.
+
+- **The seven gaps exist.** Each one has a test in `__tests__/integration/error-overlay-gaps.test.tsx`. Each test was
+  run once without `fails`, to check that it stops on the behavior it describes and not on something else.
+- **An eighth test passes**: an error thrown once the page is there is kept. The others rely on it.
+- **`notFound()` leaves a blank page.** In `rasengan-router-demo`, on a temporary route without an `ErrorBoundary` of
+  its own, `<main>` is empty once the overlay is closed.
+- **The server renders the same blank page**, with status 404: contrary to what this ticket says, it does have an
+  `onError` (`reportedInBrowser`, in `server/pages/render.tsx`). No hydration error is reported. Before the browser
+  starts, or without JavaScript, nothing says what happened.
+- **The overlay shows the framework instead of the application** for a thrown `Response`: `toError()` makes a new
+  `Error`, so the stack and the code frame point to the router. It matters for `Response` errors other than
+  `notFound()`: written in ticket 07.
+
 ## Commit
 
 `test(rasengan): describe the gaps of the error overlay`

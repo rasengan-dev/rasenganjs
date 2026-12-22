@@ -26,7 +26,8 @@ looks like a rejected promise, and `notFound()` looks like an error.
 - Recognize `notFound()` with `isRouteErrorResponse()` and status 404, **before** `toError()`. Record it as an event,
   not as an error. Any other thrown `Response` is a loader error.
 - The default `ErrorBoundary` shows a short message in development instead of nothing, the not-found one for a 404,
-  the same on the server and in the browser.
+  the same on the server and in the browser. The server gives an `onError` too (`reportedInBrowser`, in
+  `server/pages/render.tsx`), which only hides that message: remove it if nothing else needs it.
 - Escape the error written by `renderErrorPage()`, as the hydration data is (`<`, `>`, `&`, U+2028 and U+2029).
 
 ## Out of scope
@@ -37,7 +38,8 @@ looks like a rejected promise, and `notFound()` looks like an error.
 
 - The tests of ticket 01 for the source of server errors, `notFound()` and `</script>` pass without `test.fails`.
 - One test per row of the table of section 7 checks the source and whether it is blocking.
-- In `rasengan-router-demo`, `notFound()` in a loader shows a message on the page and no error.
+- In `rasengan-router-demo`, `notFound()` in a loader shows a message on the page and no error, also on a route without
+  an `ErrorBoundary` of its own (the playground has none: add one for the check).
 
 ## Documentation to update
 
