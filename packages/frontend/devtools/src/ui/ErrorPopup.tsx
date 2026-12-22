@@ -71,8 +71,11 @@ export function ErrorPopup({
   open: boolean;
   onSelect: (id: number) => void;
   onClose: () => void;
-  /** Closes the popup and shows the error in the panel. */
-  onOpenInPanel: (id: number) => void;
+  /**
+   * Closes the popup and shows the error in the panel. Absent without the
+   * panel (`devtools: false`).
+   */
+  onOpenInPanel?: (id: number) => void;
 }) {
   const dialog = useModal(open && entries.length > 0);
   const index = Math.max(
@@ -130,7 +133,10 @@ export function ErrorPopup({
                 <span className="rdt-divider" aria-hidden="true" />
               </>
             )}
-            <IconButton label="Close, keep in the panel" onClick={onClose}>
+            <IconButton
+              label={onOpenInPanel ? 'Close, keep in the panel' : 'Close'}
+              onClick={onClose}
+            >
               <Icon path={ICONS.close} />
             </IconButton>
           </header>
@@ -138,7 +144,9 @@ export function ErrorPopup({
             key={entry.id}
             bridge={bridge}
             entry={entry}
-            onOpenInPanel={() => onOpenInPanel(entry.id)}
+            onOpenInPanel={
+              onOpenInPanel ? () => onOpenInPanel(entry.id) : undefined
+            }
           />
         </>
       )}
@@ -154,7 +162,7 @@ function PopupContent({
 }: {
   bridge: DevtoolsBridge;
   entry: DevtoolsError;
-  onOpenInPanel: () => void;
+  onOpenInPanel?: () => void;
 }) {
   const details = useErrorDetails(bridge, entry);
   const { file } = details;
@@ -174,9 +182,11 @@ function PopupContent({
             Try again
           </ActionButton>
         )}
-        <ActionButton icon={ICONS.panel} onClick={onOpenInPanel}>
-          Open in panel
-        </ActionButton>
+        {onOpenInPanel && (
+          <ActionButton icon={ICONS.panel} onClick={onOpenInPanel}>
+            Open in panel
+          </ActionButton>
+        )}
         {file && (
           <ActionButton
             icon={ICONS.open}

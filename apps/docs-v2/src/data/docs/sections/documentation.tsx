@@ -236,6 +236,12 @@ export const documentationNavigation: NavigationItem[] = [
             link: '/docs/configuring/modules-aliases',
             level: 3,
           },
+          {
+            id: randomId(),
+            name: 'Devtools',
+            link: '/docs/configuring/devtools',
+            level: 3,
+          },
         ],
       },
       {

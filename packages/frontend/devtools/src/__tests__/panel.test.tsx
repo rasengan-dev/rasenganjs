@@ -294,3 +294,30 @@ describe('the preferences', () => {
     expect(mount(fakeBridge().bridge).fab()).not.toBeNull();
   });
 });
+
+describe('without the panel (devtools: false)', () => {
+  it('shows no button and no panel, and the popup still opens', () => {
+    localStorage.setItem(
+      PREFERENCES_KEY,
+      JSON.stringify({
+        panelOpen: true,
+        shortcut: { code: 'Period', ctrl: true, label: '.' },
+      })
+    );
+    const fake = fakeBridge();
+    const ui = mount(fake.bridge, { panel: false });
+    expect(ui.fab()).toBeNull();
+    // Not even opened again on load, nor by the shortcut
+    expect(ui.panel()).toBeNull();
+    press(window, '.', { code: 'Period', ctrlKey: true });
+    expect(ui.panel()).toBeNull();
+
+    fake.add('render', 'broken');
+    expect(ui.isOpen()).toBe(true);
+    expect(ui.text()).toContain('broken');
+    // Nothing to open it in
+    expect(ui.button('Open in panel')).toBeUndefined();
+    ui.click('Close');
+    expect(ui.isOpen()).toBe(false);
+  });
+});

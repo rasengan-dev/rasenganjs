@@ -14,19 +14,31 @@ export const HOST_TAG = 'rasengan-devtools';
  * them. Does nothing without a document (on the server), and when the
  * devtools are already there. A failure goes to the console and stops there.
  */
-export function mountDevtools(bridge: DevtoolsBridge): () => void {
+/** How the devtools show. */
+export interface MountOptions {
+  /**
+   * The floating button and the panel, on by default. `false` with
+   * `devtools: false` in `rasengan.config.js`: the popup alone remains.
+   */
+  panel?: boolean;
+}
+
+export function mountDevtools(
+  bridge: DevtoolsBridge,
+  options: MountOptions = {}
+): () => void {
   if (typeof document === 'undefined') return () => {};
   if (document.querySelector(HOST_TAG)) return () => {};
 
   try {
-    return mount(bridge);
+    return mount(bridge, options.panel !== false);
   } catch (error) {
     console.error('[rasengan] The devtools could not start:', error);
     return () => {};
   }
 }
 
-function mount(bridge: DevtoolsBridge): () => void {
+function mount(bridge: DevtoolsBridge, panel: boolean): () => void {
   const host = document.createElement(HOST_TAG);
   // The one element of ours the styles of the application can reach
   host.setAttribute('style', HOST_STYLE);
@@ -67,7 +79,7 @@ function mount(bridge: DevtoolsBridge): () => void {
   });
   root.render(
     <DevtoolsErrorBoundary>
-      <Devtools bridge={bridge} />
+      <Devtools bridge={bridge} panel={panel} />
     </DevtoolsErrorBoundary>
   );
 

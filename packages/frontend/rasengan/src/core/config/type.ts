@@ -115,6 +115,15 @@ export type AppConfig = {
   api?: ApiConfig;
 
   /**
+   * The devtools in development (RFC-0019, section 11): the floating button
+   * and the panel. With `false`, both are gone, and the popup still opens for
+   * an error that leaves the page without content. A production build never
+   * has the devtools, whatever this says.
+   * @default true
+   */
+  devtools?: boolean;
+
+  /**
    * Configure Vite
    */
   vite?: ViteConfig;

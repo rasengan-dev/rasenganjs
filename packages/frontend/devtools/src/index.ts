@@ -13,4 +13,4 @@ export type {
   NavigationEvent,
   NotFoundEvent,
 } from './bridge.js';
-export { mountDevtools } from './mount.js';
+export { mountDevtools, type MountOptions } from './mount.js';

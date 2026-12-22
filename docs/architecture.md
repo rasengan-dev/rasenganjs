@@ -124,7 +124,9 @@ development only ([RFC-0019](proposals/RFC-0019-Devtools.md),
 [Decision 0030](decisions/0030-rasengan-records-devtools-show.md)). It depends on `@rasenganjs/router`, and on React
 as a peer dependency; `rasengan` depends on it. It never imports `rasengan`: it reads the bridge, an object on
 `globalThis` whose type (`DevtoolsBridge`) it exports. `rasengan` installs the bridge in development and loads the
-package (section 3.3). It shows a floating button and, for a blocking error, a popup over the page. `rasengan` has no
+package (section 3.3). It shows a floating button, a panel and, for a blocking error, a popup over the page. The
+`devtools` setting of `rasengan.config.js` (on by default) removes the button and the panel; the popup stays, so that
+an application never fails in silence. `rasengan` has no
 error overlay of its own any more: `ErrorBoundaryFallback`, around the application, gives the bridge what it catches.
 
 ### 2.2 The server framework
@@ -322,7 +324,8 @@ through its own `import.meta.hot` (a `build` error). An uncaught error or a reje
 leaves the person without the page (RFC-0019, section 7): every source but `runtime` and `hydration`. The bridge keeps
 an error log, where the same source, message and first stack frame make one entry that counts its occurrences, and the
 last 200 events. Once the document is parsed, the module imports `@rasenganjs/devtools`, found from the folder of
-`rasengan` and optimized by Vite from the start. `renderApp()` then records hydration errors (`onRecoverableError`), the
+`rasengan` and optimized by Vite from the start, and mounts it with `{ panel }`, from the `devtools` setting that
+`devtoolsPlugin()` reads in `rasengan.config.js`. `renderApp()` then records hydration errors (`onRecoverableError`), the
 error of a page the server could not render (a `server` error, set by a classic script of the error page, its JSON
 escaped as the hydration data is), and, after `hydrate()`, the router and its compiled routes (`bridge.app`). The
 bridge is also the `observe` function of `hydrate()` ([Decision 0033]): the engine reports each navigation (from, to,

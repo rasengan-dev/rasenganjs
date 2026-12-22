@@ -64,8 +64,16 @@ export const defineConfig = async (
       config = loadedConfig;
     }
 
-    const { ssr, prerender, sageMode, server, vite, redirects, runtime } =
-      config;
+    const {
+      ssr,
+      prerender,
+      sageMode,
+      server,
+      vite,
+      redirects,
+      runtime,
+      devtools,
+    } = config;
 
     const defaultSageModeConfig = {
       reactCompiler: sageMode?.reactCompiler ?? false,
@@ -115,6 +123,8 @@ export const defineConfig = async (
           },
         },
         redirects: defaultRedirectsConfig,
+        // On unless turned off (RFC-0019, section 11)
+        devtools: devtools !== false,
       };
 
       return config;
@@ -138,6 +148,7 @@ export const defineConfig = async (
           },
         },
         redirects: () => new Promise((resolve) => resolve([])),
+        devtools: true,
       };
     }
   };

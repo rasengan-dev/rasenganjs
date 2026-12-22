@@ -115,6 +115,20 @@ export default defineConfig({
 
 With this set, a route defined at `src/app/_api/users/index.route.ts` is served at `/v1/users` instead of `/api/users`.
 
+### devtools
+
+Introduced in `v2.0.0`, the `devtools` option turns the <Link to="/docs/configuring/devtools">devtools</Link> on or off in development. It is `true` by default. With `false`, the floating button and the panel are gone, and the popup still opens for an error that leaves the page without content.
+
+```js title="rasengan.config.js" showLineNumbers {4}
+import { defineConfig } from 'rasengan';
+
+export default defineConfig({
+  devtools: false,
+});
+```
+
+A production build never has the devtools, whatever this option says.
+
 ### sageMode
 
 Introduced in `v1.2.0`, the `sageMode` option lets you configure from now the `react compiler` mode.

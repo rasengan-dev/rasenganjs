@@ -5,9 +5,10 @@
 The developer tools of [Rasengan.js](https://rasengan.dev) in the browser: a floating button, a panel and an error
 popup, in development only.
 
-> **Work in progress.** This package is being built in steps, following
-> [RFC-0019](https://github.com/rasengan-dev/rasenganjs/blob/main/docs/proposals/RFC-0019-Devtools.md). For now it
-> shows the floating button, the popup of errors and the panel with its Route and Errors tabs.
+`rasengan` loads it by itself in development, following
+[RFC-0019](https://github.com/rasengan-dev/rasenganjs/blob/main/docs/proposals/RFC-0019-Devtools.md): there is nothing
+to install. A production build has none of it. The user documentation is at
+[rasengan.dev/docs/configuring/devtools](https://rasengan.dev/docs/configuring/devtools).
 
 ## How it works
 
@@ -22,6 +23,9 @@ if (bridge) mountDevtools(bridge);
 ```
 
 `getBridge()` gives nothing when the bridge has a version it does not know, and says so in the console.
+
+`mountDevtools(bridge, { panel: false })` shows the error popup alone, without the floating button and the panel:
+`rasengan` does so for `devtools: false` in `rasengan.config.js`. An application never fails in silence.
 
 ## The floating button
 

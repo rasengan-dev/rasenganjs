@@ -50,7 +50,18 @@ export function useResolvedTheme(theme: Theme): 'light' | 'dark' {
   return systemDark ? 'dark' : 'light';
 }
 
-export function Devtools({ bridge }: { bridge: DevtoolsBridge }) {
+export function Devtools({
+  bridge,
+  panel = true,
+}: {
+  bridge: DevtoolsBridge;
+  /**
+   * The floating button and the panel. Without them (`devtools: false` in
+   * `rasengan.config.js`), the popup still opens for blocking errors
+   * (RFC-0019, section 11).
+   */
+  panel?: boolean;
+}) {
   const [preferences, setPreferences] = useState(readPreferences);
   const [hiddenInTab, setHiddenInTab] = useState(readHiddenInTab);
   // Open again on load when it was open and the person wants it
@@ -116,10 +127,10 @@ export function Devtools({ bridge }: { bridge: DevtoolsBridge }) {
   toggleRef.current = () => (panelOpen ? closePanel() : activate());
   // The data requests of the navigations, kept from the start: the Route tab
   // reads their `Server-Timing` when it opens
-  useEffect(() => watchDataRequests(), []);
+  useEffect(() => (panel ? watchDataRequests() : undefined), [panel]);
 
   useEffect(() => {
-    if (!shortcut) return;
+    if (!shortcut || !panel) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.repeat) return;
       if (!matchesShortcut(event, shortcut) || isTyping(event)) return;
@@ -128,7 +139,7 @@ export function Devtools({ bridge }: { bridge: DevtoolsBridge }) {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [shortcut]);
+  }, [shortcut, panel]);
 
   const hideInTab = (hidden: boolean) => {
     writeHiddenInTab(hidden);
@@ -140,7 +151,7 @@ export function Devtools({ bridge }: { bridge: DevtoolsBridge }) {
   const state: ButtonState =
     errorCount > 0 ? 'errors' : busy ? 'loading' : 'idle';
   const buttonShown =
-    !panelOpen && !hiddenInTab && preferences.button !== 'hidden';
+    panel && !panelOpen && !hiddenInTab && preferences.button !== 'hidden';
 
   return (
     <div ref={root} className="rdt-root" data-theme={theme}>
@@ -155,7 +166,7 @@ export function Devtools({ bridge }: { bridge: DevtoolsBridge }) {
           onActivate={activate}
         />
       )}
-      {panelOpen && (
+      {panel && panelOpen && (
         <Panel
           bridge={bridge}
           position={preferences.panelPosition}
@@ -194,11 +205,15 @@ export function Devtools({ bridge }: { bridge: DevtoolsBridge }) {
         open={popup.open}
         onSelect={popup.select}
         onClose={popup.close}
-        onOpenInPanel={(id) => {
-          popup.close();
-          setSelectedError(id);
-          openPanel('errors');
-        }}
+        onOpenInPanel={
+          panel
+            ? (id) => {
+                popup.close();
+                setSelectedError(id);
+                openPanel('errors');
+              }
+            : undefined
+        }
       />
     </div>
   );

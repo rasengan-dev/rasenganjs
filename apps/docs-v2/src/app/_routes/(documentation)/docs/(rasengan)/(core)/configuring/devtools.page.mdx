@@ -1,0 +1,110 @@
+---
+metadata:
+  title: Devtools - Configuring | Core concepts | Rasengan.js
+  description: The developer tools of Rasengan.js in the browser, in development
+toc: true
+---
+
+<span className="text-[12px] font-mono-regular text-foreground/60">
+  CORE CONCEPTS
+</span>
+# Devtools
+
+In development, every page of a Rasengan.js application carries its developer tools: a floating button in a corner of
+the page, a panel that shows what the router did, and a popup for the errors that leave the page without content.
+There is nothing to install: they come with `rasengan`, and start with `rasengan dev`.
+
+<Note title="Development only" type="info">
+  A production build has no code of the devtools, and its pages send nothing
+  more because of them. Nothing has to be removed before deploying.
+</Note>
+
+## The floating button
+
+The button carries the Rasengan.js logo. It turns while a navigation or a revalidation runs, and shows the path it
+goes to after a moment. It turns red, with a count, when there are errors.
+
+A click opens the panel. Drag the button to move it to another corner, or focus it and press an arrow key.
+
+## The error popup
+
+An error that leaves the page without content opens a popup over the page:
+
+- a module that Vite cannot transform, such as a syntax error;
+- an application that fails to start;
+- a component that throws while rendering;
+- a loader that throws, on the server or in the browser;
+- a page the server cannot render.
+
+The popup shows the message, the code around the error and its call stack. Its actions:
+
+- **Open file** opens the file in your editor.
+- **Try again** loads the data of the route again, for a loader error.
+- **Copy for an agent** copies the error, the file, the code and the route as text, ready to paste into a chat with an
+  agent.
+
+Closing the popup keeps the errors in the panel. Once you fix the code, the popup closes by itself: Rasengan.js loads
+the module or the data again when the file changes, on the server too.
+
+Other errors (an event handler, a timer, a rejected promise, a hydration mismatch) do not open the popup: they raise
+the count on the button, and you find them in the panel. `notFound()` and `redirect()` are not errors.
+
+## The panel
+
+The panel docks at the bottom of the page, or at the top. Drag its edge to change its height. `Escape` closes it.
+
+### Route
+
+The Route tab answers what matched, what each loader returned, how long it took and where it ran:
+
+- **The route tree**, with the matched branch marked. A field above it takes a URL and tells which route would answer
+  it, with its parameters.
+- **The matched branch**, from the root layout to the page: the parameters of each route, where its loader ran
+  (`server` or `browser`) and how long it took. `cached` means the data comes from the previous page, because the
+  route did not change. **Revalidate** loads the data of the page again.
+- **The selected route**: its data, which you open one level at a time, **Revalidate** for this route alone, and
+  **Open file**.
+
+The time of a loader on the server comes from the `Server-Timing` header that the development server adds to the
+document and to the data of each navigation. A production server does not send it.
+
+### Errors
+
+The Errors tab lists the errors, the newest first, with their file and how many times they happened. The error you
+select shows as in the popup, with **Show over the page**, and **Clear** for the errors that do not leave by
+themselves.
+
+## Preferences
+
+The button with the sliders, in the header of the panel. They stay in your browser, for this site.
+
+| Preference      | Choices                                       | Default |
+| --------------- | --------------------------------------------- | ------- |
+| Theme           | System, Dark, Light                           | System  |
+| Panel position  | Bottom, Top                                   | Bottom  |
+| Reopen on load  | On, Off                                       | On      |
+| Floating button | Show, On hover, Hide in this tab, Hide always | Show    |
+| Open or close   | A keyboard shortcut of your choice            | None    |
+
+**Hide always** asks for a shortcut first, so that you can always open the panel. There is no shortcut by default: the
+devtools take no key from your application unless you ask.
+
+## Turning the devtools off
+
+The `devtools` option of `rasengan.config.js` removes the button and the panel:
+
+```js title="rasengan.config.js" showLineNumbers {4}
+import { defineConfig } from 'rasengan';
+
+export default defineConfig({
+  devtools: false,
+});
+```
+
+<Note title="The popup stays" type="warning">
+  With `devtools: false`, the popup still opens for an error that leaves the
+  page without content. An application never fails in silence.
+</Note>
+
+To hide the button for yourself only, use the **Floating button** preference instead: it changes nothing for the
+other people working on the project.

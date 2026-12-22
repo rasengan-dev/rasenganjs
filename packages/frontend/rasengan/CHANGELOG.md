@@ -2,6 +2,9 @@
 
 ### Changes
 
+- **rasengan:** the `devtools` setting of `rasengan.config.js`, on by default. With `false`, the floating button and
+  the panel are gone, and the popup still opens for blocking errors. A test builds a playground in the three rendering
+  modes and checks that production has no code of the devtools and no `Server-Timing` header (RFC-0019, ticket 12).
 - **rasengan:** in development, page and data responses carry the duration of each loader in `Server-Timing`
   (RFC-0019, ticket 08).
 - **rasengan:** in development, the router reports each navigation and each loader to the devtools (RFC-0019,

@@ -175,6 +175,46 @@ describe('devtoolsPlugin', () => {
     expect(code).toContain('version: "2.0.0"');
     expect(install).toBeGreaterThan(-1);
     expect(load).toBeGreaterThan(install);
+    expect(code).toContain('mountDevtools(bridge, { panel: true })');
+  });
+
+  it('reads the devtools setting of rasengan.config.js', async () => {
+    const load = async (config: string | undefined) => {
+      const folder = mkdtempSync(join(tmpdir(), 'rasengan-config-'));
+      if (config) {
+        // What `defineConfig()` gives: a promise of the function
+        writeFileSync(
+          join(folder, 'rasengan.config.js'),
+          `export default Promise.resolve(async () => (${config}));`
+        );
+      }
+      const cwd = vi.spyOn(process, 'cwd').mockReturnValue(folder);
+      try {
+        return (await (plugin.load as Function)(
+          '\0virtual:rasengan/devtools'
+        )) as string;
+      } finally {
+        cwd.mockRestore();
+        rmSync(folder, { recursive: true, force: true });
+      }
+    };
+
+    expect(await load('{ devtools: false }')).toContain('{ panel: false }');
+    expect(await load('{}')).toContain('{ panel: true }');
+    // No file: on
+    expect(await load(undefined)).toContain('{ panel: true }');
+  });
+
+  it('keeps the popup without the panel', () => {
+    const code = devtoolsModuleCode(
+      '/rasengan/dist/devtools/install.js',
+      '2.0.0',
+      false
+    );
+    // The bridge and the interface still load, for the popup
+    expect(code).toContain('installBridge({ hot: import.meta.hot');
+    expect(code).toContain('import("@rasenganjs/devtools")');
+    expect(code).toContain('mountDevtools(bridge, { panel: false })');
   });
 });
 

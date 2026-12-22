@@ -5,6 +5,7 @@ import { afterEach, beforeAll, vi } from 'vitest';
 import {
   BRIDGE_VERSION,
   mountDevtools,
+  type MountOptions,
   type DevtoolsBridge,
   type DevtoolsError,
   type DevtoolsEvent,
@@ -100,10 +101,10 @@ export function fakeBridge() {
 
 const unmounts: (() => void)[] = [];
 
-export function mount(bridge: DevtoolsBridge) {
+export function mount(bridge: DevtoolsBridge, options?: MountOptions) {
   let unmountThis!: () => void;
   act(() => {
-    unmountThis = mountDevtools(bridge);
+    unmountThis = mountDevtools(bridge, options);
     unmounts.push(unmountThis);
   });
   const shadow = document.querySelector(HOST_TAG)!.shadowRoot!;

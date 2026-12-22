@@ -35,8 +35,9 @@
    implemented). It has breaking changes for applications, listed in the changelogs: `rasengan` needs a new major
    version. `clientLoader`, validated search parameters, React Server Components and fetchers come after it, each in a
    proposal of its own.
-5. **Developer tools in the browser** (RFC-0019, accepted): a button, a panel and an error popup in development.
-   Follow [its tickets](tickets/rfc-0019/README.md).
+5. **Developer tools in the browser** (RFC-0019): the first version is done (a button, a panel with the Route and
+   Errors tabs, an error popup, the `devtools` setting), and ships with the release of the new router. What comes
+   after it is listed in section 10 of the proposal; see [its tickets](tickets/rfc-0019/README.md).
 
 ## Open questions
 

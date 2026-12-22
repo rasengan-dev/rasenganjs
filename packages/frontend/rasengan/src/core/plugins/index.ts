@@ -176,15 +176,47 @@ export function devtoolsPlugin(): Plugin {
       }
     },
 
-    load(id) {
+    async load(id) {
       if (id !== resolvedId) return;
-      return devtoolsModuleCode(installFile, readRasenganVersion());
+      return devtoolsModuleCode(
+        installFile,
+        readRasenganVersion(),
+        await readDevtoolsSetting()
+      );
     },
   };
 }
 
-/** The code of `virtual:rasengan/devtools`. */
-export function devtoolsModuleCode(installFile: string, version: string) {
+/**
+ * The `devtools` setting of `rasengan.config.js` (RFC-0019, section 11), read
+ * on its own as the router of `_api/` reads its prefix: on when the file is
+ * missing or cannot be read.
+ */
+async function readDevtoolsSetting(): Promise<boolean> {
+  const configPath = resolve(process.cwd(), 'rasengan.config.js');
+  if (!fs.existsSync(configPath)) return true;
+  try {
+    // `defineConfig()` gives a promise of the function
+    const handler: AppConfigFunctionAsync = await (
+      await loadModuleSSR(configPath)
+    ).default;
+    return (await handler()).devtools !== false;
+  } catch {
+    // The configuration fails elsewhere, with its own message
+    return true;
+  }
+}
+
+/**
+ * The code of `virtual:rasengan/devtools`. Without the panel (`devtools:
+ * false`), the bridge and the interface still load: the popup opens for an
+ * error that leaves the page without content.
+ */
+export function devtoolsModuleCode(
+  installFile: string,
+  version: string,
+  panel = true
+) {
   return `
 import { installBridge } from ${JSON.stringify(installFile)};
 
@@ -196,7 +228,7 @@ function loadInterface() {
   import(${JSON.stringify(DEVTOOLS_PACKAGE)})
     .then(({ getBridge, mountDevtools }) => {
       const bridge = getBridge();
-      if (bridge) mountDevtools(bridge);
+      if (bridge) mountDevtools(bridge, { panel: ${panel} });
     })
     .catch((error) => {
       console.error('[rasengan] The devtools could not load:', error);

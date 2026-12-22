@@ -69,6 +69,10 @@
 19. **`rasengan` depends on `@rasenganjs/router`, never the reverse.** The router knows nothing of
     `rasengan.config.js`, Vite or the document template: it receives what it needs as arguments. Source:
     [Decision 0025].
+20. **A production build has no code of the devtools**, and a production page sends nothing more because of them: no
+    script of `virtual:rasengan/devtools`, no module of `@rasenganjs/devtools`, no `Server-Timing` header from
+    `rasengan`. Code that runs in production reaches the devtools only through `withBridge()`, which finds no bridge
+    there. Checked by `production-build.test.ts` of `rasengan`, in the three rendering modes. Source: [Decision 0031].
 
 [Decision 0002]: decisions/0002-file-uploads-in-futon.md
 [Decision 0003]: decisions/0003-modules-are-encapsulation-boundaries.md
@@ -83,5 +87,6 @@
 [Decision 0019]: decisions/0019-workerd-bindings-reach-handlers-per-request.md
 [Decision 0022]: decisions/0022-library-package-outputs.md
 [Decision 0025]: decisions/0025-rasengan-owns-its-router.md
+[Decision 0031]: decisions/0031-devtools-load-on-their-own-in-development.md
 [README]: README.md
 [releasing]: running/releasing.md
