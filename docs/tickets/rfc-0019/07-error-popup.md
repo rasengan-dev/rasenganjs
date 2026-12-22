@@ -49,6 +49,69 @@ then go.
 - `docs/architecture.md` and `docs/code-tour.md`: the overlay is gone, and the note on the two children too.
 - `CHANGELOG.md` of `rasengan` and `@rasenganjs/devtools`.
 
+## Differences from the plan
+
+Recorded when the ticket was done, for follow-up.
+
+- **The code frame follows the source map of the module.** A stack of the browser gives places in the module Vite
+  served, after its transforms: the old overlay marked the wrong line. The devtools read the source map Vite inlines in
+  the module, then the source with `?raw`. A frame of the server is not mapped again.
+- **The response a loader threw is read from `router.state.errors`**, under the route of the error boundary, not from
+  the bridge: the contract of the bridge does not change. The popup shows the file of that route.
+- **"Try again" calls `router.revalidate()` from the devtools**, for the route of the error boundary and the routes
+  below it, as `retryLoaders()` of the bridge does: the contract does not give `retryLoaders()`.
+- **A click on the button opens the popup on every error when none is blocking**, until the panel lists them
+  (ticket 10). With blocking errors, it shows the blocking ones.
+- **A modal `<dialog>`** (`showModal()`): the browser keeps the focus inside and makes the page inert. The devtools
+  give the focus back themselves, inside Shadow DOMs too.
+- **Vite writes paths from the root of the project in its messages** (`src/components/Stamp.tsx:18:24`): the stack
+  reader takes them, so a build error has "Open file".
+- **The button and the popup follow the design of the devtools** (the design canvas of RFC-0019: "Floating button
+  states" and "Error popup"). The dark theme takes its colors, the light theme the colors of its pages. The button is
+  48 pixels, its logo turns the other way, its count is dark with a white ring, and it sits in the bottom left corner
+  by default, as in the design. A load that lasts 300 milliseconds widens it into a dark pill that names the path it
+  goes to. The popup has the kind of the error as a chip in its header, the first line of the message as a title,
+  one sentence on where it happened, the code, the call stack ("Show framework frames"), and a footer with the
+  actions, "Open file" the primary one. The sentence of the design in that footer ("Closes by itself once fixed")
+  is left out.
+- **The code is colored** by `ui/highlight.ts`, a small tokenizer for JavaScript, TypeScript, JSX and JSON, without
+  a dependency. The code frame and the data of a thrown `Response` use it; the panel (ticket 10) will use it for the
+  data of the loaders, through `Code` and `CodeBlock` of `components.tsx`.
+- **The fonts are those of the system**, Geist first when the person has it installed: the devtools load nothing from
+  outside the development server.
+- **Not done from the design**: the warning state of the button (no warnings yet), the button "tucked away" at the
+  edge of the page, and "Open in panel" (the panel is ticket 10).
+
+To follow up:
+
+- **The stack of a loader error that comes from the server is wrong**: it gives
+  `[kind].page.tsx:5:1` for a `throw` on line 11. It already arrives this way in the bridge, so the stack is probably
+  mapped twice on the server (the module runner maps it, then `ssrFixStacktrace()`). The popup then marks a wrong
+  line. A navigation in the browser gives the right one.
+- **A component that throws while the server renders it is a `loader` error** when the page comes from the server: it
+  reaches the browser as a route error, without `errorInfo` (ticket 04). Reached by a navigation, it is a `render`
+  error.
+- **A `startup` error has the stack of the bridge**, which made it: one frame of the framework, nothing more.
+
+Checks, in `rasengan-router-demo`:
+
+- `/trials/loader` from the server: the popup opens on "Loader error", route `trials/[kind]`. "Try again" asks
+  `/trials/loader.data?_routes=trials%2F%5Bkind%5D` and the count goes to 2.
+- `/trials/render` reached by a navigation: "Render error", the code frame marks line 34, the `throw`. `Escape`
+  closes it, the button keeps the count.
+- An error thrown from a timer: no popup, the count goes up.
+- `/trials/nothing` (`notFound()`): no popup, no error, one `not-found` event, the not-found page.
+- A syntax error added to `src/components/Stamp.tsx`: "Build error" with Vite's message and "Open file". Removed, it
+  leaves.
+- A syntax error added to `src/main.tsx`, then a reload: "The application did not start" and the build error, while
+  `bridge.app` is not set. Fixed, the page reloads by itself and has no error.
+- `main.tsx` made to throw on the server: "Server error", and no hydration error any more.
+- A page loaded without error (`/squad`): no error in the bridge. `hydrate-document.test.tsx` passes: `useId()` gives
+  the same identifiers with one child.
+- In the dark and in the light theme, the popup of `/trials/render` matches the design. A navigation with slow
+  loaders keeps the button blue for 300 milliseconds, then shows the dark pill with `/missions`.
+- A hydration error was not caused in the demo: the tests of the bridge cover that it is not blocking.
+
 ## Commit
 
 `feat(devtools): show blocking errors in a popup, and remove the overlay of rasengan`

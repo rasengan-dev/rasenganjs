@@ -2,6 +2,10 @@
 
 ### Changes
 
+- **rasengan:** in development, errors show in the popup of `@rasenganjs/devtools`, which opens only for an error that
+  leaves the page without content, and the error overlay of `rasengan` is removed (`ErrorOverlay`,
+  `ErrorOverlayProvider`, `error-overlay.css`). `ErrorBoundaryFallback` stays, and gives what it catches to the
+  devtools (RFC-0019, ticket 07).
 - **rasengan:** pages are matched, loaded and rendered by `@rasenganjs/router`, which replaces React Router, on the
   server and in the browser (RFC-0018, ticket 16). The names of the components and hooks do not change.
 - **rasengan:** `Await`, `useMatches()`, `useHref()`, `useOutletContext()`, `useRevalidator()`, `useBlocker()` and

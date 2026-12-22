@@ -6,7 +6,7 @@ import { compileRouter, RouterComponent } from '@rasenganjs/router';
 import { atServerPosition } from '../tree-position.js';
 import { createClientRouter } from './router.js';
 import { isStaticBuild } from '@rasenganjs/router/client';
-import { ErrorOverlayProvider } from '../../error-overlay/index.js';
+import { ErrorBoundaryFallback } from '../../error-overlay/ErrorBoundaryFallback.js';
 import { withBridge } from '../../devtools/bridge.js';
 
 const isSpaMode = Boolean(window.__RASENGAN_SPA_MODE__);
@@ -72,9 +72,9 @@ export default async function renderApp(
       Component={(props) => <RootComponent {...props} Router={ClientRouter} />}
     />
   );
-  const appTree = (
-    <ErrorOverlayProvider devMode={devMode}>{appContent}</ErrorOverlayProvider>
-  );
+  // One child, as `TemplateLayout` renders on the server: `useId()` depends
+  // on the number of children. The devtools render in a root of their own
+  const appTree = <ErrorBoundaryFallback>{appContent}</ErrorBoundaryFallback>;
 
   // Render app
   if (isSpaMode) {

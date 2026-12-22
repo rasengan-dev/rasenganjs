@@ -17,12 +17,9 @@ export interface Preferences {
 /** The key in `localStorage`. One key for every preference. */
 export const PREFERENCES_KEY = 'rasengan:devtools';
 
-/**
- * Bottom right: the bottom left is where the button of the current error
- * overlay sits, until ticket 07 of RFC-0019 removes it.
- */
+/** The bottom left corner, as in the design of the devtools. */
 export const DEFAULT_PREFERENCES: Preferences = {
-  position: 'bottom-right',
+  position: 'bottom-left',
   theme: 'system',
 };
 

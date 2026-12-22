@@ -119,13 +119,13 @@ points:
   responses, sanitized errors, a time limit on pending promises).
 - `./vite`: the removal of server loaders from the client build.
 
-`@rasenganjs/devtools` (`packages/frontend/devtools`, version 0.1.0) will show the developer tools in the browser, in
+`@rasenganjs/devtools` (`packages/frontend/devtools`, version 0.1.0) shows the developer tools in the browser, in
 development only ([RFC-0019](proposals/RFC-0019-Devtools.md),
 [Decision 0030](decisions/0030-rasengan-records-devtools-show.md)). It depends on `@rasenganjs/router`, and on React
 as a peer dependency; `rasengan` depends on it. It never imports `rasengan`: it reads the bridge, an object on
 `globalThis` whose type (`DevtoolsBridge`) it exports. `rasengan` installs the bridge in development and loads the
-package (section 3.3), which shows nothing yet: the error overlay of `rasengan` still shows the errors, read from the
-bridge.
+package (section 3.3). It shows a floating button and, for a blocking error, a popup over the page. `rasengan` has no
+error overlay of its own any more: `ErrorBoundaryFallback`, around the application, gives the bridge what it catches.
 
 ### 2.2 The server framework
 
@@ -316,8 +316,19 @@ last 200 events. Once the document is parsed, the module imports `@rasenganjs/de
 error of a page the server could not render (a `server` error, set by a classic script of the error page, its JSON
 escaped as the hydration data is), and, after `hydrate()`, the router and its compiled routes (`bridge.app`). Every call
 from the application to the bridge goes through `withBridge()`: without a bridge it does nothing, and a failure of the
-bridge stays in the console. The error overlay reads its errors from the bridge (`errorStore`), and opens for every one
-of them until the popup of ticket 07 replaces it.
+bridge stays in the console.
+
+**The popup** ([Decision 0032]). The devtools render in a Shadow DOM of their own, at the end of `<body>`, with a
+second React root, outside the tree of the application: the application renders one child in `#root`, on the server
+and in the browser. A new blocking error opens a modal `<dialog>` on that error. Closing it keeps the errors, and the
+blocking errors that were on screen no longer open it, however many times they happen again. It closes by itself when
+the last error it shows leaves. Until the panel exists, a click on the floating button opens it again, on every error
+when none is blocking. For each error it shows its kind, its route, its message, the code around the first frame of
+the application and the stack, the frames of the framework folded. A stack of the browser gives places in the modules
+Vite transformed: the devtools follow the source map inlined in the module back to the source, then read the source
+with `?raw`. A `Response` a loader threw has the router's stack: the popup shows the response the router keeps in
+`state.errors` instead, with the file of the route. "Open file" calls `/__open-in-editor` of the Vite development
+server, "Try again" revalidates the route of a loader error and the routes below it.
 
 **When an error leaves** (RFC-0019, section 8). A `build` error leaves on `vite:afterUpdate`. Once `bridge.app` is
 set, the bridge follows the state of the router: when a navigation or a revalidation ends, a `loader` error leaves
@@ -335,8 +346,8 @@ requests the modules of that file and every module that imports them (`invalidat
 too, but through the channel of the runner, at a time nothing can wait for: done in the hook, it is done before the
 event leaves. With a `loader` error in the log, the bridge then revalidates the route of its error boundary and the
 routes below it (`retryLoaders()`); without one, nothing is loaded. In the `client` environment, the same plugin
-leaves out of a hot update the `?raw` modules nothing imports, which the error overlay creates when it reads the
-source of a stack frame, and the files only they watch: for a file of the server, Vite would reload the page.
+leaves out of a hot update the `?raw` modules nothing imports, which the popup of the devtools creates when it reads
+the source of a stack frame, and the files only they watch: for a file of the server, Vite would reload the page.
 
 **Client navigation** ([Decision 0027]). The browser engine runs navigations; `hydrate()` gives it
 `createDataStrategy()` as its `dataStrategy`, which decides how the loaders of the routes to load run:
@@ -415,3 +426,4 @@ The [roadmap](roadmap.md) is the source of truth. In short:
   (RFC-0014).
 - Turning the lazy request object of the Node adapter on by default (RFC-0005).
 - Request-scoped and transient providers in the server framework, deferred by RFC-0003.
+  [Decision 0032]: decisions/0032-only-blocking-errors-open-the-popup.md

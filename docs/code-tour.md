@@ -88,8 +88,9 @@ packages: it changes neither the npm name nor the release tag (see [releasing](r
   removes an error once it is fixed (RFC-0019, section 8). Both run in the browser before the application, served as
   they are from `dist/`: they import nothing at run time.
 - `core/dynamic/`: `dynamicLoad()` and `lazyLoadPage()` for code splitting.
-- `error-overlay/`: The error overlay shown in development, which reads its errors from the bridge
-  (`error-store.ts`). Its style sheet is copied to `dist/` by the build script.
+- `error-overlay/`: `ErrorBoundaryFallback`, the error boundary around the whole application. In development it gives
+  what it catches to the bridge, as a `render` error; in production it shows "Application Error". The popup that shows
+  errors is in `@rasenganjs/devtools`.
 - `entries/template.tsx`: The components of the document template (`HeadComponent`, `BodyComponent`,
   `ScriptComponent`) and `RootComponent`, which renders the router.
 - `entries/tree-position.tsx`: Keeps the `useId()` of the server in the browser. `RootElement` writes the position of
@@ -263,9 +264,14 @@ The virtual module of `rasengan` loads it in development. It never imports `rase
   replaces `<body>`, and keeps a failure of the interface in the console.
 - `ui/`: the interface. `styles.ts` (the styles of the Shadow DOM as a string, the colors of both themes as custom
   properties, and the `style` attribute of the host, in `!important`, which the styles of the application cannot
-  beat), `components.tsx` (the logo and the components shared by the button, the popup and the panel),
-  `FloatingButton.tsx`, `Devtools.tsx` (the root component and its error boundary), `store.ts` (the hooks that read
-  the bridge and the router) and `preferences.ts` (the position and the theme in `localStorage`, under
+  beat), `components.tsx` (the logo and the components shared by the button, the popup and the panel, `Code` and `CodeBlock`
+  among them), `highlight.ts` (the colors of code: a tokenizer for JavaScript, TypeScript, JSX and JSON, shared by the
+  popup and the panel),
+  `FloatingButton.tsx`, `ErrorPopup.tsx` (the popup of blocking errors, a modal `<dialog>`) and `popup-state.ts` (when
+  it opens and closes), `error-details.ts` (the kind of an error, the `Response` a loader threw, the text "Copy for an
+  agent" gives), `stack.ts` (the frames of a stack, which are the framework's, the source maps of the modules of the
+  browser, the code around a frame read with `?raw`, `/__open-in-editor`), `Devtools.tsx` (the root component and its
+  error boundary), `store.ts` (the hooks that read the bridge and the router) and `preferences.ts` (the position and the theme in `localStorage`, under
   `rasengan:devtools`, with the defaults when the storage is blocked or holds something else). The tests of the
   interface run in the `jsdom` environment of Vitest.
 
@@ -389,8 +395,8 @@ application). They depend on the workspace packages, so a change can be tried ri
 - **`useId()` depends on every array of children above a component.** The server renders the application inside the
   whole document and the browser hydrates `#root` alone, so the server writes the position of the root element in
   `data-rg-position` and `atServerPosition()` reproduces it (`entries/tree-position.tsx`). What surrounds the
-  application inside `#root` must have the same number of children on both sides: `TemplateLayout` on the server,
-  `ErrorOverlayProvider` in the browser. The file follows the format of React's identifiers, which React does not
+  application inside `#root` must have the same number of children on both sides: one, `ErrorBoundaryFallback`, in
+  `TemplateLayout` on the server and in `render.tsx` in the browser. The devtools render in a root of their own. The file follows the format of React's identifiers, which React does not
   document: `hydrate-document.test.tsx` fails when an upgrade of React changes it.
 - **Virtual modules** are created with `createVirtualModule()` in `server/virtual/`. Their resolved identifiers
   start with `\0`, as Vite expects. A bare import in a virtual module is resolved from the root of the application,

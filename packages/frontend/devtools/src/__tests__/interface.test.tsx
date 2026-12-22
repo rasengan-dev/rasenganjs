@@ -74,7 +74,14 @@ function fakeBridge() {
 function fakeRouter() {
   const listeners = new Set<(state: unknown) => void>();
   const router = {
-    state: { navigation: { state: 'idle' }, revalidation: 'idle' },
+    state: {
+      navigation: { state: 'idle' } as {
+        state: string;
+        location?: { pathname: string; search: string };
+      },
+      revalidation: 'idle',
+      location: { pathname: '/', search: '' },
+    },
     subscribe(listener: (state: unknown) => void) {
       listeners.add(listener);
       return () => listeners.delete(listener);
@@ -82,8 +89,14 @@ function fakeRouter() {
   };
   return {
     router,
-    navigate(state: 'idle' | 'loading') {
-      router.state = { ...router.state, navigation: { state } };
+    navigate(state: 'idle' | 'loading', pathname = '/squad') {
+      router.state = {
+        ...router.state,
+        navigation:
+          state === 'loading'
+            ? { state, location: { pathname, search: '' } }
+            : { state },
+      };
       listeners.forEach((listener) => listener(router.state));
     },
   };
@@ -187,18 +200,50 @@ describe('mountDevtools()', () => {
     expect(button().dataset.state).toBe('idle');
   });
 
+  it('names where it goes once a load lasts', () => {
+    vi.useFakeTimers();
+    try {
+      const fake = fakeBridge();
+      const { button } = mount(fake.bridge);
+      const { router, navigate } = fakeRouter();
+      act(() =>
+        fake.setApp({
+          router: router as never,
+          routes: [],
+          mode: 'server',
+          version: '',
+        })
+      );
+
+      act(() => navigate('loading', '/squad/Kaede'));
+      expect(button().hasAttribute('data-detailed')).toBe(false);
+
+      act(() => vi.advanceTimersByTime(300));
+      expect(button().hasAttribute('data-detailed')).toBe(true);
+      expect(button().textContent).toContain('/squad/Kaede');
+      expect(button().getAttribute('aria-label')).toBe(
+        'Rasengan.js devtools, loading /squad/Kaede'
+      );
+
+      act(() => navigate('idle'));
+      expect(button().hasAttribute('data-detailed')).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('moves to another corner with the arrow keys, and keeps it', () => {
     const { button } = mount(fakeBridge().bridge);
-    expect(button().dataset.corner).toBe('bottom-right');
+    expect(button().dataset.corner).toBe('bottom-left');
 
     act(() => {
       button().dispatchEvent(
         new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true })
       );
     });
-    expect(button().dataset.corner).toBe('top-right');
+    expect(button().dataset.corner).toBe('top-left');
     expect(JSON.parse(localStorage.getItem(PREFERENCES_KEY)!)).toMatchObject({
-      position: 'top-right',
+      position: 'top-left',
     });
   });
 

@@ -74,7 +74,6 @@ async function start({
   vi.resetModules();
   installed = installBridge({ hot });
   const { default: renderApp } = await import('../../entries/client/render.js');
-  const { errorStore } = await import('../../error-overlay/index.js');
 
   const started = act(async () => {
     await renderApp(app, router, {});
@@ -82,9 +81,10 @@ async function start({
   return {
     started,
     errors: () =>
-      errorStore
-        .getErrors()
-        .map(({ error, source }) => ({ message: error.message, source })),
+      installed!.bridge.errors.entries.map(({ error, source }) => ({
+        message: error.message,
+        source,
+      })),
   };
 }
 

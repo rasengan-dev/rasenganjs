@@ -18,11 +18,12 @@ export function useErrors(bridge: DevtoolsBridge): readonly DevtoolsError[] {
 }
 
 /**
- * Whether the application is busy: a navigation, or a revalidation such as
- * the one the bridge starts when a file of the server changes. `false` while
- * the application has not started.
+ * Where the application is going while it is busy: the path of a navigation,
+ * or of the page for a revalidation such as the one the bridge starts when a
+ * file of the server changes. `null` while idle, and while the application
+ * has not started.
  */
-export function useBusy(bridge: DevtoolsBridge): boolean {
+export function useBusy(bridge: DevtoolsBridge): string | null {
   // The router appears once the application has started, after the
   // interface mounted: follow the bridge, then the router it gives
   const subscribe = useCallback(
@@ -50,11 +51,19 @@ export function useBusy(bridge: DevtoolsBridge): boolean {
     [bridge]
   );
 
+  // A string: `useSyncExternalStore` compares snapshots with `Object.is`
   const read = () => {
     const state = bridge.app?.router.state;
-    if (!state) return false;
-    return state.navigation.state !== 'idle' || state.revalidation !== 'idle';
+    if (!state) return null;
+    const { navigation } = state;
+    if (navigation.state !== 'idle') {
+      return navigation.location.pathname + navigation.location.search;
+    }
+    if (state.revalidation !== 'idle') {
+      return state.location.pathname + state.location.search;
+    }
+    return null;
   };
 
-  return useSyncExternalStore(subscribe, read, () => false);
+  return useSyncExternalStore(subscribe, read, () => null);
 }

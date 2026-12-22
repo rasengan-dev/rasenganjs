@@ -24,6 +24,9 @@ The panel is docked at the bottom of the page. Its first tab is the one that giv
 - Preferences: theme, position, and hiding the button, for this tab or always. Hiding it always asks for a shortcut
   first. There is no shortcut by default.
 - The shortcut does nothing while the person types in a field.
+- Follow the design of the devtools (the boards "A. Dock", "B. Popover" and "C. Side inspector" of the design canvas),
+  with the colors of `styles.ts`. Code and data (the details of an error, and later the data of the loaders) are
+  colored with `Code` and `CodeBlock` of `components.tsx`, which use `ui/highlight.ts`, as the popup does.
 
 ## Out of scope
 

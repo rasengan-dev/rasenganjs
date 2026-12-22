@@ -1,6 +1,5 @@
-// The root component of the devtools: the theme, the preferences, and what
-// the button shows. The popup (ticket 07) and the panel (ticket 10) come
-// next to the button, here.
+// The root component of the devtools: the theme, the preferences, the button
+// and the popup of blocking errors. The panel (ticket 10) comes here too.
 import {
   Component,
   useCallback,
@@ -10,7 +9,9 @@ import {
   type ReactNode,
 } from 'react';
 import type { DevtoolsBridge } from '../bridge.js';
+import { ErrorPopup } from './ErrorPopup.js';
 import { FloatingButton, type ButtonState } from './FloatingButton.js';
+import { usePopupState } from './popup-state.js';
 import {
   readPreferences,
   writePreferences,
@@ -42,6 +43,7 @@ export function Devtools({ bridge }: { bridge: DevtoolsBridge }) {
   const theme = useResolvedTheme(preferences.theme);
   const errors = useErrors(bridge);
   const busy = useBusy(bridge);
+  const popup = usePopupState(errors);
 
   const update = (change: Partial<Preferences>) => {
     setPreferences((current) => {
@@ -60,11 +62,20 @@ export function Devtools({ bridge }: { bridge: DevtoolsBridge }) {
     <div className="rdt-root" data-theme={theme}>
       <FloatingButton
         state={state}
+        destination={busy}
         errorCount={errorCount}
         corner={preferences.position}
         onMove={(position) => update({ position })}
-        // What the button opens comes with tickets 07 and 10 of RFC-0019
-        onActivate={() => {}}
+        // Until the panel exists (RFC-0019, ticket 10), the popup again
+        onActivate={popup.show}
+      />
+      <ErrorPopup
+        bridge={bridge}
+        entries={popup.entries}
+        selectedId={popup.selectedId}
+        open={popup.open}
+        onSelect={popup.select}
+        onClose={popup.close}
       />
     </div>
   );
