@@ -1,5 +1,5 @@
-import { useSyncExternalStore } from 'react';
 import type { CreateStateFn, Store, SetState } from '../type.js';
+import { useSelection } from './use-selection.js';
 
 /**
  * The createStore function is used to create a store based on the provided create state function
@@ -59,13 +59,9 @@ export function create<T>(createStateFn: CreateStateFn<T>) {
 
   // Return the useStore function
   return function useStore<U = T>(selector: (state: T) => U = identity): U {
-    // Here we use the useSyncExternalStore hook from React
-    // It will be responsible for synchronizing the state with the store
-    return useSyncExternalStore(
-      store.subscribe,
-      () => selector(store.getState()),
-      () => selector(store.initialState)
-    );
+    // Here we read the selected part of the state
+    // The component renders again only when that part changes
+    return useSelection(store, selector);
   };
 }
 

@@ -335,7 +335,7 @@ application). They depend on the workspace packages, so a change can be tried ri
 - **Dependency injection reads constructor parameter names.** It relies on `Function.prototype.toString()`, so
   any tool that renames identifiers breaks it. The server framework's build turns renaming off; another bundler
   would not.
-- **Some packages have no tests**: `mdx`, `sitemap`, `image`, `theme`, `kurama`, `kage-demo`, `cloudflare`,
+- **Some packages have no tests**: `mdx`, `sitemap`, `image`, `theme`, `kage-demo`, `cloudflare`,
   `shuriken`.
 - **Database connections on workerd** are kept for the whole life of the isolate, which is wrong for socket
   connections such as PostgreSQL through Hyperdrive (see the [roadmap](roadmap.md)).
