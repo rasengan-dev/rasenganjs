@@ -28,7 +28,9 @@ import {
 } from './preferences.js';
 import { PreferencesTab } from './PreferencesTab.js';
 import { isTyping, matchesShortcut } from './shortcut.js';
+import { RouteTab } from './RouteTab.js';
 import { useBusy, useErrors } from './store.js';
+import { watchDataRequests } from './timings.js';
 
 const DARK_QUERY = '(prefers-color-scheme: dark)';
 
@@ -112,6 +114,10 @@ export function Devtools({ bridge }: { bridge: DevtoolsBridge }) {
   const shortcut = preferences.shortcut;
   const toggleRef = useRef(() => {});
   toggleRef.current = () => (panelOpen ? closePanel() : activate());
+  // The data requests of the navigations, kept from the start: the Route tab
+  // reads their `Server-Timing` when it opens
+  useEffect(() => watchDataRequests(), []);
+
   useEffect(() => {
     if (!shortcut) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -161,7 +167,9 @@ export function Devtools({ bridge }: { bridge: DevtoolsBridge }) {
           onTab={(tab) => update({ tab })}
           onClose={closePanel}
         >
-          {preferences.tab === 'preferences' ? (
+          {preferences.tab === 'route' ? (
+            <RouteTab bridge={bridge} />
+          ) : preferences.tab === 'preferences' ? (
             <PreferencesTab
               preferences={preferences}
               hiddenInTab={hiddenInTab}

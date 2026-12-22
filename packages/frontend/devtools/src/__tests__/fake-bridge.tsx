@@ -7,6 +7,7 @@ import {
   mountDevtools,
   type DevtoolsBridge,
   type DevtoolsError,
+  type DevtoolsEvent,
   type ErrorSource,
 } from '../index.js';
 import { HOST_TAG } from '../mount.js';
@@ -23,6 +24,7 @@ let nextId = 1;
 export function fakeBridge() {
   const listeners = new Set<() => void>();
   let errors: readonly DevtoolsError[] = [];
+  let events: readonly DevtoolsEvent[] = [];
   let app: DevtoolsBridge['app'];
   const notify = () => act(() => listeners.forEach((listener) => listener()));
 
@@ -37,7 +39,12 @@ export function fakeBridge() {
         notify();
       },
     },
-    events: { entries: [], clear() {} },
+    events: {
+      get entries() {
+        return events;
+      },
+      clear() {},
+    },
     get app() {
       return app;
     },
@@ -77,6 +84,11 @@ export function fakeBridge() {
     },
     remove(id: number) {
       errors = errors.filter((entry) => entry.id !== id);
+      notify();
+    },
+    /** Records events, as the router reports them. */
+    record(...added: DevtoolsEvent[]) {
+      events = [...events, ...added];
       notify();
     },
     setApp(value: DevtoolsBridge['app']) {

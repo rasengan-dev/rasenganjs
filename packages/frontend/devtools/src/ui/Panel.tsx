@@ -3,8 +3,7 @@
 // kept. A header with the tabs, the version of `rasengan`, the preferences and
 // a close button. `Escape` closes it.
 //
-// The Route tab comes with ticket 11: the first version has the Errors tab,
-// and the preferences.
+// The tabs are Route and Errors; the preferences open in their place.
 import {
   useEffect,
   useRef,
@@ -16,6 +15,7 @@ import {
 import type { DevtoolsBridge } from '../bridge.js';
 import { Badge, IconButton, Logo, VisuallyHidden } from './components.js';
 import { Icon, ICONS } from './ErrorView.js';
+import { useApp } from './store.js';
 import {
   MIN_PANEL_HEIGHT,
   type PanelPosition,
@@ -138,7 +138,18 @@ export function Panel({
     onClose();
   };
 
-  const app = bridge.app;
+  // The arrow keys move between the tabs, and select the one they reach
+  const onTabsKey = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    const next: PanelTab = tab === 'errors' ? 'route' : 'errors';
+    onTab(next);
+    panel.current
+      ?.querySelector<HTMLElement>(`#rdt-tab-${next}`)
+      ?.focus({ preventScroll: true });
+  };
+
+  const app = useApp(bridge);
   const version = app
     ? `rasengan ${app.version}${MODES[app.mode] ? `, ${MODES[app.mode]}` : ''}`
     : undefined;
@@ -172,7 +183,24 @@ export function Panel({
       </div>
       <header className="rdt-panel-header">
         <Logo className="rdt-panel-logo" />
-        <div className="rdt-tabs" role="tablist" aria-label="Tabs">
+        <div
+          className="rdt-tabs"
+          role="tablist"
+          aria-label="Tabs"
+          onKeyDown={onTabsKey}
+        >
+          <button
+            type="button"
+            role="tab"
+            id="rdt-tab-route"
+            className="rdt-tab"
+            aria-selected={tab === 'route'}
+            aria-controls="rdt-tabpanel"
+            tabIndex={tab === 'errors' ? -1 : 0}
+            onClick={() => onTab('route')}
+          >
+            Route
+          </button>
           <button
             type="button"
             role="tab"
@@ -199,9 +227,7 @@ export function Panel({
         <IconButton
           label="Preferences"
           aria-pressed={tab === 'preferences'}
-          onClick={() =>
-            onTab(tab === 'preferences' ? 'errors' : 'preferences')
-          }
+          onClick={() => onTab(tab === 'preferences' ? 'route' : 'preferences')}
         >
           <Icon path={ICONS.preferences} />
         </IconButton>
@@ -212,8 +238,8 @@ export function Panel({
       <div
         className="rdt-panel-body"
         id="rdt-tabpanel"
-        role={tab === 'errors' ? 'tabpanel' : undefined}
-        aria-labelledby={tab === 'errors' ? 'rdt-tab-errors' : undefined}
+        role={tab === 'preferences' ? undefined : 'tabpanel'}
+        aria-labelledby={tab === 'preferences' ? undefined : `rdt-tab-${tab}`}
         aria-label={tab === 'preferences' ? 'Preferences' : undefined}
       >
         {children}

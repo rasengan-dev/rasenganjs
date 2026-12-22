@@ -7,7 +7,7 @@ popup, in development only.
 
 > **Work in progress.** This package is being built in steps, following
 > [RFC-0019](https://github.com/rasengan-dev/rasenganjs/blob/main/docs/proposals/RFC-0019-Devtools.md). For now it
-> shows the floating button, the popup of errors and the panel with its Errors tab; the Route tab comes next.
+> shows the floating button, the popup of errors and the panel with its Route and Errors tabs.
 
 ## How it works
 
@@ -60,7 +60,28 @@ closes by itself once the errors it shows are fixed. **Open in panel** closes it
 
 The panel docks at the bottom of the page, or at the top. Drag its edge to change its height, or focus the edge and
 press the arrow keys (with Shift, four times as far; Home and End for the smallest and the largest). `Escape` or the
-close button closes it, and the focus goes back where it was.
+close button closes it, and the focus goes back where it was. The left and right arrow keys move between its tabs.
+
+**Route** answers what matched, what each loader returned, how long it took and where it ran:
+
+- At the left, the route tree, the matched branch marked. A static page has an arrow that opens it. The field above
+  takes a URL and says which route would answer it, with its parameters, using the matcher of the router (base path
+  included).
+- In the middle, the matched branch from the root to the leaf: the parameters of each route, where its loader ran
+  (`server` or `browser`), how long it took, or `cached` and 0 ms when its data comes from the previous page. **Revalidate**
+  loads the data of the page again.
+- At the right, the route selected: its data, **Revalidate** for this route alone, and **Open file** when the route
+  has a file (not in configuration-based routing).
+
+A loader in the browser is timed there. A loader on the server is timed by the server, which writes the
+`Server-Timing` header on the document and on the data request of a navigation; the panel reads it from the
+performance entries of the browser. Data read from a prefetch says so (`prefetch`) instead of giving the time of the
+prefetch, which did not happen in this navigation.
+
+The data is shown as text, never as HTML, one level at a time: a level is read when it is opened, a hundred entries at
+once. Dates, `Map`, `Set`, `BigInt`, errors, cycles and promises (pending, resolved or rejected, as React read them)
+show as such. A getter is never called, and neither is the `then()` of a promise, which would hide its rejection from
+the application.
 
 **Errors** lists the errors, the newest first, with their kind, their file and how many times they happened. The
 arrow keys move through the list. The error selected shows as in the popup, with its actions:
@@ -69,8 +90,6 @@ arrow keys move through the list. The error selected shows as in the popup, with
 - **Try again**: for a loader error, loads the route again.
 - **Clear**: for an error of an event handler, a timer, a promise or the hydration, which does not leave by itself.
 - **Open file**.
-
-The Route tab comes next.
 
 ## Preferences
 

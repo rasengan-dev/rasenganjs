@@ -17,7 +17,7 @@ One ticket, one commit. Update a ticket's line when it starts and when it ends.
 | [08]   | Loader durations from the server                                   | None       | Done  |
 | [09]   | Observe navigations and loaders in the browser engine              | None       | Done  |
 | [10]   | The panel, the Errors tab and the preferences                      | 07         | Done  |
-| [11]   | The Route tab                                                      | 08, 09, 10 | To do |
+| [11]   | The Route tab                                                      | 08, 09, 10 | Done  |
 | [12]   | The `devtools` setting, production checks and public documentation | 11         | To do |
 | [13]   | The Timeline tab                                                   | 12         | To do |
 | [14]   | The SEO tab                                                        | 12         | To do |

@@ -269,7 +269,11 @@ The virtual module of `rasengan` loads it in development. It never imports `rase
   popup and the panel),
   `FloatingButton.tsx`, `ErrorPopup.tsx` (the popup of blocking errors, a modal `<dialog>`) and `popup-state.ts` (when
   it opens and closes), `ErrorView.tsx` (what the popup and the Errors tab show of one error, and its actions),
-  `Panel.tsx` (the panel: docking, height, tabs, header), `ErrorsTab.tsx`, `PreferencesTab.tsx`, `shortcut.ts` (the
+  `Panel.tsx` (the panel: docking, height, tabs, header), `RouteTab.tsx` (the route tree, the field that tests a URL,
+  the matched branch and the route selected), `route-state.ts` (where each loader of the branch ran and how long it
+  took, from the events of the bridge and the data requests), `timings.ts` (`Server-Timing` on the document, and on the
+  data requests, which a `PerformanceObserver` keeps as they come), `DataViewer.tsx` (the data of a loader, as text,
+  one level at a time), `ErrorsTab.tsx`, `PreferencesTab.tsx`, `shortcut.ts` (the
   shortcut that opens the panel, ignored in a field), `error-details.ts` (the kind of an error, the `Response` a loader threw, the text "Copy for an
   agent" gives), `stack.ts` (the frames of a stack, which are the framework's, the source maps of the modules of the
   browser, the code around a frame read with `?raw`, `/__open-in-editor`), `Devtools.tsx` (the root component and its

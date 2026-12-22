@@ -21,8 +21,8 @@ export type PanelPosition = 'bottom' | 'top';
  */
 export type ButtonVisibility = 'show' | 'hover' | 'hidden';
 
-/** The tabs of the panel. The Route tab comes with ticket 11. */
-export type PanelTab = 'errors' | 'preferences';
+/** The tabs of the panel, and the preferences, which open in its place. */
+export type PanelTab = 'route' | 'errors' | 'preferences';
 
 /**
  * A key with its modifiers. `code` is the physical key (`Period`, `KeyD`),
@@ -75,7 +75,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   shortcut: null,
   reopen: true,
   panelOpen: false,
-  tab: 'errors',
+  tab: 'route',
 };
 
 const CORNERS: readonly Corner[] = [
@@ -87,7 +87,7 @@ const CORNERS: readonly Corner[] = [
 const THEMES: readonly Theme[] = ['system', 'light', 'dark'];
 const PANEL_POSITIONS: readonly PanelPosition[] = ['bottom', 'top'];
 const VISIBILITIES: readonly ButtonVisibility[] = ['show', 'hover', 'hidden'];
-const TABS: readonly PanelTab[] = ['errors', 'preferences'];
+const TABS: readonly PanelTab[] = ['route', 'errors', 'preferences'];
 
 /** A storage of the page, or `undefined` when reading it throws. */
 function storage(kind: 'localStorage' | 'sessionStorage'): Storage | undefined {

@@ -897,6 +897,343 @@ export const STYLES = /* css */ `
   font-size: 12.5px;
 }
 
+/* The Route tab: the tree, the matched branch, the selected route */
+.rdt-route {
+  display: grid;
+  grid-template-columns: minmax(240px, 340px) minmax(0, 1fr);
+  height: 100%;
+}
+
+.rdt-route[data-details] {
+  grid-template-columns: minmax(240px, 340px) minmax(0, 1fr) minmax(280px, 380px);
+}
+
+.rdt-route-side {
+  min-width: 0;
+  padding: 12px 6px 12px 10px;
+  overflow: auto;
+  border-right: 1px solid var(--rdt-border);
+}
+
+.rdt-route-test {
+  width: 100%;
+  height: 32px;
+  margin: 0 0 8px;
+  padding: 0 10px;
+  border: 1px solid var(--rdt-border);
+  border-radius: 8px;
+  background: var(--rdt-surface);
+  color: var(--rdt-text);
+  font: 400 12.5px var(--rdt-font-mono);
+  pointer-events: auto;
+}
+
+.rdt-route-test::placeholder {
+  color: var(--rdt-text-muted);
+}
+
+.rdt-route-test-result {
+  margin: -2px 4px 10px;
+  color: var(--rdt-text-muted);
+  font-size: 12.5px;
+}
+
+.rdt-route-test-result code,
+.rdt-route-error code {
+  color: var(--rdt-text);
+  font-family: var(--rdt-font-mono);
+  font-size: 12px;
+}
+
+.rdt-route-tree {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rdt-route-row {
+  display: flex;
+  align-items: center;
+}
+
+.rdt-route-name {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 28px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--rdt-text-muted);
+  text-align: left;
+  font: 400 12.5px var(--rdt-font-mono);
+}
+
+button.rdt-route-name {
+  color: var(--rdt-text);
+}
+
+button.rdt-route-name:hover {
+  background: var(--rdt-surface);
+}
+
+button.rdt-route-name[aria-pressed='true'] {
+  background: var(--rdt-active);
+}
+
+.rdt-route-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.rdt-route-dot[data-matched] {
+  background: var(--rdt-link);
+}
+
+/* The branch of the URL in the field: a ring */
+.rdt-route-dot[data-tested] {
+  box-shadow: 0 0 0 1.5px var(--rdt-tk-keyword);
+}
+
+.rdt-route-id {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.rdt-route-path {
+  flex: none;
+  color: var(--rdt-text-muted);
+  font-size: 11.5px;
+}
+
+.rdt-route-go {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  color: var(--rdt-link);
+}
+
+.rdt-branch {
+  min-width: 0;
+  padding: 12px 18px;
+  overflow: auto;
+}
+
+.rdt-branch-path,
+.rdt-route-details-title {
+  margin: 0;
+  overflow: hidden;
+  font: 500 13px var(--rdt-font-mono);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.rdt-branch-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rdt-branch-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px solid var(--rdt-border);
+  border-radius: 9px;
+  background: var(--rdt-surface);
+  text-align: left;
+  font: 400 13px var(--rdt-font);
+}
+
+.rdt-branch-item:hover {
+  border-color: var(--rdt-text-muted);
+}
+
+.rdt-branch-item[aria-pressed='true'] {
+  border-color: var(--rdt-link);
+}
+
+.rdt-branch-item[data-outcome='error'] .rdt-branch-summary {
+  color: var(--rdt-error-text);
+}
+
+.rdt-branch-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.rdt-branch-id {
+  display: block;
+  overflow: hidden;
+  font: 13px var(--rdt-font-mono);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.rdt-branch-summary {
+  display: block;
+  margin-top: 2px;
+  overflow: hidden;
+  color: var(--rdt-text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.rdt-route-place {
+  flex: none;
+  color: var(--rdt-text-muted);
+  font: 11.5px var(--rdt-font-mono);
+  white-space: nowrap;
+}
+
+.rdt-route-place[data-place='server'] {
+  color: var(--rdt-tk-keyword);
+}
+
+.rdt-route-place[data-place='browser'] {
+  color: var(--rdt-tk-string);
+}
+
+.rdt-route-place[data-place='prefetch'] {
+  color: var(--rdt-tk-number);
+}
+
+.rdt-branch-duration {
+  flex: none;
+  width: 56px;
+  font: 12.5px var(--rdt-font-mono);
+  text-align: right;
+}
+
+.rdt-branch-visit {
+  margin: 12px 0 0;
+  color: var(--rdt-text-muted);
+  font-size: 12.5px;
+}
+
+.rdt-route-details {
+  min-width: 0;
+  padding: 12px 10px 12px 18px;
+  overflow: auto;
+  border-left: 1px solid var(--rdt-border);
+}
+
+.rdt-route-details-line {
+  margin: 0 0 12px;
+  color: var(--rdt-text-muted);
+  font-size: 12.5px;
+}
+
+/* The data viewer: text, one level at a time */
+.rdt-data {
+  font: 12.5px/1.65 var(--rdt-font-mono);
+}
+
+.rdt-data-children {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rdt-data-children .rdt-data-children {
+  padding-left: 16px;
+}
+
+.rdt-data-toggle,
+.rdt-data-leaf {
+  display: block;
+  width: 100%;
+  padding: 0 0 0 14px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.rdt-data-toggle {
+  position: relative;
+}
+
+.rdt-data-toggle::before {
+  content: '';
+  position: absolute;
+  top: 0.62em;
+  left: 2px;
+  border: 4px solid transparent;
+  border-left-color: var(--rdt-text-muted);
+  border-right-width: 0;
+  transition: transform 120ms var(--rdt-ease);
+}
+
+.rdt-data-toggle[aria-expanded='true']::before {
+  transform: rotate(90deg);
+}
+
+.rdt-data-toggle:hover {
+  background: var(--rdt-surface);
+}
+
+.rdt-data-key {
+  color: var(--rdt-tk-property);
+}
+
+.rdt-data-value[data-kind='string'] {
+  color: var(--rdt-tk-string);
+}
+
+.rdt-data-value[data-kind='number'] {
+  color: var(--rdt-tk-number);
+}
+
+.rdt-data-value[data-kind='literal'] {
+  color: var(--rdt-tk-keyword);
+}
+
+.rdt-data-note,
+.rdt-data-empty,
+.rdt-data-none {
+  color: var(--rdt-text-muted);
+  font-style: italic;
+}
+
+.rdt-data-empty {
+  padding-left: 30px;
+}
+
+.rdt-data-none {
+  margin: 0;
+  font: 12.5px var(--rdt-font);
+}
+
+.rdt-data-more {
+  margin: 2px 0 2px 14px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--rdt-link);
+  font: 12px var(--rdt-font);
+}
+
+.rdt-data-more:hover {
+  text-decoration: underline;
+}
+
 /* The preferences */
 .rdt-preferences {
   padding: 12px 20px;

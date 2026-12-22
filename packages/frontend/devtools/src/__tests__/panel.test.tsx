@@ -48,7 +48,7 @@ describe('the panel', () => {
     // The button hides while the panel is open
     expect(ui.fab()).toBeNull();
 
-    const tab = panel.querySelector('[role="tab"]')!;
+    const tab = panel.querySelector('#rdt-tab-errors')!;
     expect(tab.getAttribute('aria-selected')).toBe('true');
     expect(tab.textContent).toContain('2 errors');
     const items = panel.querySelectorAll('.rdt-error-item');
@@ -61,9 +61,13 @@ describe('the panel', () => {
     expect(ui.focused()).toBe(tab);
   });
 
-  it('says when there is no error', () => {
+  it('opens on Route without errors, and says when there is no error', () => {
     const ui = mount(fakeBridge().bridge);
     ui.clickFab();
+    expect(
+      ui.panel()!.querySelector('#rdt-tab-route')!.getAttribute('aria-selected')
+    ).toBe('true');
+    ui.click('Errors');
     expect(ui.panel()!.textContent).toContain('No errors');
   });
 
