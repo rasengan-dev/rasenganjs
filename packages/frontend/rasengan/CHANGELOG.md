@@ -59,6 +59,8 @@
   longer written as a folder named after the segment.
 - **rasengan:** `useId()` gives the same identifier on the server and in the browser: a component that calls it no
   longer causes a hydration mismatch.
+- **rasengan:** a rendered page is released from memory as soon as its response is complete. The timer that aborts a
+  render after 10 seconds was never cleared, so a server under load kept every page of the last 10 seconds.
 
 ### ⚠ BREAKING CHANGES
 

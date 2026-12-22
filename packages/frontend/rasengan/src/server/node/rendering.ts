@@ -22,6 +22,10 @@ type StreamOptions = {
  * (see `onShellError` parity below), so logging them here too would
  * double-report them.
  *
+ * The timer of that ceiling holds the controller, and through it the whole
+ * finished render: it is cleared as soon as the render ends, or each page
+ * would stay in memory for ten seconds after its response.
+ *
  * @param Component
  * @param options
  * @returns
@@ -33,7 +37,8 @@ export const renderToStream = async (
   const ABORT_DELAY = 10_000;
 
   const controller = new AbortController();
-  setTimeout(() => controller.abort(), ABORT_DELAY);
+  const abortTimer = setTimeout(() => controller.abort(), ABORT_DELAY);
+  const clearAbortTimer = () => clearTimeout(abortTimer);
 
   let shellRendered = false;
 
@@ -47,9 +52,16 @@ export const renderToStream = async (
         controller.abort();
       }
     },
+  }).catch((error) => {
+    clearAbortTimer();
+    throw error;
   });
 
   shellRendered = true;
+
+  // Settles once everything is rendered, or once the render is aborted (the
+  // browser left)
+  stream.allReady.then(clearAbortTimer, clearAbortTimer);
 
   return streamResponse(stream, {
     status: options?.statusCode ?? 200,
