@@ -505,8 +505,26 @@ export const STYLES = /* css */ `
   overflow-wrap: anywhere;
 }
 
+.rdt-error-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.rdt-error-head-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.rdt-error-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 .rdt-error-context {
-  margin: -8px 0 2px;
+  margin: 6px 0 2px;
   color: var(--rdt-text-muted);
   font-size: 13.5px;
 }
@@ -632,6 +650,360 @@ export const STYLES = /* css */ `
   padding: 12px 20px;
   border-top: 1px solid var(--rdt-border);
   background: var(--rdt-surface);
+}
+
+/* The button "On hover": seen under the pointer, with the focus, or with errors */
+.rdt-fab[data-visibility='hover']:not([data-state='errors']):not(:hover):not(:focus-visible):not([data-dragging]) {
+  opacity: 0;
+}
+
+.rdt-fab[data-visibility='hover'] {
+  transition:
+    opacity 0.2s,
+    transform 0.2s var(--rdt-ease),
+    background 0.2s,
+    width 0.2s var(--rdt-ease);
+}
+
+/* The panel, docked at the bottom or at the top of the page */
+.rdt-panel {
+  position: fixed;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--rdt-bg);
+  color: var(--rdt-text);
+  box-shadow: 0 -8px 28px rgba(6, 20, 48, 0.18);
+  pointer-events: auto;
+  animation: rdt-panel-in 0.2s var(--rdt-ease);
+}
+
+.rdt-panel[data-position='bottom'] {
+  bottom: 0;
+  border-top: 1px solid var(--rdt-border);
+}
+
+.rdt-panel[data-position='top'] {
+  top: 0;
+  border-bottom: 1px solid var(--rdt-border);
+  box-shadow: 0 8px 28px rgba(6, 20, 48, 0.18);
+}
+
+/* The edge that changes the height: on the side of the page */
+.rdt-panel-edge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  height: 12px;
+  cursor: ns-resize;
+  touch-action: none;
+}
+
+.rdt-panel[data-position='bottom'] > .rdt-panel-edge {
+  top: -6px;
+}
+
+.rdt-panel[data-position='top'] > .rdt-panel-edge {
+  bottom: -6px;
+}
+
+.rdt-panel-grip {
+  width: 44px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--rdt-border);
+  transition: background 0.15s;
+}
+
+.rdt-panel-edge:hover .rdt-panel-grip,
+.rdt-panel-edge:focus-visible .rdt-panel-grip,
+.rdt-panel[data-dragging] .rdt-panel-grip {
+  background: var(--rdt-blue);
+}
+
+.rdt-panel[data-dragging] {
+  animation: none;
+  user-select: none;
+}
+
+.rdt-panel-header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 8px 0 16px;
+  border-bottom: 1px solid var(--rdt-border);
+}
+
+.rdt-panel-logo {
+  display: block;
+  flex: none;
+  width: 18px;
+  height: 20px;
+  margin-right: 12px;
+  color: var(--rdt-blue);
+}
+
+.rdt-tabs {
+  display: flex;
+  align-self: stretch;
+}
+
+.rdt-tab {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 100%;
+  padding: 0 13px;
+  border: 0;
+  background: transparent;
+  color: var(--rdt-text-muted);
+  font: 500 13px var(--rdt-font);
+}
+
+.rdt-tab[aria-selected='true'] {
+  color: var(--rdt-text);
+  box-shadow: inset 0 -2px 0 var(--rdt-blue);
+}
+
+.rdt-tab:hover {
+  color: var(--rdt-text);
+}
+
+.rdt-tab:focus-visible {
+  outline-offset: -2px;
+}
+
+.rdt-panel-version {
+  margin-right: 12px;
+  color: var(--rdt-text-muted);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.rdt-icon-button[aria-pressed='true'] {
+  background: var(--rdt-raised);
+  color: var(--rdt-text);
+}
+
+.rdt-panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* A tab with nothing to show */
+.rdt-empty {
+  display: grid;
+  place-content: center;
+  gap: 4px;
+  height: 100%;
+  padding: 20px;
+  text-align: center;
+}
+
+.rdt-empty-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* The Errors tab: the list at the left, the selected error at the right */
+.rdt-errors {
+  display: grid;
+  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+  height: 100%;
+}
+
+.rdt-error-list {
+  margin: 0;
+  padding: 12px 10px;
+  overflow: auto;
+  list-style: none;
+  border-right: 1px solid var(--rdt-border);
+}
+
+.rdt-error-item {
+  display: block;
+  width: 100%;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+  font: 500 13px/1.4 var(--rdt-font);
+}
+
+.rdt-error-item:hover {
+  background: var(--rdt-surface);
+}
+
+.rdt-error-item[aria-pressed='true'] {
+  background: var(--rdt-active);
+}
+
+.rdt-error-item-title {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.rdt-error-item-meta {
+  display: block;
+  margin-top: 2px;
+  overflow: hidden;
+  color: var(--rdt-text-muted);
+  font-size: 12px;
+  font-weight: 400;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.rdt-error-item-count {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 9px;
+  background: var(--rdt-error-bg);
+  color: var(--rdt-error-text);
+  font-weight: 600;
+}
+
+.rdt-error-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 14px 20px;
+  overflow: auto;
+}
+
+/* The detail scrolls as a whole: its parts keep their height, or the code
+   frame, which hides its overflow, would be cut */
+.rdt-error-detail > * {
+  flex-shrink: 0;
+}
+
+.rdt-error-detail .rdt-error-message {
+  font-size: 16px;
+}
+
+.rdt-error-detail .rdt-error-context {
+  margin-top: 4px;
+  font-size: 12.5px;
+}
+
+/* The preferences */
+.rdt-preferences {
+  padding: 12px 20px;
+}
+
+.rdt-tab-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  margin-bottom: 8px;
+}
+
+.rdt-tab-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.rdt-preferences-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  column-gap: 48px;
+}
+
+.rdt-preference {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  min-height: 58px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--rdt-border);
+}
+
+.rdt-preference-text {
+  flex: 1;
+  min-width: 160px;
+}
+
+.rdt-preference-title {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.rdt-preference .rdt-muted {
+  margin-top: 2px;
+}
+
+/* A choice among a few: pressed buttons side by side */
+.rdt-segmented {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--rdt-raised);
+}
+
+.rdt-segmented > button {
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--rdt-text-muted);
+  font: 500 12.5px var(--rdt-font);
+  white-space: nowrap;
+}
+
+.rdt-segmented > button:hover {
+  color: var(--rdt-text);
+}
+
+.rdt-segmented > button[aria-pressed='true'] {
+  background: var(--rdt-active);
+  color: var(--rdt-text);
+}
+
+.rdt-shortcut {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.rdt-shortcut-button {
+  font-family: var(--rdt-font-mono);
+}
+
+.rdt-shortcut-button[aria-pressed='true'] {
+  border-color: var(--rdt-blue);
+  color: var(--rdt-link);
+}
+
+.rdt-shortcut-hint {
+  flex-basis: 100%;
+  margin: 2px 0 0;
+  color: var(--rdt-error-text);
+  font-size: 12px;
+  text-align: right;
+}
+
+@keyframes rdt-panel-in {
+  from {
+    opacity: 0;
+  }
 }
 
 @keyframes rdt-spin {

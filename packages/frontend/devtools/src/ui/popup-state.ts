@@ -5,8 +5,8 @@
 //   longer open it, however many times they happen again;
 // - it closes by itself when the last error it shows leaves.
 //
-// Until the panel exists (RFC-0019, ticket 10), a click on the button opens it
-// again: on the blocking errors, or on every error when none is blocking.
+// "Show over the page", in the Errors tab of the panel, opens it again on the
+// error chosen, blocking or not: it then pages through every error.
 import { useEffect, useState } from 'react';
 import type { DevtoolsError } from '../bridge.js';
 
@@ -16,8 +16,8 @@ export interface PopupState {
   readonly entries: readonly DevtoolsError[];
   readonly selectedId: number | undefined;
   select(id: number): void;
-  /** A click on the button. */
-  show(): void;
+  /** "Show over the page": opens it on this error. */
+  show(id: number): void;
   close(): void;
 }
 
@@ -26,13 +26,13 @@ export function usePopupState(errors: readonly DevtoolsError[]): PopupState {
   const [dismissed, setDismissed] = useState<ReadonlySet<number>>(
     () => new Set()
   );
-  // Opened from the button: it also shows errors that are not blocking
+  // Opened from the panel: it also shows errors that are not blocking
   const [shown, setShown] = useState(false);
   const [selectedId, setSelectedId] = useState<number | undefined>();
 
   const blocking = errors.filter((entry) => entry.blocking);
   const fresh = blocking.filter((entry) => !dismissed.has(entry.id));
-  const entries = blocking.length > 0 ? blocking : shown ? errors : [];
+  const entries = shown ? errors : blocking;
   const open = entries.length > 0 && (fresh.length > 0 || shown);
 
   // A new blocking error is the one to see
@@ -55,8 +55,10 @@ export function usePopupState(errors: readonly DevtoolsError[]): PopupState {
     entries,
     selectedId: selected,
     select: setSelectedId,
-    show() {
-      if (errors.length > 0) setShown(true);
+    show(id) {
+      if (!errors.some((entry) => entry.id === id)) return;
+      setSelectedId(id);
+      setShown(true);
     },
     close() {
       setShown(false);

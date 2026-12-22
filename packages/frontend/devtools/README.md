@@ -7,7 +7,7 @@ popup, in development only.
 
 > **Work in progress.** This package is being built in steps, following
 > [RFC-0019](https://github.com/rasengan-dev/rasenganjs/blob/main/docs/proposals/RFC-0019-Devtools.md). For now it
-> shows the floating button and the popup of errors; the panel comes next.
+> shows the floating button, the popup of errors and the panel with its Errors tab; the Route tab comes next.
 
 ## How it works
 
@@ -36,9 +36,8 @@ The button carries the Rasengan.js logo:
   milliseconds, widened to show the path it goes to;
 - red with the number of errors when there are some.
 
-Drag it, or focus it and press an arrow key, to move it to another corner. The corner and the theme (`system`,
-`light` or `dark`) are kept in `localStorage` under `rasengan:devtools`. When the storage is blocked, the defaults
-apply: the bottom left corner, and the theme of the system.
+Drag it, or focus it and press an arrow key, to move it to another corner. A click opens the panel: on Errors when
+there are errors, on the last tab otherwise. The button hides while the panel is open.
 
 ## The error popup
 
@@ -55,7 +54,43 @@ its call stack, the frames of the framework hidden until asked. For a `Response`
 - **Copy for an agent**: copies the error, the file, the code and the route as text.
 
 Closing it (`Escape` or the close button) keeps the errors: the same error does not open it again, a new one does. It
-closes by itself once the errors it shows are fixed. A click on the button opens it again.
+closes by itself once the errors it shows are fixed. **Open in panel** closes it and shows the error in the panel.
+
+## The panel
+
+The panel docks at the bottom of the page, or at the top. Drag its edge to change its height, or focus the edge and
+press the arrow keys (with Shift, four times as far; Home and End for the smallest and the largest). `Escape` or the
+close button closes it, and the focus goes back where it was.
+
+**Errors** lists the errors, the newest first, with their kind, their file and how many times they happened. The
+arrow keys move through the list. The error selected shows as in the popup, with its actions:
+
+- **Show over the page**: opens the popup on this error.
+- **Try again**: for a loader error, loads the route again.
+- **Clear**: for an error of an event handler, a timer, a promise or the hydration, which does not leave by itself.
+- **Open file**.
+
+The Route tab comes next.
+
+## Preferences
+
+The button with the sliders, in the header of the panel. They are kept in `localStorage` under
+`rasengan:devtools`; when the storage is blocked, the defaults apply.
+
+| Preference      | Choices                                                  | Default |
+| --------------- | -------------------------------------------------------- | ------- |
+| Theme           | System, Dark, Light                                      | System  |
+| Panel position  | Bottom, Top                                              | Bottom  |
+| Reopen on load  | On (the panel opens again on load when it was open), Off | On      |
+| Floating button | Show, On hover, Hide in this tab, Hide always            | Show    |
+| Open or close   | A shortcut: click, then press the keys                   | None    |
+
+- **On hover**: the button shows under the pointer, with the focus, and when there are errors.
+- **Hide in this tab**: the button comes back in a new tab (it is kept in `sessionStorage`).
+- **Hide always** asks for a shortcut first, so that the panel can always be opened. Removing the shortcut brings the
+  button back.
+- **The shortcut** needs Ctrl, Alt or Cmd (or a function key), and does nothing while the person types in a field.
+  There is none by default: the devtools take no key from the application unless asked.
 
 ## Working on this package
 

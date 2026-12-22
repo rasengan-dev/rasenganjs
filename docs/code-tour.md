@@ -268,11 +268,14 @@ The virtual module of `rasengan` loads it in development. It never imports `rase
   among them), `highlight.ts` (the colors of code: a tokenizer for JavaScript, TypeScript, JSX and JSON, shared by the
   popup and the panel),
   `FloatingButton.tsx`, `ErrorPopup.tsx` (the popup of blocking errors, a modal `<dialog>`) and `popup-state.ts` (when
-  it opens and closes), `error-details.ts` (the kind of an error, the `Response` a loader threw, the text "Copy for an
+  it opens and closes), `ErrorView.tsx` (what the popup and the Errors tab show of one error, and its actions),
+  `Panel.tsx` (the panel: docking, height, tabs, header), `ErrorsTab.tsx`, `PreferencesTab.tsx`, `shortcut.ts` (the
+  shortcut that opens the panel, ignored in a field), `error-details.ts` (the kind of an error, the `Response` a loader threw, the text "Copy for an
   agent" gives), `stack.ts` (the frames of a stack, which are the framework's, the source maps of the modules of the
   browser, the code around a frame read with `?raw`, `/__open-in-editor`), `Devtools.tsx` (the root component and its
-  error boundary), `store.ts` (the hooks that read the bridge and the router) and `preferences.ts` (the position and the theme in `localStorage`, under
-  `rasengan:devtools`, with the defaults when the storage is blocked or holds something else). The tests of the
+  error boundary), `store.ts` (the hooks that read the bridge and the router) and `preferences.ts` (the preferences in `localStorage`, under
+  `rasengan:devtools`, with the defaults when the storage is blocked or holds something else, and the button hidden in
+  this tab in `sessionStorage`). The tests of the
   interface run in the `jsdom` environment of Vitest.
 
 ## 3. The server framework

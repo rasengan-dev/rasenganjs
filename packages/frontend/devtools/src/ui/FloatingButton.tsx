@@ -79,6 +79,7 @@ interface Drag {
 export function FloatingButton({
   state,
   destination,
+  visibility = 'show',
   errorCount,
   corner,
   onMove,
@@ -87,6 +88,8 @@ export function FloatingButton({
   state: ButtonState;
   /** Where the application is going, while it loads. */
   destination?: string | null;
+  /** `hover`: seen only under the pointer or with the focus, and with errors. */
+  visibility?: 'show' | 'hover';
   errorCount: number;
   corner: Corner;
   onMove: (corner: Corner) => void;
@@ -179,6 +182,7 @@ export function FloatingButton({
       className="rdt-fab"
       data-corner={corner}
       data-state={state}
+      data-visibility={visibility}
       data-detailed={path ? '' : undefined}
       data-dragging={offset ? '' : undefined}
       style={

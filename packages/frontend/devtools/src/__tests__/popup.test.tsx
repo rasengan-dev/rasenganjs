@@ -1,122 +1,8 @@
 // @vitest-environment jsdom
 // The popup of blocking errors (RFC-0019, ticket 07, [Decision 0032]).
 import { act } from 'react';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import {
-  BRIDGE_VERSION,
-  mountDevtools,
-  type DevtoolsBridge,
-  type DevtoolsError,
-  type ErrorSource,
-} from '../index.js';
-import { HOST_TAG } from '../mount.js';
-
-beforeAll(() => {
-  (
-    globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
-  ).IS_REACT_ACT_ENVIRONMENT = true;
-});
-
-let nextId = 1;
-
-/** A bridge whose errors the test sets. */
-function fakeBridge() {
-  const listeners = new Set<() => void>();
-  let errors: readonly DevtoolsError[] = [];
-  let app: DevtoolsBridge['app'];
-  const notify = () => act(() => listeners.forEach((listener) => listener()));
-
-  const bridge: DevtoolsBridge = {
-    version: BRIDGE_VERSION,
-    errors: {
-      get entries() {
-        return errors;
-      },
-      remove() {},
-    },
-    events: { entries: [], clear() {} },
-    get app() {
-      return app;
-    },
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-  };
-
-  return {
-    bridge,
-    /** Adds an error, and gives its identifier. */
-    add(
-      source: ErrorSource,
-      message: string,
-      details: Partial<DevtoolsError> = {}
-    ) {
-      const entry: DevtoolsError = {
-        id: nextId++,
-        source,
-        blocking: source !== 'runtime' && source !== 'hydration',
-        error: new Error(message),
-        count: 1,
-        time: 0,
-        ...details,
-      };
-      errors = [...errors, entry];
-      notify();
-      return entry.id;
-    },
-    /** Counts an error once more, as the bridge does for the same error. */
-    again(id: number) {
-      errors = errors.map((entry) =>
-        entry.id === id ? { ...entry, count: entry.count + 1 } : entry
-      );
-      notify();
-    },
-    remove(id: number) {
-      errors = errors.filter((entry) => entry.id !== id);
-      notify();
-    },
-    setApp(value: DevtoolsBridge['app']) {
-      app = value;
-      notify();
-    },
-  };
-}
-
-const unmounts: (() => void)[] = [];
-
-function mount(bridge: DevtoolsBridge) {
-  act(() => {
-    unmounts.push(mountDevtools(bridge));
-  });
-  const shadow = document.querySelector(HOST_TAG)!.shadowRoot!;
-  const dialog = () => shadow.querySelector('dialog')!;
-  return {
-    shadow,
-    dialog,
-    isOpen: () => dialog().hasAttribute('open'),
-    text: () => dialog().textContent ?? '',
-    click(label: string) {
-      const button = [...shadow.querySelectorAll('button')].find(
-        (element) =>
-          element.getAttribute('aria-label') === label ||
-          element.textContent === label
-      );
-      if (!button) throw new Error(`No button "${label}"`);
-      act(() => button.click());
-    },
-    clickFab() {
-      act(() => shadow.querySelector<HTMLButtonElement>('.rdt-fab')!.click());
-    },
-  };
-}
-
-afterEach(() => {
-  act(() => unmounts.splice(0).forEach((unmount) => unmount()));
-  document.body.innerHTML = '';
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
-});
+import { describe, expect, it, vi } from 'vitest';
+import { fakeBridge, mount } from './fake-bridge.js';
 
 describe('the popup', () => {
   it('opens for a blocking error, on that error', () => {
@@ -149,7 +35,7 @@ describe('the popup', () => {
     const popup = mount(fake.bridge);
     const id = fake.add('render', 'broken');
 
-    popup.click('Close, the error stays');
+    popup.click('Close, keep in the panel');
     expect(popup.isOpen()).toBe(false);
     fake.again(id);
     expect(popup.isOpen()).toBe(false);
@@ -188,16 +74,18 @@ describe('the popup', () => {
     const fake = fakeBridge();
     const popup = mount(fake.bridge);
     fake.add('render', 'broken');
-    popup.click('Close, the error stays');
+    popup.click('Close, keep in the panel');
     expect(document.activeElement).toBe(field);
   });
 
-  it('opens again from the button, on every error when none is blocking', () => {
+  it('opens again from the panel, on an error that is not blocking', () => {
     const fake = fakeBridge();
     const popup = mount(fake.bridge);
     fake.add('runtime', 'a handler threw');
+    expect(popup.isOpen()).toBe(false);
 
     popup.clickFab();
+    popup.click('Show over the page');
     expect(popup.isOpen()).toBe(true);
     expect(popup.text()).toContain('Runtime error');
     expect(popup.text()).toContain('a handler threw');

@@ -294,8 +294,8 @@ describe('readPreferences()', () => {
       JSON.stringify({ position: 'top-left', theme: 'purple' })
     );
     expect(readPreferences()).toEqual({
+      ...DEFAULT_PREFERENCES,
       position: 'top-left',
-      theme: 'system',
     });
   });
 

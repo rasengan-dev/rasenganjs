@@ -206,8 +206,24 @@ function inlineSourceMap(code: string): { mappings?: unknown } | undefined {
  * source map of the module leads back. A frame of the server is already
  * there, and a frame without a map stays as it is.
  */
-export async function resolveFrame(frame: StackFrame): Promise<StackFrame> {
-  if (frame.kind !== 'url') return frame;
+export function resolveFrame(frame: StackFrame): Promise<StackFrame> {
+  if (frame.kind !== 'url') return Promise.resolve(frame);
+  // The popup, the list of the panel and the stack ask for the same frames:
+  // one request each. A module that changes gets a new `?t=` in its URL
+  let resolved = resolvedFrames.get(frame.raw);
+  if (!resolved) {
+    if (resolvedFrames.size >= MAX_RESOLVED_FRAMES) resolvedFrames.clear();
+    resolved = mapFrame(frame);
+    resolvedFrames.set(frame.raw, resolved);
+  }
+  return resolved;
+}
+
+/** How many resolved frames are kept before the cache starts again. */
+const MAX_RESOLVED_FRAMES = 500;
+const resolvedFrames = new Map<string, Promise<StackFrame>>();
+
+async function mapFrame(frame: StackFrame): Promise<StackFrame> {
   try {
     const response = await fetch(frame.path);
     if (!response.ok) return frame;
