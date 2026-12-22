@@ -35,6 +35,8 @@
    implemented). It has breaking changes for applications, listed in the changelogs: `rasengan` needs a new major
    version. `clientLoader`, validated search parameters, React Server Components and fetchers come after it, each in a
    proposal of its own.
+5. **Developer tools in the browser** (RFC-0019, accepted): a button, a panel and an error popup in development.
+   Follow [its tickets](tickets/rfc-0019/README.md).
 
 ## Open questions
 
@@ -78,3 +80,7 @@
   - Why it matters: the version 2 scope excludes them, and the answer decides whether a proposal is worth writing.
   - Comes from: [experiment Q10](experiments/q10-react-server-components.md), which answers yes for Node.js,
     with React Router's own support, now gone with it.
+- **Q11.** How do the developer tools link a route to the elements it renders, to outline them on the page?
+  - Why it matters: elements or markers added to the page can break its layout or its hydration, and React 19.2 has no
+    `ref` on a `Fragment`.
+  - Comes from: RFC-0019. Its ticket 15 is an experiment on React's internal tree.
