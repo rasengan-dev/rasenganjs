@@ -345,7 +345,7 @@ describe('error boundaries', () => {
     expect(t.text()).toContain('Server');
   });
 
-  it('leaves the error to the reporter in development', () => {
+  it('reports the error and shows its message in development', () => {
     const onError = vi.fn();
     const t = renderRoutes(
       [
@@ -364,7 +364,7 @@ describe('error boundaries', () => {
       },
       { onError }
     );
-    expect(t.text()).toBe('');
+    expect(t.text()).toBe('Server');
     expect(onError).toHaveBeenCalledWith(new Error('Server'), {
       location: expect.objectContaining({ pathname: '/' }),
       routeId: 'root',

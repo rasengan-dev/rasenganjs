@@ -18,7 +18,7 @@ import {
   useLoaderData,
   type ReactRoute,
 } from '../../react.js';
-import { RouteErrorResponse } from '../../index.js';
+import { notFound, RouteErrorResponse } from '../../index.js';
 import type { HydrationData } from '../../hydration/global.js';
 import { act, renderRoutes } from './render.js';
 
@@ -137,18 +137,27 @@ describe('ErrorBoundary', () => {
     expect(html).not.toContain('never rendered');
   });
 
-  it('shows the error in development when nothing reports it', () => {
+  it('shows a short message in development', () => {
     const html = renderRoute(failing, '/', errors);
     expect(html).toContain('boom');
     expect(html).not.toContain('Application Error');
   });
 
-  it('renders nothing in development when the router reports errors', () => {
+  it('shows the same message when the router reports errors', () => {
     const router = createMemoryRouter(failing, { hydrationData: errors });
     const html = renderToStaticMarkup(
       <RouterProvider router={router} onError={() => {}} />
     );
-    expect(html).toBe('');
+    expect(html).toContain('boom');
+  });
+
+  it('shows the not-found page in development for notFound()', () => {
+    const html = renderRoute(failing, '/', {
+      loaderData: {},
+      errors: { root: notFound() },
+    });
+    expect(html).toContain('Page not found');
+    expect(html).not.toContain('Not Found');
   });
 
   it('writes the message of a route error response', () => {

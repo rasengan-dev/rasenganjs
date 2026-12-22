@@ -4,6 +4,7 @@ import type { FunctionComponent } from 'react';
 import type { RouterComponent } from '@rasenganjs/router';
 import { hydrate, type Router } from '@rasenganjs/router/client';
 import {
+  isRouteErrorResponse,
   RouterProvider,
   toError,
   type ReactRoute,
@@ -20,15 +21,32 @@ export interface ClientRouterOptions {
   devMode: boolean;
 }
 
-// Every error of the router is a loader error until RFC-0019, ticket 04 tells
-// them apart
-const showInDevtools: RouterErrorHandler = (error, { routeId, errorInfo }) => {
-  withBridge((bridge) =>
-    bridge.report(toError(error), 'loader', {
+/**
+ * Gives the errors of the router to the devtools (RFC-0019, section 7).
+ * `notFound()` is not an error: an event. React gives `errorInfo` only for an
+ * error thrown while rendering, so any other error comes from a loader, a
+ * thrown `Response` included.
+ */
+export const showInDevtools: RouterErrorHandler = (
+  error,
+  { location, routeId, errorInfo }
+) => {
+  withBridge((bridge) => {
+    // Before `toError()`, which would make it a plain error
+    if (isRouteErrorResponse(error) && error.status === 404) {
+      bridge.record({
+        type: 'not-found',
+        time: Date.now(),
+        path: location.pathname + location.search + location.hash,
+        routeId,
+      });
+      return;
+    }
+    bridge.report(toError(error), errorInfo ? 'render' : 'loader', {
       routeId,
       componentStack: errorInfo?.componentStack ?? undefined,
-    })
-  );
+    });
+  });
 };
 
 /** Starts the router in the browser, and gives the component that renders it. */

@@ -174,6 +174,7 @@ describe('installBridge()', () => {
   });
 
   it('records errors that nobody caught', async () => {
+    installed.bridge.setApp({ router: {}, routes: [], mode: 'server' } as any);
     window.dispatchEvent(
       new ErrorEvent('error', { error: new Error('thrown') })
     );
@@ -189,6 +190,25 @@ describe('installBridge()', () => {
     ).toEqual([
       ['thrown', 'runtime'],
       ['rejected', 'runtime'],
+    ]);
+  });
+
+  it('records errors before the application starts as startup errors', () => {
+    window.dispatchEvent(
+      new ErrorEvent('error', { error: new Error('thrown') })
+    );
+    const rejection = new Event('unhandledrejection') as PromiseRejectionEvent;
+    Object.defineProperty(rejection, 'reason', { value: 'rejected' });
+    window.dispatchEvent(rejection);
+
+    expect(
+      installed.bridge.errors.entries.map(({ source, blocking }) => [
+        source,
+        blocking,
+      ])
+    ).toEqual([
+      ['startup', true],
+      ['startup', true],
     ]);
   });
 

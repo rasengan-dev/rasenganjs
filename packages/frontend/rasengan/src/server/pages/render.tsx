@@ -17,10 +17,6 @@ export type PageRenderOptions = Omit<
   'metadata' | 'statusCode' | 'responseHeaders' | 'hydrationScripts'
 >;
 
-// In development, the browser gives errors to the overlay and its error
-// boundary shows nothing: the server must render the same
-const reportedInBrowser = () => {};
-
 /** Renders a page that `pages()` prepared, with the routes the browser hydrates. */
 export async function renderPage(
   page: PageContext,
@@ -33,17 +29,14 @@ export async function renderPage(
 
   const { HydrationScripts } = page;
 
-  return render(
-    <RouterProvider router={router} onError={reportedInBrowser} />,
-    {
-      ...options,
-      metadata: branchMetadata(
-        page.matches.map((match) => match.route.id),
-        page.loaderData
-      ),
-      statusCode: page.status,
-      responseHeaders: Object.fromEntries(page.headers),
-      hydrationScripts: <HydrationScripts />,
-    }
-  );
+  return render(<RouterProvider router={router} />, {
+    ...options,
+    metadata: branchMetadata(
+      page.matches.map((match) => match.route.id),
+      page.loaderData
+    ),
+    statusCode: page.status,
+    responseHeaders: Object.fromEntries(page.headers),
+    hydrationScripts: <HydrationScripts />,
+  });
 }

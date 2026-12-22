@@ -21,7 +21,7 @@ export default async function renderApp(
   // The error of a page the server could not render
   const ssrError = window.__RASENGAN_SSR_ERROR__;
   if (ssrError) {
-    withBridge((bridge) => bridge.report(ssrError, 'runtime'));
+    withBridge((bridge) => bridge.report(ssrError, 'server'));
   }
 
   // Get root element

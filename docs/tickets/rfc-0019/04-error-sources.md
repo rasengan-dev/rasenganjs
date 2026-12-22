@@ -45,6 +45,32 @@ looks like a rejected promise, and `notFound()` looks like an error.
 
 - `docs/architecture.md`: the sentence on `onError` and the error overlay.
 
+## Differences from the plan
+
+Recorded when the ticket was done, for follow-up.
+
+- **The `startup` rule is in the listeners of the bridge**, not in `onError`: `renderApp()` sets `bridge.app` before
+  the first render, so `onError` is never called before it. An uncaught error or a rejected promise before
+  `bridge.app` is set is a `startup` error, a `runtime` error afterwards.
+- **A thrown `Response` with status 404 counts as `notFound()`**: the router turns every thrown `Response` into a route
+  error response, and the status is all that tells them apart. Any other status is a `loader` error.
+- **The error of a page the server could not render is set by a classic script**, no longer a module script: the
+  module script came after `/src/index` in the document (the point to check of ticket 03), and `renderApp()` read
+  `__RASENGAN_SSR_ERROR__` before it was set.
+- **The development message of the default error boundary is the message alone**, without the stack: the server and
+  the browser now render the same, and the stack is in the devtools.
+- **In production, the default error boundary is unchanged**: a `notFound()` without an `ErrorBoundary` of its own still
+  shows "Application Error" there. To decide later.
+- **The error page still writes `/src/index` twice** (ticket 03): removing the second one belongs with the error page,
+  not with the sources.
+
+Checks:
+
+- In `rasengan-router-demo`, with a page added for the check and removed since (a loader that throws `notFound()`, no
+  `ErrorBoundary` of its own): loaded from the server and reached by a navigation, the page shows the not-found page,
+  the bridge has no error and one `not-found` event per visit. `/squad/nobody`, with its own `ErrorBoundary`, gives the
+  same. `/trials/loader` gives a `loader` error and `/trials/render` a `render` error, both blocking.
+
 ## Commit
 
 `fix(rasengan): give each development error its source, and leave notFound() out`

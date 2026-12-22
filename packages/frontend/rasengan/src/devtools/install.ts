@@ -57,12 +57,19 @@ export function installBridge(options: InstallOptions = {}): InstalledBridge {
   };
   target[BRIDGE_KEY] = bridge;
 
+  // Until the browser entry sets `bridge.app`, the application has not
+  // started: an error then stops it (RFC-0019, section 7)
+  const uncaughtSource = () => (bridge.app ? 'runtime' : 'startup');
+
   // In the capture phase: the `error` of a script that fails to load does not
   // bubble, it only reaches `window` on the way down
   const onError = (event: Event) => {
     try {
       if (event instanceof ErrorEvent) {
-        bridge.report(event.error ?? new Error(event.message), 'runtime');
+        bridge.report(
+          event.error ?? new Error(event.message),
+          uncaughtSource()
+        );
       } else if (isScriptFailure(event)) {
         const source = event.target.src || 'an inline script';
         bridge.report(new Error(`Failed to load ${source}`), 'startup');
@@ -74,7 +81,7 @@ export function installBridge(options: InstallOptions = {}): InstalledBridge {
 
   const onRejection = (event: PromiseRejectionEvent) => {
     try {
-      bridge.report(event.reason, 'runtime');
+      bridge.report(event.reason, uncaughtSource());
     } catch (error) {
       console.error('[rasengan] The devtools failed:', error);
     }
