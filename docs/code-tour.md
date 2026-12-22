@@ -308,8 +308,8 @@ adapter.
 
 ## 8. The applications and examples
 
-`apps/playground/` holds one small application per feature or runtime (API routes, file-based routing,
-internationalization, WebSockets, Cloudflare, Bun, Node, workerd for the server framework, a full chat
+`apps/playground/` holds one small application per feature or runtime (API routes, file-based routing, the
+router and its server loaders, internationalization, WebSockets, Cloudflare, Bun, Node, workerd for the server framework, a full chat
 application). They depend on the workspace packages, so a change can be tried right away with `pnpm run dev`.
 
 ## 9. Tests and benchmarks
@@ -326,6 +326,10 @@ application). They depend on the workspace packages, so a change can be tried ri
 - **Dependency injection reads constructor parameter names.** It relies on `Function.prototype.toString()`, so
   any tool that renames identifiers breaks it. The server framework's build turns renaming off; another bundler
   would not.
+- **`useId()` gives one identifier on the server and another in the browser.** The server renders the application inside
+  the whole document, and the browser hydrates `#root` alone, so React counts from another place in the tree. React
+  reports a hydration mismatch in development.
+- **A page in error has an empty `<title>`**: a loader that throws gives no metadata.
 - **Some packages have no tests**: `mdx`, `sitemap`, `image`, `theme`, `kage-demo`, `cloudflare`,
   `shuriken`.
 - **Database connections on workerd** are kept for the whole life of the isolate, which is wrong for socket
@@ -342,9 +346,9 @@ application). They depend on the workspace packages, so a change can be tried ri
   finds the JavaScript runtime (Node.js, Bun, workerd). Do not merge them.
 - **Server-only code stays out of the browser entry point.** API route code, such as `flatApiRoutes()`, is exported
   from `rasengan/server` only, never from `rasengan`.
-- **The removal of server exports is conservative.** `removeServerExports()` counts every name a module reads,
-  without scopes: a local variable that shadows a top-level import counts as a reading of it, which keeps the
-  import. A server module imported by such a page can then reach the browser; renaming the local variable fixes it.
+- **The removal of server exports follows scopes.** `removeServerExports()` keeps a top-level import when the module
+  still reads it, and a prop, a parameter or a variable of the same name is not a reading of it. A mistake there
+  sends a server module to the browser, or removes code that is used: change it with a test in each direction.
   An import that was never read (`import React from 'react'`, `import './page.css'`) is left to the bundler.
 - **In development, the entry loads after the React Refresh preamble.** `TemplateLayout` writes
   `<script type="module" src="/src/index">` right after the preamble, never with `async` and never through React's

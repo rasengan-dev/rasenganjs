@@ -35,8 +35,8 @@ declare module 'virtual:rasengan/router' {
   import { RouterComponent } from '@rasenganjs/router';
 
   // Define the type you expect Router to have.
-  // Assuming flatRoutes returns a component
-  const Router: RouterComponent;
+  // `flatRoutes()` is asynchronous: `renderApp()` takes the promise
+  const Router: Promise<RouterComponent>;
 
   export default Router;
 }

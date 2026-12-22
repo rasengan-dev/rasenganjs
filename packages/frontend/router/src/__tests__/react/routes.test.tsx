@@ -13,6 +13,7 @@ import {
   type PageComponent,
   type RouteNode,
 } from '../../index.js';
+import { createMemoryHistory, createRouter } from '../../client.js';
 import { pages, type PageContext } from '../../server.js';
 import {
   createReactRoutes,
@@ -173,5 +174,43 @@ describe('createReactRoutes(): file-based routing', () => {
     expect(status).toBe(200);
     expect(html).toContain('<p>guide</p>');
     expect(data.meta.title).toBe('MDX Guide');
+  });
+});
+
+describe('createReactRoutes(): when the loader of a page runs again', () => {
+  async function start() {
+    const loader = vi.fn(async () => ({ props: {} }));
+    const Page: PageComponent = Object.assign(() => null, {
+      path: '/items/:id',
+      loader,
+    });
+    const router = createRouter({
+      routes: createReactRoutes(compileRouter(makeRouter(Layout, [Page]))),
+      history: createMemoryHistory({ initialEntries: ['/items/1?tab=a'] }),
+    });
+    await vi.waitFor(() => expect(router.state.initialized).toBe(true));
+    loader.mockClear();
+    return { router, loader };
+  }
+
+  it.each([
+    ['another path', '/items/2', 1],
+    ['the same URL again', '/items/1?tab=a', 1],
+    ['another search', '/items/1?tab=b', 0],
+    ['another hash', '/items/1?tab=a#end', 0],
+  ])('on a navigation to %s', async (_name, to, runs) => {
+    const { router, loader } = await start();
+    await router.navigate(to);
+    expect(loader).toHaveBeenCalledTimes(runs);
+  });
+
+  it('on revalidate(), and revalidate({ routes }) when it is given', async () => {
+    const { router, loader } = await start();
+    await router.revalidate();
+    expect(loader).toHaveBeenCalledTimes(1);
+    await router.revalidate({ routes: ['/items/:id'] });
+    expect(loader).toHaveBeenCalledTimes(2);
+    await router.revalidate({ routes: ['another'] });
+    expect(loader).toHaveBeenCalledTimes(2);
   });
 });

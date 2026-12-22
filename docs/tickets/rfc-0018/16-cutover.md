@@ -62,6 +62,13 @@ Recorded when the ticket was done.
 - **`rasengan` is no longer bundled in the server build**, as ticket 15 did for our engine: the copies of the router
   share their contexts.
 
+- **A new playground, `rasengan-router-demo`**, was added to try the router and the server loaders by hand. It showed
+  two defects, fixed here with their tests:
+  - `revalidate()` and `revalidate({ routes })` never ran the loader of the current page: the rule that keeps the data
+    of a page when only its search changes also refused revalidations;
+  - `removeServerExports()` kept a server import when the page had a prop of the same name, and the server module
+    behind it went to the browser.
+
 ### Checks
 
 - Development and production: `file-based-routing`, `api-routes-demo`, `rasengan-i18n-demo`, `rasengan-v1-test`,
@@ -72,6 +79,8 @@ Recorded when the ticket was done.
   for the four playgrounds that install an older Vite and do not build with it (see ticket 15).
 - Client JavaScript of `file-based-routing`: 538,709 bytes, 166,307 compressed, against 613,590 and 190,187 with React
   Router (measured by ticket 15 with a few test pages added).
+- `rasengan-router-demo`: every page in development and in production, in a browser; no server data in its client
+  build.
 
 ## Commit
 

@@ -54,6 +54,82 @@ export default function User({ user }: { user: { name: string } }) {
     expect(out).toContain('export default function User');
   });
 
+  describe('a server import whose name the page uses for something else', () => {
+    const serverModule = (rest: string) => `import { posts } from '@/server/db';
+export const loader = async () => ({ props: { posts } });
+${rest}`;
+
+    it.each([
+      ['a prop', `export default function Page({ posts }) { return posts; }`],
+      ['a renamed prop', `export default ({ list: posts }) => posts.length;`],
+      [
+        'a prop with a default value',
+        `export default ({ posts = [] }) => posts.map((p) => p.id);`,
+      ],
+      ['a rest parameter', `export default (...posts) => posts;`],
+      [
+        'a prop read in a nested function',
+        `export default function Page({ posts }) { return () => { if (1) { return <ul>{posts}</ul>; } }; }`,
+      ],
+      [
+        'a variable',
+        `export default function Page(props) { const { posts } = props; return posts; }`,
+      ],
+      [
+        'a var hoisted from a block',
+        `export default function Page() { if (1) { var posts = 1; } return posts; }`,
+      ],
+      [
+        'a loop, a catch and a switch',
+        `export default function Page(props) {
+  for (const posts of props.all) use(posts);
+  for (let posts = 0; posts < 2; posts++) use(posts);
+  try { use(); } catch (posts) { use(posts); }
+  switch (props.kind) { case 1: const posts = 1; return posts; }
+}`,
+      ],
+      [
+        'a function and a class expression',
+        `const a = function posts() { return posts; };
+const b = class posts { static x = posts; };
+export default () => [a, b];`,
+      ],
+      [
+        'a nested function declaration',
+        `export default function Page() { return posts(); function posts() {} }`,
+      ],
+    ])('is removed: %s', (_name, page) => {
+      expect(transform(serverModule(page))).not.toContain('@/server/db');
+    });
+
+    it.each([
+      [
+        'next to a prop',
+        `const n = posts.length; export default ({ posts }) => n + posts;`,
+      ],
+      [
+        'outside the block of a variable',
+        `export default function Page() { { const posts = 1; use(posts); } return posts; }`,
+      ],
+      [
+        'in the default value of a parameter, above a var',
+        `export default function Page(a = posts) { var posts = 1; return a + posts; }`,
+      ],
+      [
+        'as what a switch tests',
+        `export default function Page() { switch (posts) { case 1: { return 1; } default: let posts = 2; return posts; } }`,
+      ],
+      [
+        'after a loop',
+        `export default function Page(p) { for (const posts of p.all) use(posts); return posts; }`,
+      ],
+      ['as a shorthand property', `export default () => ({ posts });`],
+      ['as a computed key', `export default ({ [posts]: other }) => other;`],
+    ])('is kept when the page reads the import too: %s', (_name, page) => {
+      expect(transform(serverModule(page))).toContain('@/server/db');
+    });
+  });
+
   it('removes export async function loader and generatePaths', () => {
     const out = transform(`import { db } from './db';
 export async function loader() { return { props: { n: await db.count() } }; }

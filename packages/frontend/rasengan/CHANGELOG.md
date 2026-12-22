@@ -11,6 +11,8 @@
 - **rasengan:** `Register`, `href()`, `useLoaderData()`, `useRouteLoaderData()`, `useRouteError()` and
   `isRouteErrorResponse()` are exported. An application that fills `Register` with `declare module 'rasengan'` gets
   typed paths, links, params and loader data.
+- **rasengan:** `virtual:rasengan/router` has the type it really has, `Promise<RouterComponent>`: `renderApp(App, AppRouter)`
+  no longer reports a type error in file-based routing.
 - **rasengan:** a single-page application no longer reports a hydration error (React error 418) in production: the
   script that marks this mode now runs before the application's entry.
 - **rasengan:** routes come from the router's compiled route tree (`compileRouter()`). Each one has a stable route

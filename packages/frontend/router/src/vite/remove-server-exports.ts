@@ -92,10 +92,99 @@ function applyEdits(code: string, edits: Edit[]): string {
 
 // --- References --------------------------------------------------------------
 
+/** The names a binding pattern declares: `{ a, b: [c], ...d }` gives a, c, d. */
+function patternNames(pattern: Node | null | undefined): string[] {
+  switch (pattern?.type) {
+    case 'Identifier':
+      return [pattern.name];
+    case 'ObjectPattern':
+      return (pattern.properties as Node[]).flatMap((property) =>
+        patternNames(
+          property.type === 'RestElement' ? property : property.value
+        )
+      );
+    case 'ArrayPattern':
+      return (pattern.elements as Node[]).flatMap(patternNames);
+    case 'AssignmentPattern':
+      return patternNames(pattern.left);
+    case 'RestElement':
+      return patternNames(pattern.argument);
+    case 'TSParameterProperty':
+      return patternNames(pattern.parameter);
+    default:
+      return [];
+  }
+}
+
+const variableNames = (declaration: Node): string[] =>
+  (declaration.declarations as Node[]).flatMap((d) => patternNames(d.id));
+
+/** The names a list of statements declares for its block: `let`, `const`, functions, classes. */
+function blockNames(statements: Node[]): string[] {
+  return statements.flatMap((statement) => {
+    switch (statement?.type) {
+      case 'VariableDeclaration':
+        return statement.kind === 'var' ? [] : variableNames(statement);
+      case 'FunctionDeclaration':
+      case 'ClassDeclaration':
+        return patternNames(statement.id);
+      default:
+        return [];
+    }
+  });
+}
+
+const isFunction = (node: Node): boolean =>
+  node.type === 'FunctionDeclaration' ||
+  node.type === 'FunctionExpression' ||
+  node.type === 'ArrowFunctionExpression';
+
+/** The `var` names of a function's body, whatever the block that holds them. */
+function varNames(node: any): string[] {
+  if (!node || typeof node !== 'object') return [];
+  if (Array.isArray(node)) return node.flatMap(varNames);
+  if (typeof node.type !== 'string' || isFunction(node)) return [];
+  // A static block keeps its `var` to itself
+  if (node.type === 'StaticBlock') return [];
+  const own =
+    node.type === 'VariableDeclaration' && node.kind === 'var'
+      ? variableNames(node)
+      : [];
+  return [...own, ...Object.values(node).flatMap(varNames)];
+}
+
+/** The names a node declares for what is inside it, functions apart. */
+function scopeNames(node: Node): string[] {
+  switch (node.type) {
+    case 'BlockStatement':
+      return blockNames(node.body);
+    case 'StaticBlock':
+      return [...blockNames(node.body), ...varNames(node.body)];
+    case 'ForStatement':
+      return blockNames([node.init]);
+    case 'ForInStatement':
+    case 'ForOfStatement':
+      return blockNames([node.left]);
+    case 'CatchClause':
+      return patternNames(node.param);
+    case 'ClassExpression':
+      return patternNames(node.id);
+    default:
+      return [];
+  }
+}
+
+type Names = ReadonlySet<string>;
+
+const withNames = (scope: Names, names: string[]): Names =>
+  names.length > 0 ? new Set([...scope, ...names]) : scope;
+
 /**
- * Counts the names a program reads, everywhere: conservative, since a local
- * binding that shadows a top-level name counts as a reading of it, which only
- * keeps code. Declarations of top-level names and positions that are not
+ * Counts the top-level names a program reads. A name that a local binding
+ * shadows (a parameter, a variable of a function or of a block) does not
+ * count: a component whose `posts` prop has the name of the `posts` its
+ * loader imports must not keep that import, and the server module behind it,
+ * in the browser. Declarations of top-level names and positions that are not
  * readings (property keys, import and export names, labels) do not count.
  */
 function countReferences(program: Node): Map<string, number> {
@@ -124,13 +213,37 @@ function countReferences(program: Node): Map<string, number> {
     }
   }
 
-  const visit = (node: any, parent: Node | null, key: string): void => {
+  const visit = (
+    node: any,
+    parent: Node | null,
+    key: string,
+    outer: Names
+  ): void => {
     if (!node || typeof node !== 'object') return;
     if (Array.isArray(node)) {
-      for (const child of node) visit(child, parent, key);
+      for (const child of node) visit(child, parent, key, outer);
       return;
     }
     if (typeof node.type !== 'string') return;
+
+    // The names declared here, for what is inside. The default values of
+    // parameters do not see the variables of the body.
+    let scope = withNames(outer, scopeNames(node));
+    let bodyScope = scope;
+    if (isFunction(node)) {
+      scope = withNames(outer, [
+        ...(node.type === 'FunctionExpression' ? patternNames(node.id) : []),
+        ...(node.params as Node[]).flatMap(patternNames),
+      ]);
+      bodyScope = withNames(scope, varNames(node.body));
+    }
+    // What a `switch` tests is outside the block of its cases
+    if (node.type === 'SwitchStatement') {
+      bodyScope = withNames(
+        outer,
+        (node.cases as Node[]).flatMap((c) => blockNames(c.consequent))
+      );
+    }
 
     switch (node.type) {
       case 'ImportDeclaration':
@@ -139,16 +252,16 @@ function countReferences(program: Node): Map<string, number> {
         if (node.source) return; // a re-export reads nothing of this module
         break;
       case 'ExportSpecifier':
-        visit(node.local, node, 'local');
+        visit(node.local, node, 'local', scope);
         return;
       case 'LabeledStatement':
       case 'BreakStatement':
       case 'ContinueStatement':
-        visit(node.body, node, 'body');
+        visit(node.body, node, 'body', scope);
         return;
       case 'Identifier':
       case 'JSXIdentifier':
-        if (topLevelIds.has(node)) return;
+        if (topLevelIds.has(node) || scope.has(node.name)) return;
         if (
           parent &&
           !parent.computed &&
@@ -171,11 +284,18 @@ function countReferences(program: Node): Map<string, number> {
     for (const [childKey, child] of Object.entries(node)) {
       if (childKey === 'type' || childKey === 'start' || childKey === 'end')
         continue;
-      if (child && typeof child === 'object') visit(child, node, childKey);
+      if (child && typeof child === 'object') {
+        visit(
+          child,
+          node,
+          childKey,
+          childKey === 'body' || childKey === 'cases' ? bodyScope : scope
+        );
+      }
     }
   };
 
-  visit(program, null, 'program');
+  visit(program, null, 'program', new Set());
   return counts;
 }
 

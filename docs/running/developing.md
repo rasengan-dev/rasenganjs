@@ -110,6 +110,9 @@ folder picks it up. A package without tests runs `vitest run --passWithNoTests`.
 Each folder under `apps/playground/` is a small application for one feature or one runtime:
 
 - `file-based-routing`: Pages, layouts and loaders from files, the main test bed of the frontend framework.
+- `rasengan-router-demo`: The router and the server loaders: `Pending`, streamed promises, nested layouts, redirects,
+  revalidation, blockers and error boundaries, with a recorder that shows each navigation. Its `README.md` lists what
+  to try and what to expect.
 - `api-routes-demo`: API routes under `src/app/_api/`.
 - `rasengan-i18n-demo`: Internationalization.
 - `rasengan-cloudflare-demo`: The Cloudflare deployment adapter.

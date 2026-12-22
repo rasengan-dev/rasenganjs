@@ -1,0 +1,27 @@
+{
+  "name": "rasengan-router-demo",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "rasengan dev",
+    "build": "rasengan build",
+    "serve": "rasengan-serve ./dist",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@rasenganjs/serve": "workspace:*",
+    "rasengan": "workspace:*",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "catalog:",
+    "vite": "^8.2.1"
+  }
+}

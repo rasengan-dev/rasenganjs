@@ -73,11 +73,20 @@ function loaderOf(
   return serverLoader ? markServerLoader(loader) : loader;
 }
 
-/** A page keeps its data while only the search or the hash changes. */
+/**
+ * A page keeps its data while only the search or the hash changes. Anything
+ * else is the engine's choice: another path, the same URL again, or a
+ * revalidation the application asked for (`revalidate()`).
+ */
 const shouldRevalidatePage: ShouldRevalidateFunction = ({
   currentUrl,
   nextUrl,
-}) => currentUrl.pathname !== nextUrl.pathname;
+  defaultShouldRevalidate,
+}) =>
+  currentUrl.pathname === nextUrl.pathname &&
+  currentUrl.search !== nextUrl.search
+    ? false
+    : defaultShouldRevalidate;
 
 /** The parts of a route module that the bindings read ([Decision 0029]). */
 function bindingsOf(module: RouteModule): Partial<ReactRoute> {

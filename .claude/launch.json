@@ -13,6 +13,19 @@
         "5720"
       ],
       "port": 5720
+    },
+    {
+      "name": "rasengan-router-demo",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "./apps/playground/rasengan-router-demo",
+        "run",
+        "dev",
+        "--port",
+        "5730"
+      ],
+      "port": 5730
     }
   ]
 }
