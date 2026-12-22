@@ -7,7 +7,7 @@
 > otherwise.
 
 Rasengan.js is a family of packages for building web applications with React, published from one pnpm monorepo:
-a frontend framework (`rasengan`, on Vite and React Router), a server framework (`@rasenganjs/server`), the HTTP
+a frontend framework (`rasengan`, on Vite and its own router), a server framework (`@rasenganjs/server`), the HTTP
 layer they share (`@rasenganjs/futon`), the runtime adapters (`@rasenganjs/runtime`), and ecosystem, deployment and
 command line packages.
 

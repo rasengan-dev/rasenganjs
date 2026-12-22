@@ -1,13 +1,10 @@
 import { hydrateRoot, createRoot } from 'react-dom/client';
 import { StrictMode, FunctionComponent } from 'react';
 import { type AppProps } from '../../core/index.js';
-import { RootComponent } from '../../routing/components/template.js';
+import { RootComponent } from '../template.js';
 import { RouterComponent } from '@rasenganjs/router';
-import { createClientRouter } from './engine/react-router.js';
-import {
-  ErrorOverlayProvider,
-  errorStore,
-} from '../../routing/error-overlay/index.js';
+import { createClientRouter } from './router.js';
+import { ErrorOverlayProvider, errorStore } from '../../error-overlay/index.js';
 
 const isSpaMode = Boolean(window.__RASENGAN_SPA_MODE__);
 
@@ -42,8 +39,7 @@ export default async function renderApp(
     typeof import.meta !== 'undefined' &&
     (import.meta as { env?: { DEV?: boolean } }).env?.DEV === true;
 
-  // Start the routing engine: React Router, or the router's own with
-  // `sageMode.router: 'rasengan'`
+  // Start the router from the page of the server
   const ClientRouter = await createClientRouter(RasenganRouter, {
     isSpaMode,
     preload: !ssrError,

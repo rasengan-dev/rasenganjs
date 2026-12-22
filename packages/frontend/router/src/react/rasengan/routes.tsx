@@ -1,6 +1,5 @@
 // The compiled route tree as routes of the React bindings (RFC-0018, ticket
-// 15): what `rasengan` renders, on the server and in the browser. Moved from
-// its React Router adapter (`routing/utils/generate-routes.tsx`).
+// 15): what `rasengan` renders, on the server and in the browser.
 import type { ComponentType } from 'react';
 import type { CompiledRoute } from '../../building/compile-router.js';
 import {

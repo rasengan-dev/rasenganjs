@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ErrorBoundaryFallback } from '../../../routing/error-overlay/ErrorBoundaryFallback.js';
+import { ErrorBoundaryFallback } from '../../../error-overlay/ErrorBoundaryFallback.js';
 
 describe('ErrorBoundaryFallback', () => {
   it('renders children when nothing throws', () => {

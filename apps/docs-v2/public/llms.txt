@@ -355,8 +355,8 @@ static/          # Pre-rendered HTML (SSG)
 
 Rasengan.js is built on three pillars:
 - **Vite** for fast development (HMR) and optimized builds
-- **React Router v7** for client/server routing with loaders and actions
-- **Express** for the dev and production SSR server
+- **Its own router**, `@rasenganjs/router`, for client/server routing with loaders (import from `rasengan`, never from `react-router`)
+- **Futon** for the dev and production SSR server
 
 Rendering modes:
 | Mode | Config | Description |

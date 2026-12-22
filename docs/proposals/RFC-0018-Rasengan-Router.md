@@ -2,12 +2,12 @@
 
 |                   |                                                                                   |
 | ----------------- | --------------------------------------------------------------------------------- |
-| State             | Accepted                                                                          |
+| State             | Implemented, not released                                                         |
 | Date              | 2026-12-20                                                                        |
 | Replaces          | None                                                                              |
 | Decision expected | Replace React Router in `rasengan` with `@rasenganjs/router`, in the phases below |
 
-Accepted on 2026-12-21. Decisions: [Decision 0025], [Decision 0026], [Decision 0027], [Decision 0028],
+Accepted on 2026-12-21, implemented on 2026-12-22. Decisions: [Decision 0025], [Decision 0026], [Decision 0027], [Decision 0028],
 [Decision 0029]. Tickets: [`tickets/rfc-0018/`](../tickets/rfc-0018/README.md).
 
 Tracked in issue [#197]. Related: [#196] (loaders), [#195] (React Server Components).

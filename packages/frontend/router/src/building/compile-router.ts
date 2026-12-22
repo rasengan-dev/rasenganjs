@@ -277,7 +277,7 @@ function compile(
  * route per layout, page and not-found route, each with its stable identifier
  * ([Decision 0026]), the tree the matcher (`createMatcher()`) reads.
  *
- * Its shape is the one `rasengan` gave React Router: a router that uses its
+ * A router that uses its
  * parent's layout becomes a child of the parent's layout route, any other one
  * a route at the top of the tree; a page whose path is its layout's becomes an
  * index route; the root router, and every router that sets a

@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ErrorOverlay } from '../../../routing/error-overlay/ErrorOverlay.js';
-import { errorStore } from '../../../routing/error-overlay/error-store.js';
+import { ErrorOverlay } from '../../../error-overlay/ErrorOverlay.js';
+import { errorStore } from '../../../error-overlay/error-store.js';
 
 beforeEach(() => {
   errorStore.clearAll();

@@ -57,7 +57,7 @@ proposal says the same thing.
 - [RFC-0017]: Queue reservation by capacity, lease renewal, release on shutdown.
   Implemented (2026-09-29). Decisions: [Decision 0021].
 - [RFC-0018]: A router of our own (`@rasenganjs/router`) to replace React Router.
-  Accepted, not implemented (2026-12-21). Decisions: [Decision 0025], [Decision 0026], [Decision 0027],
+  Implemented, not released (2026-12-22). Decisions: [Decision 0025], [Decision 0026], [Decision 0027],
   [Decision 0028], [Decision 0029].
 
 [RFC-0001]: RFC-0001-Runtime-Agnostic-WebSocket-Architecture.md

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { errorStore } from '../../../routing/error-overlay/error-store.js';
+import { errorStore } from '../../../error-overlay/error-store.js';
 
 beforeEach(() => {
   errorStore.clearAll();

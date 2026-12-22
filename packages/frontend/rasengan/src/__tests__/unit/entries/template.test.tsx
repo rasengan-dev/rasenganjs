@@ -5,9 +5,7 @@ import {
   HeadComponent,
   BodyComponent,
   ScriptComponent,
-} from '../../../routing/components/template.js';
-import { OutletLayout } from '../../../routing/components/outlet-layout.js';
-import { MemoryRouter, Route, Routes } from 'react-router';
+} from '../../../entries/template.js';
 
 describe('RootComponent', () => {
   it('renders children directly when provided (the SSR static-router case)', () => {
@@ -130,20 +128,5 @@ describe('ScriptComponent', () => {
 
   it('renders nothing with no children', () => {
     expect(renderToStaticMarkup(<ScriptComponent />)).toBe('');
-  });
-});
-
-describe('OutletLayout', () => {
-  it('renders the child route', () => {
-    const html = renderToStaticMarkup(
-      <MemoryRouter>
-        <Routes>
-          <Route element={<OutletLayout />}>
-            <Route index element={<p>child</p>} />
-          </Route>
-        </Routes>
-      </MemoryRouter>
-    );
-    expect(html).toBe('<p>child</p>');
   });
 });

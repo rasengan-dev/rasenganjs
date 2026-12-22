@@ -8,15 +8,12 @@ import { pages } from '@rasenganjs/router/server';
 import { renderPage } from '../pages/render.js';
 import { createConfigRedirects } from '../pages/config-redirects.js';
 import { logRedirection } from '../../core/utils/log.js';
-import type {
-  OptimizedAppConfig,
-  RouterEngine,
-} from '../../core/config/type.js';
+import type { OptimizedAppConfig } from '../../core/config/type.js';
 import { resolvePath } from '../../core/config/utils/path.js';
 import { BuildOptions } from '../build/index.js';
 import type { RouterComponent } from '@rasenganjs/router';
 import type { AppProps } from '../../core/types.js';
-import type { TemplateProps } from '../../routing/types.js';
+import type { TemplateProps } from '@rasenganjs/router';
 
 interface CreateRequestHandlerOptions {
   build: BuildOptions;
@@ -120,15 +117,12 @@ export function createRequestHandler(options: CreateRequestHandlerOptions) {
     ) as OptimizedAppConfig;
   };
 
-  // The engine of the build, read with its configuration
-  let engine: RouterEngine | undefined;
-
   // Every page and data request goes through pages() (RFC-0018, tickets 06
   // and 07)
   const handlePages = pages({
     build: async () => ({ router: await loadAppRouter() }),
     render: async (page) =>
-      renderPage(engine, page, await loadRender(), {
+      renderPage(page, await loadRender(), {
         // No route source reaches the manifest yet: the entry's assets only
         assets: manifest.generateMetaTags(undefined as unknown as string),
         buildOptions,
@@ -143,7 +137,6 @@ export function createRequestHandler(options: CreateRequestHandlerOptions) {
   return async function requestHandler(ctx: Context): Promise<Response> {
     try {
       const config = loadConfig();
-      engine = config.router;
 
       // Redirects from the configuration, then pages
       return await createConfigRedirects(config.redirects)(ctx, () =>

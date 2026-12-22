@@ -6,7 +6,7 @@ import type {
   Metadata,
   MetadataWithoutTitleAndDescription,
   TemplateProps,
-} from '../../routing/types.js';
+} from '@rasenganjs/router';
 import { TemplateLayout } from './index.js';
 import { BuildOptions } from '../../server/build/index.js';
 import { join, posix } from 'path/posix';

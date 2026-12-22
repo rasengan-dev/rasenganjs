@@ -388,7 +388,6 @@ export function rasengan({
           runtime: config.runtime ?? 'node',
           ssr: config.ssr,
           prerender: !!config.prerender,
-          router: config.sageMode?.router,
           // undefined (omitted) when the app has no _api/ folder — lets
           // createApiRouterMiddleware()'s callers skip wiring it in
           // entirely instead of relying on a default prefix that implies

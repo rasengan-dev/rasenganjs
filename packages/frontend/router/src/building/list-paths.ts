@@ -4,8 +4,7 @@ import type { CompiledRoute } from './compile-router.js';
 
 /**
  * A route as `listPaths()` reads it: a route of the compiled tree, or a route
- * of the same shape (the React Router routes `generateRoutes()` builds in
- * `rasengan`, which still passes them to `getAllRoutesPath()`).
+ * of the same shape.
  */
 export interface ListedRoute {
   path?: string;

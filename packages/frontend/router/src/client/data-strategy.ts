@@ -1,7 +1,6 @@
 // Data requests from the browser (RFC-0018, section 6, Decision 0027, ticket
-// 09): a `dataStrategy` for React Router's browser engine, as long as it runs
-// (tickets 11 to 13 replace it). For the routes React Router asks to load, the
-// routes whose loader runs on the server share one data request,
+// 09): the data strategy of the browser engine. Among the routes to load, those
+// whose loader runs on the server share one data request,
 // `<path>.data?_routes=...`; the other routes (an isomorphic `Page.loader`, a
 // route without a loader) keep running their loader in the browser.
 // Adapted from React Router 8.5.5
@@ -120,7 +119,7 @@ function deferred(): Deferred {
 }
 
 /**
- * Creates the data strategy of React Router's browser engine. On each
+ * Creates the data strategy of the browser engine. On each
  * navigation, the routes to load whose loader is marked with
  * `markServerLoader()` share one `GET <path>.data`: `_routes` names them,
  * unless every route of the branch loads from the server. The turbo-stream it

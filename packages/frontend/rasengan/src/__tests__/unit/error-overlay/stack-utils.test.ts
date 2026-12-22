@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   parseStackFrame,
   fetchSourceSnippet,
-} from '../../../routing/error-overlay/stack-utils.js';
+} from '../../../error-overlay/stack-utils.js';
 
 describe('parseStackFrame', () => {
   it('extracts file/line/column from a Chrome/V8-style frame', () => {

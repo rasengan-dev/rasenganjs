@@ -1,7 +1,10 @@
 import React, { JSX, useMemo } from 'react';
-import { RootComponentProps } from '../types.js';
-import { generateMetadata } from '@rasenganjs/router';
-import { Metadata, MetadataWithoutTitleAndDescription } from '../types.js';
+import {
+  generateMetadata,
+  type Metadata,
+  type MetadataWithoutTitleAndDescription,
+  type RootComponentProps,
+} from '@rasenganjs/router';
 
 /**
  * App component that represent the entry point of the application

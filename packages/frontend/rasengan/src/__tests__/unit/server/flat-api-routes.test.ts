@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { flatApiRoutes } from '../../../routing/utils/flat-api-routes.js';
+import { flatApiRoutes } from '../../../server/api/flat-api-routes.js';
 
 function ctx(method: string, url: string): any {
   return { request: new Request(url, { method }), params: {} };

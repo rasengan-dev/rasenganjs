@@ -2,7 +2,7 @@ import { FunctionComponent } from "react";
 import { AppConfig } from "../../core/config/type.js";
 import { TemplateLayout } from "../../entries/server/index.js";
 import { renderToString } from "../node/rendering.js";
-import { TemplateProps } from "../../routing/types.js";
+import { TemplateProps } from '@rasenganjs/router';
 import { resolveBuildOptions } from "./index.js";
 import { ManifestManager } from "./manifest.js";
 import path from "node:path";

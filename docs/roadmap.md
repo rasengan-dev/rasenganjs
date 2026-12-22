@@ -8,8 +8,9 @@
 
 ## Where we are
 
-- **Frontend framework**: Version 2.0.0 released: Express replaced by Futon, Vite 8, React Router 8, rendering to
-  Web streams, a runtime chosen at build time (RFC-0007). File-based API routes (RFC-0008).
+- **Frontend framework**: Version 2.0.0 released: Express replaced by Futon, Vite 8, rendering to
+  Web streams, a runtime chosen at build time (RFC-0007). File-based API routes (RFC-0008). React Router replaced by
+  `@rasenganjs/router` (RFC-0018), not released yet.
 - **Server framework**: Version 1.0.0 released: modules with scoped dependency injection (RFC-0003), module plugins,
   WebSocket routes (RFC-0001), file uploads (RFC-0002), value provider lifecycle (RFC-0012).
 - **Futon and the runtime platform**: Futon 1.0.0 and runtime 1.0.1 released: Node.js, Bun and workerd adapters,
@@ -30,19 +31,10 @@
    the worker for one queue), which is not implemented.
 3. **Finish the Drizzle package** (RFC-0014, phases 5 and 6): documentation, examples, publication. Then a test
    against a real PostgreSQL database.
-4. **Replace React Router** with a router of our own, `@rasenganjs/router` (RFC-0018, accepted, see its
-   [tickets](tickets/rfc-0018/README.md)): one matcher, a Futon handler for pages, loaders that run on the server
-   only, a smaller browser engine without fetchers, and all the routing code of `rasengan` moved into the new
-   package. In progress: the package exists and holds the route model, route building, the compiled route tree
-   and the page matcher (tickets 01 to 04), and turbo-stream with the plugins
-   of the data protocol (ticket 05), `pages()`, the one handler of page requests in development and in
-   production (ticket 06), the data protocol with hydration data in turbo-stream (ticket 07), server loaders
-   declared with `export const loader`, removed from the client build (ticket 08), and the first half of the
-   browser engine: the history and the navigation state (ticket 11), then loading, revalidation, redirects, scroll
-   and blocking (ticket 12), and the React bindings over it, with the routing components and the metadata provider
-   (ticket 13), and the types of the application's paths, links and loader data through `Register` (ticket 14).
-   `rasengan` runs on this engine when `sageMode.router` is `'rasengan'` (ticket 15); the cutover (ticket 16)
-   remains.
+4. **Release the new router.** `rasengan` renders with `@rasenganjs/router` instead of React Router (RFC-0018,
+   implemented). It has breaking changes for applications, listed in the changelogs: `rasengan` needs a new major
+   version. `clientLoader`, validated search parameters, React Server Components and fetchers come after it, each in a
+   proposal of its own.
 
 ## Open questions
 
@@ -81,7 +73,8 @@
 - **Q9.** Do we keep `apps/docs`, the documentation site of version 1?
   - Why it matters: it is still built in the workspace and still depends on version 1.
   - Comes from: This documentation.
-- **Q10.** Can React Server Components be added behind `sageMode.rsc` with Vite and React Router as they are,
-  without changing Futon?
+- **Q10.** Can React Server Components be added behind `sageMode.rsc` on `@rasenganjs/router`, without
+  changing Futon?
   - Why it matters: the version 2 scope excludes them, and the answer decides whether a proposal is worth writing.
-  - Comes from: [experiment Q10](experiments/q10-react-server-components.md), which answers yes for Node.js.
+  - Comes from: [experiment Q10](experiments/q10-react-server-components.md), which answers yes for Node.js,
+    with React Router's own support, now gone with it.

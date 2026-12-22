@@ -47,8 +47,9 @@ describe('rasengan-serve, SSR build', () => {
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toContain('text/html');
 
-    // A build that bundled its own react-router copy rendered only the
-    // hydration script here, with an empty root and no error.
+    // The build and the server may hold two copies of the router: if they did
+    // not share their contexts, <Outlet /> would render an empty root here,
+    // with no error.
     const root = renderedRoot(await res.text());
     expect(root).toContain('Fixture layout');
     expect(root).toContain('<h1>Fixture home page</h1>');

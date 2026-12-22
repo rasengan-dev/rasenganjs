@@ -11,7 +11,7 @@
 **Rasengan.js**: the whole family of packages, and the name of the project. When it needs to be told apart from
 the rest, the frontend framework is called "the frontend framework" or `rasengan`.
 
-**Frontend framework** (`rasengan`): the React framework built on Vite and React Router.
+**Frontend framework** (`rasengan`): the React framework built on Vite and its own router, `@rasenganjs/router`.
 
 **Server framework** (`@rasenganjs/server`, folder `rasengan-server`): the backend framework made of modules,
 controllers and providers. Also called Rasengan Server.
@@ -88,8 +88,8 @@ calls the render function `rasengan` gives it.
 ([Decision 0027](decisions/0027-page-data-travels-in-turbo-stream.md)). The browser sends one per client navigation,
 for the routes whose loader runs on the server, through the data strategy.
 
-**Data strategy** (`createDataStrategy()`, from `@rasenganjs/router/client`): the `dataStrategy` that `rasengan`
-gives React Router's browser router. It sends the data request of a navigation and gives each route its data or its
+**Data strategy** (`createDataStrategy()`, from `@rasenganjs/router/client`): the function the browser
+engine calls to load the routes of a navigation. It sends the data request of a navigation and gives each route its data or its
 error; the routes without a server loader run their loader in the browser.
 
 **turbo-stream**: the format of page data, in data responses and in hydration data
@@ -116,10 +116,10 @@ Error" in production.
 generation.
 
 **Sage mode** (`sageMode`): the settings that turn on what is not the default yet: the React Compiler
-(`reactCompiler`) and the routing engine (`router`).
+(`reactCompiler`).
 
-**Routing engine** (`sageMode.router`): what navigates and renders the routes of an application: React Router
-(`'react-router'`, the default) or `@rasenganjs/router` (`'rasengan'`), until the cutover of RFC-0018 (ticket 16).
+**Browser engine** (`createRouter()`, from `@rasenganjs/router/client`): the part of the router that runs in the
+browser, without React: history, navigations, loading, redirects, scroll.
 
 ## The server framework
 

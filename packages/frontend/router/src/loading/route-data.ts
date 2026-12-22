@@ -1,8 +1,7 @@
 // The data of one route: its loader's props and its metadata, merged with the
-// metadata its component declares (RFC-0018, section 5). Moved from the React
-// Router adapter of `rasengan` (`routing/utils/generate-routes.tsx`), so that
-// `pages()` on the server and React Router's loaders in the browser give the
-// same data, in the same shape.
+// metadata its component declares (RFC-0018, section 5). `pages()` on the
+// server and the loaders of the browser engine both use it, so that they give
+// the same data, in the same shape.
 
 import type {
   LoaderOptions,

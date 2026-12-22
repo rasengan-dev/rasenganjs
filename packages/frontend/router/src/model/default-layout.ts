@@ -10,8 +10,7 @@ const DEFAULT_LAYOUT = Symbol.for('rasengan.router.default-layout');
  *
  * It renders nothing on its own: it only marks the router as having no layout
  * of its own, and carries the root path. The code that renders the route tree
- * replaces it with a layout that renders the child route (in `rasengan`, until
- * ticket 13 of RFC-0018 gives the router its own `Outlet`).
+ * (`createReactRoutes()`) renders the child route in its place.
  */
 const DefaultLayout: LayoutComponent = () => null;
 DefaultLayout.path = '/';

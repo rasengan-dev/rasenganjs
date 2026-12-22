@@ -4,15 +4,15 @@ import {
   HeadComponent,
   RootComponent,
   ScriptComponent,
-} from '../../routing/components/template.js';
+} from '../template.js';
 import { AppProps } from '../../core/types.js';
 import {
   Metadata,
   MetadataWithoutTitleAndDescription,
   TemplateProps,
-} from '../../routing/types.js';
+} from '@rasenganjs/router';
 import { isServerMode, ServerMode } from '../../server/runtime/mode.js';
-import { ErrorBoundaryFallback } from '../../routing/error-overlay/ErrorBoundaryFallback.js';
+import { ErrorBoundaryFallback } from '../../error-overlay/ErrorBoundaryFallback.js';
 
 export const TemplateLayout = ({
   StaticRouterComponent,

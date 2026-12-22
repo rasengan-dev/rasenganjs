@@ -1,7 +1,7 @@
 import type {
   Metadata,
   MetadataWithoutTitleAndDescription,
-} from '../../routing/types.js';
+} from '@rasenganjs/router';
 
 /**
  * The metadata of a branch: the leaf's (the page) and the root's (the layout

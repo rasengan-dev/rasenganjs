@@ -133,13 +133,14 @@ Home.metadata = {
 export default Home;
 ```
 
-For a full list of `useNavigate` options, see the [API reference](https://reactrouter.com/en/main/hooks/use-navigate) on the documentation of `React Router`.
-{/*
+The function takes a path, or a number to move in the history (`navigate(-1)` goes back). A path also accepts options:
 
-<AlertBox type="tip">
-  `useNavigate` is useful when you want to do something before navigating to the
-  new page.
-</AlertBox> */}
+| Option               | Type                | Description                                                                         |
+| -------------------- | ------------------- | ----------------------------------------------------------------------------------- |
+| `replace`            | `boolean`           | Replace the current entry of the history instead of adding one.                     |
+| `state`              | `unknown`           | A value kept with the new entry, read with `useLocation().state`.                   |
+| `preventScrollReset` | `boolean`           | Keep the scroll position after the navigation.                                      |
+| `relative`           | `'route' \| 'path'` | How `..` resolves: one route up (`route`, the default) or one URL segment up (`path`). |
 
 ### Example 2: Logout with navigation
 
@@ -160,6 +161,45 @@ export default function LogoutButton() {
   };
 
   return <button onClick={logout}>Logout</button>;
+}
+```
+
+## Following a navigation
+
+`useNavigation` tells whether a page is loading. Its `state` is `idle` or `loading`.
+
+```tsx title="src/components/ProgressBar.tsx" showLineNumbers /useNavigation/
+import { useNavigation } from 'rasengan';
+
+export default function ProgressBar() {
+  const { state } = useNavigation();
+
+  return state === 'loading' ? <div className="progress-bar" /> : null;
+}
+```
+
+## Reloading data after a change
+
+`useRevalidator` runs the loaders of the current page again. Call it after a request that changes data, to an
+<Link to="/docs/routing/api-routes">API route</Link> for example.
+
+```tsx title="src/components/RenameUser.tsx" showLineNumbers /useRevalidator/ /revalidate/
+import { useRevalidator } from 'rasengan';
+
+export default function RenameUser({ id }: { id: string }) {
+  const { revalidate } = useRevalidator();
+
+  const save = async (body: FormData) => {
+    await fetch(`/api/users/${id}`, { method: 'PATCH', body });
+    await revalidate();
+  };
+
+  return (
+    <form action={save}>
+      <input name="name" />
+      <button>Save</button>
+    </form>
+  );
 }
 ```
 

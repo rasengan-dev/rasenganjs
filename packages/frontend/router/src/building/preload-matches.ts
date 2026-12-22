@@ -5,8 +5,8 @@ import {
 } from '../matcher/matcher.js';
 
 /**
- * A route whose `lazy()` gives the rest of its properties, once loaded. The
- * React Router routes that `rasengan` builds have this shape.
+ * A route whose `lazy()` gives the rest of its properties, once loaded, such as
+ * those of `createReactRoutes()`.
  */
 export interface LazyRoute {
   id?: string;

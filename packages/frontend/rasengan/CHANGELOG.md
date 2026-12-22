@@ -2,22 +2,23 @@
 
 ### Changes
 
-- **rasengan:** `sageMode.router: 'rasengan'` (experimental) renders the application with the engine of
-  `@rasenganjs/router` instead of React Router; the `RASENGAN_ROUTER` environment variable does the same without
-  changing the configuration. `useFetcher()`, `useRoutes()`, `createRoutesFromChildren()` and `generateRoutes()` do
-  not exist on that engine and throw (RFC-0018, ticket 15).
+- **rasengan:** pages are matched, loaded and rendered by `@rasenganjs/router`, which replaces React Router, on the
+  server and in the browser (RFC-0018, ticket 16). The names of the components and hooks do not change.
+- **rasengan:** `Await`, `useMatches()`, `useHref()`, `useOutletContext()`, `useRevalidator()`, `useBlocker()` and
+  `useBeforeUnload()` are exported.
+- **rasengan:** a page or layout file can export `Pending` (shown while a slow navigation loads, after `pendingDelay`),
+  `ErrorBoundary` and `shouldRevalidate`.
 - **rasengan:** `Register`, `href()`, `useLoaderData()`, `useRouteLoaderData()`, `useRouteError()` and
   `isRouteErrorResponse()` are exported. An application that fills `Register` with `declare module 'rasengan'` gets
-  typed paths, links, params and loader data, on both engines.
+  typed paths, links, params and loader data.
 - **rasengan:** a single-page application no longer reports a hydration error (React error 418) in production: the
   script that marks this mode now runs before the application's entry.
-- **rasengan:** `generateRoutes()` builds React Router routes from the router's compiled route tree
-  (`compileRouter()`). Each React Router route now has the route identifier of the router (such as `users/[id]` or
-  `/users/:id`) instead of a position (`0-1`). `getAllRoutesPath()` is now the router's `listPaths()`, and the
+- **rasengan:** routes come from the router's compiled route tree (`compileRouter()`). Each one has a stable route
+  identifier (such as `users/[id]` or `/users/:id`) instead of a position (`0-1`). `getAllRoutesPath()` is now the router's `listPaths()`, and the
   structural 404 guard matches with the router's matcher (RFC-0018, ticket 04).
 - **rasengan:** page requests are served by `pages()` from `@rasenganjs/router/server`, in development and in
   production: one implementation instead of two. The redirects of `rasengan.config.js` run as a Futon middleware
-  before it. React Router still renders the page (RFC-0018, ticket 06).
+  before it (RFC-0018, ticket 06).
 - **rasengan:** `redirect()` and `notFound()` are exported, for a loader to throw. `notFound()` renders the nearest
   error boundary with status 404. Layouts and pages can set `headers`, merged from the root to the leaf.
 - **rasengan:** `createMatchRoutesGuard()` is deprecated and only calls `next()`: `createRequestHandler()` answers
@@ -38,7 +39,7 @@
   `Date`, a `Map` or a `Set` returned by a loader keeps its type in the browser, and a promise settles there when it
   settles on the server (RFC-0018, ticket 07).
 - **rasengan:** a client navigation loads the data of server loaders from the server: one `<path>.data` request per
-  navigation, for the routes whose loader is an `export const loader`, through React Router's `dataStrategy`.
+  navigation, for the routes whose loader is an `export const loader`.
   Redirects thrown by those loaders are followed and their errors render the nearest error boundary, as on the
   first page. `Page.loader` keeps running in the browser. This fixes server loaders on client navigation (#196,
   RFC-0018, ticket 09).
@@ -57,6 +58,13 @@
 
 ### ⚠ BREAKING CHANGES
 
+- **rasengan:** `react-router` is no longer a dependency nor a peer dependency: remove it from the application, and
+  import from `rasengan` what came from `react-router`. A component or a library that reads React Router's context
+  (its hooks, its `<Link>`) no longer works inside a Rasengan application (RFC-0018, ticket 16).
+- **rasengan:** `useFetcher()`, `useRoutes()`, `createRoutesFromChildren()`, `matchRoutes()` and `generateRoutes()` are
+  removed. A mutation calls an API route, then `useRevalidator().revalidate()`; routes are declared in the router;
+  `compileRouter()` of `@rasenganjs/router` gives the route tree.
+- **rasengan:** `useNavigation().state` is `idle` or `loading`, never `submitting`: there are no actions nor forms.
 - **rasengan:** an error thrown by a loader is no longer swallowed (it used to be logged, and the page rendered with
   status 200 and empty props). It now renders the nearest error boundary with status 500, sanitized to "Unexpected
   Server Error" in production, in server rendering and on client navigation (RFC-0018, ticket 06).

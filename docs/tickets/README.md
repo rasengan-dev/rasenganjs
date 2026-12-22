@@ -10,9 +10,9 @@ implementation starts only once the tickets exist, and follows them one by one.
 They are **deleted when the work is finished**: the reasons stay in the decisions and the proposal, the state in
 the living documents, the detail in the git history.
 
-| Piece of work                          | State       |
-| -------------------------------------- | ----------- |
-| [RFC-0018: a router of our own][r0018] | In progress |
+| Piece of work                          | State |
+| -------------------------------------- | ----- |
+| [RFC-0018: a router of our own][r0018] | Done  |
 
 [r0018]: rfc-0018/README.md
 

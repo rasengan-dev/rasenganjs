@@ -45,7 +45,7 @@ Rasengan.js is a family of packages published from one monorepo. Each layer depe
 
 ### The frontend framework (`rasengan`)
 
-A React framework built on Vite and React Router. It offers:
+A React framework built on Vite and its own router, `@rasenganjs/router`. It offers:
 
 - three rendering modes, chosen by configuration: rendering on the server for each request, static pages generated
   at build time, or a single-page application;

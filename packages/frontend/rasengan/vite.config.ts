@@ -6,7 +6,6 @@ import {
   getDirname,
 } from './dist/core/config/utils/load-modules.js';
 import { plugins } from './dist/core/plugins/index.js';
-import { routerEnginePlugins } from './dist/core/plugins/router-engine.js';
 import { createDefaultViteConfig } from './dist/core/config/vite/defaults.js';
 
 export default defineConfig(async ({ mode }): Promise<UserConfig> => {
@@ -50,7 +49,6 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
           })
         : react(),
       ...plugins,
-      ...routerEnginePlugins(config.sageMode.router),
       ...(config.vite?.plugins || []),
     ],
   };

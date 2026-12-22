@@ -1,6 +1,6 @@
-// The render function of the router's own engine (RFC-0018, ticket 15):
-// `pages()` matched the path and ran the loaders; this file gives their result to
-// the static router of `@rasenganjs/router`, then to the application's render entry.
+// The render function `rasengan` gives `pages()` (RFC-0018): `pages()` matched
+// the path and ran the loaders; this file gives their result to the static router
+// of `@rasenganjs/router`, then to the application's render entry.
 import { compileRouter, preloadMatches } from '@rasenganjs/router';
 import {
   createReactRoutes,
@@ -10,14 +10,19 @@ import {
 import type { PageContext } from '@rasenganjs/router/server';
 import type { RenderStreamFunction } from '../../entries/server/entry.server.js';
 import { branchMetadata } from './branch-metadata.js';
-import type { PageRenderOptions } from './react-router-render.js';
+
+/** What the render entry needs besides the page: assets, build and modules. */
+export type PageRenderOptions = Omit<
+  Parameters<RenderStreamFunction>[1],
+  'metadata' | 'statusCode' | 'responseHeaders' | 'hydrationScripts'
+>;
 
 // In development, the browser gives errors to the overlay and its error
 // boundary shows nothing: the server must render the same
 const reportedInBrowser = () => {};
 
 /** Renders a page that `pages()` prepared, with the routes the browser hydrates. */
-export async function renderWithRasengan(
+export async function renderPage(
   page: PageContext,
   render: RenderStreamFunction,
   options: PageRenderOptions = {}

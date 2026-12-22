@@ -11,7 +11,7 @@
 Rasengan.js is a family of packages for building web applications with React, published from one pnpm monorepo.
 It has two frameworks that share one foundation:
 
-- **The frontend framework** (`rasengan`): a React framework on top of Vite and React Router. It renders pages on
+- **The frontend framework** (`rasengan`): a React framework on top of Vite and its own router. It renders pages on
   the server, generates static pages at build time, or serves a single-page application, depending on the
   configuration. Pages come from files (file-based routing) or from code (configuration-based routing).
 - **The server framework** (`@rasenganjs/server`): a backend framework made of modules, controllers and providers,
@@ -62,9 +62,9 @@ framework declare it as a peer dependency, so an application never ends up with 
   finishes: writing `config.json`, generating static pages, and calling the deployment adapter.
 - **A routing library** (`rasengan`, on `@rasenganjs/router`). The router compiles a `RouterComponent` (written by
   hand with `defineRouter()`, or built from files by `flatRoutes()`) into its route tree, where each route has a
-  stable route identifier. The routing engine renders that tree, with layouts, loaders, metadata, error
-  boundaries, a not-found page and lazy loading: React Router by default, or the router's own engine when
-  `sageMode.router` is `'rasengan'` (section 3).
+  stable route identifier. The router's React bindings render that tree, with layouts, loaders, metadata, error
+  boundaries, a not-found page and lazy loading (section 3). `rasengan` re-exports the router's public interface, so
+  an application imports everything from `rasengan`.
 - **A server** (`rasengan/server`). `createRequestHandler()` turns a request into a rendered page, a loader's data,
   or a redirect.
 
@@ -97,26 +97,27 @@ against Futon's `Context`. They are served by the same server as the pages.
 `@rasenganjs/mdx` adds MDX pages: a Vite plugin that compiles `.mdx` and `.md` files, and components to render them
 (table of contents, code blocks, headings with anchors).
 
-`@rasenganjs/router` (`packages/frontend/router`, version 0.1.0) is the router of the frontend framework, written to
-replace React Router ([RFC-0018](proposals/RFC-0018-Rasengan-Router.md),
-[Decision 0025](decisions/0025-rasengan-owns-its-router.md)). It depends on Futon (for its server entry point) and
-on React as a peer dependency; `rasengan` depends on it, never the reverse. The routing code moves into it ticket by
-ticket ([docs/tickets/rfc-0018/](tickets/rfc-0018/README.md)). Its main entry point already holds the route model
-(`RouterComponent` and the types of pages, layouts and loaders) and route building (`defineRouter()`,
-`flatRoutes()`), which `rasengan` re-exports unchanged, the compilation of a router into its route tree
-(`compileRouter()`, `listPaths()`), the page matcher (`createMatcher()`), the running of loaders
-(`loadRouteData()`) and the `redirect()` and `notFound()` helpers. `./server` holds `pages()`, the handler of page
-requests, which `rasengan` installs in development and in production with a render function of its own.
-`./turbo-stream` holds turbo-stream, vendored from React Router, with the plugins of the data
-protocol (route error responses, sanitized errors, a time limit on pending promises). `./vite` removes server
-loaders from the client build. `./client` holds the reading of the hydration data, the data strategy that
-`rasengan` gives React Router, and the browser engine without React: the history (`createBrowserHistory()`,
-`createMemoryHistory()`) and `createRouter()`, which loads data through that data strategy, revalidates, follows
-redirects with the server's rules, restores the scroll and blocks navigations. `./react` holds the React bindings
-over that engine: `RouterProvider`, the components and the hooks with React Router's names, `Pending` and the
-components moved from `rasengan`. Paths, links and loader data are typed through the `Register` interface, which
-the application fills. `rasengan` renders pages with these two entry points when `sageMode.router` is `'rasengan'`,
-and with React Router otherwise, until the cutover (ticket 16).
+`@rasenganjs/router` (`packages/frontend/router`, version 0.1.0) is the router of the frontend framework. It
+replaced React Router ([RFC-0018](proposals/RFC-0018-Rasengan-Router.md),
+[Decision 0025](decisions/0025-rasengan-owns-its-router.md)) and holds all the routing code. It depends on Futon (for
+its server entry point) and on React as a peer dependency; `rasengan` depends on it, never the reverse. Its entry
+points:
+
+- `.`: the route model (`RouterComponent` and the types of pages, layouts and loaders), route building
+  (`defineRouter()`, `flatRoutes()`), the compilation of a router into its route tree (`compileRouter()`,
+  `listPaths()`), the page matcher (`createMatcher()`), the running of loaders (`loadRouteData()`), the `redirect()`
+  and `notFound()` helpers, and the types of paths, links and loader data through the `Register` interface, which
+  the application fills.
+- `./server`: `pages()`, the handler of page requests, which `rasengan` installs in development and in production with
+  a render function of its own.
+- `./client`: `hydrate()`, the reading of the hydration data, the data strategy, and the browser engine without
+  React: the history and `createRouter()`, which loads data through the data strategy, revalidates, follows redirects
+  with the server's rules, restores the scroll and blocks navigations.
+- `./react`: the React bindings over that engine: `RouterProvider`, the components and the hooks with React Router's
+  names, `Pending`, and `createReactRoutes()`, which turns the compiled route tree into their routes.
+- `./turbo-stream`: turbo-stream, vendored from React Router, with the plugins of the data protocol (route error
+  responses, sanitized errors, a time limit on pending promises).
+- `./vite`: the removal of server loaders from the client build.
 
 ### 2.2 The server framework
 
@@ -215,8 +216,8 @@ Request
           → an error? → kept for the nearest error boundary, with its status (notFound(): 404,
             any other error: 500, sanitized in production)
           → merge the headers of the routes, from the root to the leaf
-          → render: renderPage() gives the result to the routing engine (React Router's static
-            context, or createStaticRouter() of @rasenganjs/router/react),
+          → render: renderPage() gives the result to createStaticRouter() and RouterProvider, of
+            @rasenganjs/router/react,
             TemplateLayout builds the document, renderToReadableStream streams it, with the
             hydration data of pages() in inline scripts after the root element
             (rendering throws: a second render at the error boundary, then a plain 500)
@@ -278,33 +279,24 @@ one closes the stream. So a promise returned by a loader settles in the browser 
 `createHydrationScripts()` in `@rasenganjs/router/server` builds these scripts; their text escapes `<`, `>`, `&`,
 U+2028 and U+2029, and every script takes the nonce when one is given.
 
-**The routing engine** is chosen at build time, by `sageMode.router` (`'react-router'` by default) or, without it, by
-the `RASENGAN_ROUTER` environment variable. The code of `rasengan` imports the hooks, the components and the browser
-router from `engine/react-router.js`; with our engine, a Vite plugin (`routerEnginePlugins()`) resolves these imports
-to the neighbour file `engine/rasengan.js`, so the client bundle holds one engine only. The build writes the choice in
-`config.json` (`router`), where the production server and static generation read it. What follows describes React
-Router; with our engine, `createReactRoutes()` makes the routes of the bindings from the compiled route tree, and
-`hydrate()` from `@rasenganjs/router/client` loads the matched modules, decodes the hydration data and creates the
-browser router with the same data strategy.
+`renderApp()` resolves the router and gives it to `hydrate()` from `@rasenganjs/router/client`, which makes the routes
+of the bindings from the compiled route tree (`createReactRoutes()`), loads the modules of the matched routes ahead of
+time, decodes the hydration data with `readHydrationData()` (resolved as soon as the first chunk arrives), and creates
+the browser router with it; pages generated at build time carry the same hydration data. `RouterProvider` renders
+that router. With server rendering React hydrates the existing markup; as a single-page application it renders from
+scratch. `MetadataProvider` updates the document head on each navigation. In development, `RouterProvider` gives the
+errors of routes to the error overlay (`onError`).
 
-`renderApp()` resolves the router, turns it into React Router routes, loads the modules of the matched routes
-ahead of time, decodes the hydration data with `readHydrationData()` from `@rasenganjs/router/client` (resolved as
-soon as the first chunk arrives), and creates a browser router with it; pages generated at build time carry the
-same hydration data. With server rendering it hydrates the existing
-markup; as a single-page application it renders from scratch. `MetadataProvider` updates
-the document head on each navigation.
+**Client navigation** ([Decision 0027]). The browser engine runs navigations; `hydrate()` gives it
+`createDataStrategy()` as its `dataStrategy`, which decides how the loaders of the routes to load run:
 
-**Client navigation** ([Decision 0027]). React Router's browser router still runs navigations; `rasengan` gives it
-`createDataStrategy()` from `@rasenganjs/router/client` as its `dataStrategy`, which decides how the loaders of the
-routes to load run:
-
-- When the lazy module of a page or layout loads, `rasengan` marks its loader with `markServerLoader()` if the
+- When the lazy module of a page or layout loads, `createReactRoutes()` marks its loader with `markServerLoader()` if the
   module carries the server loader marker (`readRouteModule()` gives it as `serverLoader`). The strategy waits until
   every route to load has its module, then sends **one** `GET <path>.data` for the marked routes, with
   `_routes=<identifiers>` unless every route of the branch loads from the server, and decodes the turbo-stream.
-- Each marked route receives its `{ data }`, or throws its `{ error }`: a `RouteErrorResponse` becomes React
-  Router's own class, so that its error boundary renders it with its status.
-- A 202 becomes a redirect `Response` that React Router follows, with its headers for a document reload (another
+- Each marked route receives its `{ data }`, or throws its `{ error }`: the nearest error boundary renders a
+  `RouteErrorResponse` with its status.
+- A 202 becomes a redirect `Response` that the engine follows, with its headers for a document reload (another
   origin) and for a replacement of the history entry.
 - A response without `X-Rasengan-Data` (an error page of a proxy or a content delivery network) becomes a route
   error response with its status, and its text as data.

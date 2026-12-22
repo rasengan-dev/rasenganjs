@@ -58,9 +58,6 @@ export interface ViteConfig extends Omit<
   appType?: 'spa' | 'mpa' | 'custom';
 }
 
-/** What matches URLs, navigates and renders routes (RFC-0018). */
-export type RouterEngine = 'react-router' | 'rasengan';
-
 export type SageModeConfig = {
   /**
    * ReactCompiler option enable the React Compiler feature, in order to memoize automatically values, functions and react components.
@@ -70,14 +67,6 @@ export type SageModeConfig = {
     | {
         compilationMode: 'annotation';
       };
-
-  /**
-   * The routing engine: React Router, or the router of `@rasenganjs/router`
-   * (experimental). Without it, the `RASENGAN_ROUTER` environment variable
-   * chooses, to try an application without changing its configuration.
-   * @default 'react-router'
-   */
-  router?: RouterEngine;
 
   /**
    * rsc stands for React Server Component, this option enable all the feature related to RSC and makes rasengan.js becomes a really powerfull framework by leveraging more react features
@@ -143,8 +132,6 @@ export type OptimizedAppConfig = {
   runtime?: AppConfig['runtime'];
   /** `_api/` config (RFC-0008) — undefined when the app has no `_api/` folder. */
   api?: ApiConfig;
-  /** The routing engine the build was made for. */
-  router?: RouterEngine;
   redirects: Redirect[];
   buildOptions: BuildOptions;
 };

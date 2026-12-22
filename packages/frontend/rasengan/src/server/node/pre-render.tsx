@@ -142,7 +142,7 @@ export async function preRenderApp(options: PreRenderAppOptions) {
     const handlePages = pages({
       build: { router: AppRouter },
       render: (page) =>
-        renderPage(config.router, page, render, {
+        renderPage(page, render, {
           // No route source reaches the manifest yet: the entry's assets only
           assets: manifest.generateMetaTags(undefined as unknown as string),
           buildOptions,

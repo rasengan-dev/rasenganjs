@@ -4,7 +4,6 @@ import type {
   AppConfigFunctionAsync,
   ViteConfig,
 } from '../type.js';
-import { resolveRouterEngine } from '../../plugins/router-engine.js';
 
 /**
  * Vite `UserConfig` keys `ViteConfig`'s type already excludes (see
@@ -70,7 +69,6 @@ export const defineConfig = async (
 
     const defaultSageModeConfig = {
       reactCompiler: sageMode?.reactCompiler ?? false,
-      router: resolveRouterEngine(sageMode?.router),
     };
 
     // Define default values for vite config coming from loadedConfig.vite
@@ -127,7 +125,6 @@ export const defineConfig = async (
         prerender: false,
         sageMode: {
           reactCompiler: false,
-          router: defaultSageModeConfig.router,
         },
         vite: {
           appType: 'custom',

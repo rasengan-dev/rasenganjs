@@ -12,8 +12,8 @@ import { listPaths } from '../../building/list-paths.js';
 import { preloadMatches } from '../../building/preload-matches.js';
 import { createMatcher } from '../../matcher/matcher.js';
 
-// RFC-0018, ticket 04: compileRouter() gives the route tree that rasengan
-// gave React Router (generateRoutes()), with stable identifiers.
+// RFC-0018, ticket 04: compileRouter() gives the route tree of a router,
+// with stable identifiers.
 
 function layout(path: string, extra: Partial<LayoutComponent> = {}) {
   const Layout: LayoutComponent = () => null;

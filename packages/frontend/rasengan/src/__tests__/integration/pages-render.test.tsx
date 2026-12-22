@@ -1,15 +1,13 @@
 // `pages()` with the render function of `rasengan` (RFC-0018, tickets 06, 07 and
-// 15): the router matches and loads, the engine of the test run renders (React
-// Router, or the router's own), the router writes the hydration data.
+// 15): the router matches, loads, renders and writes the hydration data.
 import { describe, it, expect, vi } from 'vitest';
 import { renderToReadableStream } from 'react-dom/server.edge';
 import { pages } from '@rasenganjs/router/server';
 import { readHydrationData } from '@rasenganjs/router/client';
 import { notFound, RouterComponent, redirect } from '@rasenganjs/router';
-import type { LayoutComponent, PageComponent } from '../../routing/types.js';
+import type { LayoutComponent, PageComponent } from '@rasenganjs/router';
 import { branchMetadata } from '../../server/pages/branch-metadata.js';
 import { renderPage } from '../../server/pages/render.js';
-import { resolveRouterEngine } from '../../core/plugins/router-engine.js';
 import { Link, Outlet, useLocation, useParams } from '../../index.js';
 import type { RenderStreamFunction } from '../../entries/server/entry.server.js';
 
@@ -48,7 +46,7 @@ function setup(pageList: PageComponent[]) {
 
   const handler = pages({
     build: { router: makeRouter(pageList) },
-    render: (page) => renderPage(resolveRouterEngine(), page, render),
+    render: (page) => renderPage(page, render),
     sanitizeErrors: false,
     onError: () => {},
   });
@@ -67,7 +65,7 @@ function greetingPage(): PageComponent {
   return Home;
 }
 
-describe('pages() rendered by the routing engine', () => {
+describe('pages() rendered by rasengan', () => {
   it('renders the page with its loader props and status 200', async () => {
     const { get, calls } = setup([greetingPage()]);
 
@@ -102,7 +100,7 @@ describe('pages() rendered by the routing engine', () => {
     expect(html).toContain('href="/about?tab=1"');
   });
 
-  it("writes the hydration data of the loaders in turbo-stream, not React Router's", async () => {
+  it('writes the hydration data of the loaders in turbo-stream', async () => {
     const date = new Date('2026-12-21T00:00:00Z');
     const Home = greetingPage();
     Home.loader = async () => ({ props: { greeting: 'hi', date } });
@@ -110,7 +108,6 @@ describe('pages() rendered by the routing engine', () => {
 
     const html = await (await get('/')).text();
 
-    expect(html).not.toContain('__staticRouterHydrationData');
     const window: Record<string, unknown> = {};
     for (const [, code] of html.matchAll(
       /<script[^>]*>([\s\S]*?)<\/script>/g

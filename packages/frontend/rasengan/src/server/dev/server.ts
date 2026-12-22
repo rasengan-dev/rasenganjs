@@ -63,7 +63,7 @@ function createDevPagesHandler(
       const { render } = await runner().import(
         join(`${options.__dirname}./../../entries/server/entry.server.js`)
       );
-      return renderPage(options.config.sageMode?.router, page, render);
+      return renderPage(page, render);
     },
     sanitizeErrors: false,
     onError(error) {

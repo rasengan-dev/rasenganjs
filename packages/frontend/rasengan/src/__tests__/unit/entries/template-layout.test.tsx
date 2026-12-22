@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, it, expect } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { TemplateLayout } from '../../../entries/server/index.js';
-import type { TemplateProps } from '../../../routing/types.js';
+import type { TemplateProps } from '@rasenganjs/router';
 
 const RawTemplate = ({ Head, Body, Script }: TemplateProps) => (
   <html>

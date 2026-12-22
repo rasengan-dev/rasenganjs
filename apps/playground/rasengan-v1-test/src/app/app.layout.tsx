@@ -2,7 +2,7 @@ import ThemeButton from '@/components/theme-button';
 import Image from '@rasenganjs/image';
 import { useTheme } from '@rasenganjs/theme';
 import { BookOpen, Box, LayoutTemplate } from 'lucide-react';
-import { Outlet, LayoutComponent, useFetcher, useMatch } from 'rasengan';
+import { Outlet, LayoutComponent, useMatch } from 'rasengan';
 
 const AppLayout: LayoutComponent = () => {
   const { isDark } = useTheme();
