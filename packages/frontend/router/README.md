@@ -59,6 +59,25 @@ await router.navigate('/docs');
 - **Blocking.** `router.getBlocker()` stops a navigation started by the application, for example to keep a form
   that is being filled. Back and forward navigations are not blocked.
 
+### Hydration
+
+`hydrate()` does all of this for a `RouterComponent`: it compiles the routes, loads the modules of the page being
+shown, decodes the hydration data and creates the router.
+
+```tsx
+import { hydrate } from '@rasenganjs/router/client';
+import { RouterProvider } from '@rasenganjs/router/react';
+
+const router = await hydrate(AppRouter);
+
+hydrateRoot(
+  document.getElementById('root')!,
+  <RouterProvider router={router} />
+);
+```
+
+`static: true` reads the `.data` files of a static site instead of asking a server.
+
 ## The React bindings
 
 `@rasenganjs/router/react` renders the engine with React. The names are React Router's, so that applications keep
@@ -74,6 +93,9 @@ createRoot(document.getElementById('root')!).render(
 );
 ```
 
+On the server, `createStaticRouter()` gives `<RouterProvider>` the result of `pages()` (the matches, the data and the
+errors), and `createReactRoutes()` makes the routes from the tree of `compileRouter()`.
+
 A route renders its `Component`, its `ErrorBoundary` when it fails, and its `Pending` while it loads: at once while
 the first page waits for its data, and on a navigation after a delay of 300 milliseconds (`DEFAULT_PENDING_DELAY`),
 so that fast navigations never flash a loading state. A route sets its own delay with `pendingDelay`, and
@@ -81,7 +103,7 @@ so that fast navigations never flash a loading state. A route sets its own delay
 
 | Kind                     | Exports                                                                                                                                                                                                                                                                                                                                                         |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Routers                  | `RouterProvider`, `createBrowserRouter`, `createMemoryRouter`, `mapRouteProperties`, `DEFAULT_PENDING_DELAY`, the type `ReactRoute`                                                                                                                                                                                                                             |
+| Routers                  | `RouterProvider`, `createBrowserRouter`, `createMemoryRouter`, `createStaticRouter`, `createReactRoutes`, `mapRouteProperties`, `DEFAULT_PENDING_DELAY`, the type `ReactRoute`                                                                                                                                                                                  |
 | Components               | `Link` (`prefetch`: `none`, `intent`, `viewport`, `render`), `NavLink`, `Navigate`, `Outlet`, `Await`, `ScrollRestoration`                                                                                                                                                                                                                                      |
 | Hooks                    | `useLocation`, `useNavigationType`, `useNavigate`, `useParams`, `useSearchParams`, `useMatch`, `useMatches`, `useHref`, `useResolvedPath`, `useOutlet`, `useOutletContext`, `useNavigation`, `useLoaderData`, `useRouteLoaderData`, `useRouteError`, `useRevalidator`, `useBlocker`, `useBeforeUnload`, `useAsyncValue`, `useAsyncError`, `useLinkClickHandler` |
 | Helpers                  | `isRouteErrorResponse`, `createSearchParams`                                                                                                                                                                                                                                                                                                                    |

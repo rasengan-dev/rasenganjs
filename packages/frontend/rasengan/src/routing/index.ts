@@ -1,5 +1,3 @@
-import { CustomLink, ScrollRestoration } from './components/index.js';
-
 export type {
   Metadata,
   MetadataWithoutTitleAndDescription,
@@ -16,7 +14,6 @@ export {
   defineRoutesGroup,
   defineStaticPaths,
   flatRoutes,
-  generateRoutes,
   getAllRoutesPath,
 } from './utils/index.js';
 export {
@@ -24,9 +21,19 @@ export {
   redirect,
   notFound,
   defineLoader,
+  href,
 } from '@rasenganjs/router';
-export type { LoaderArgs, LoaderResult, PageProps } from '@rasenganjs/router';
+export type {
+  LoaderArgs,
+  LoaderResult,
+  PageProps,
+  Register,
+} from '@rasenganjs/router';
+// The routing engine: React Router, or the router's own with
+// `sageMode.router: 'rasengan'` (RFC-0018, ticket 15)
 export {
+  Link,
+  ScrollRestoration,
   Outlet,
   useLocation,
   useNavigate,
@@ -35,13 +42,17 @@ export {
   useSearchParams,
   useFetcher,
   useMatch,
+  useLoaderData,
+  useRouteLoaderData,
+  useRouteError,
+  isRouteErrorResponse,
   useRoutes,
   useResolvedPath,
   matchRoutes,
   generatePath,
   matchPath,
   createRoutesFromChildren,
+  generateRoutes,
   Navigate,
   NavLink,
-} from 'react-router';
-export { CustomLink as Link, ScrollRestoration };
+} from './engine/react-router.js';

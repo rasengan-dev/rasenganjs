@@ -299,6 +299,8 @@ export interface Router<Route extends ClientRoute = ClientRoute> {
     getPosition: () => number,
     getKey?: GetScrollRestorationKeyFunction
   ): () => void;
+  /** Whether scroll positions are saved: something restores the scroll. */
+  readonly restoresScroll: boolean;
   /**
    * Registers a blocker under `key`, and returns its state. One blocker at a
    * time holds navigations: the last registered.
@@ -454,6 +456,13 @@ export function createRouter<Route extends ClientRoute>(
           const { children, ...mapped } = mapRouteProperties(route);
           void children;
           Object.assign(route, mapped);
+        }
+        // A navigation waits for this route: its `Pending` is known only now
+        if (
+          state.navigation.state === 'loading' &&
+          state.navigation.matches.some((m) => m.route === route)
+        ) {
+          updateState({});
         }
       });
       // A module that failed to load may load on the next navigation
@@ -1230,6 +1239,9 @@ export function createRouter<Route extends ClientRoute>(
         getScrollPosition = null;
         getScrollRestorationKey = null;
       };
+    },
+    get restoresScroll() {
+      return savedScrollPositions !== null;
     },
     getBlocker(key, blocker) {
       if (blockerFunctions.get(key) !== blocker) {

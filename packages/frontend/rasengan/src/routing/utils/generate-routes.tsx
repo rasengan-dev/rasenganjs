@@ -31,7 +31,7 @@ import {
 } from '../types.js';
 import { markServerLoader } from '@rasenganjs/router/client';
 import MetadataProvider from '../providers/metadata.js';
-import { OutletLayout } from '../components/template.js';
+import { OutletLayout } from '../components/outlet-layout.js';
 
 /**
  * The loader of a layout or a page on React Router's side: the router's

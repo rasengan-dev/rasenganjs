@@ -4,7 +4,7 @@
 > that makes it wrong. The reasons behind each choice live in the [decisions](decisions/README.md) and the
 > [proposals](proposals/README.md).
 >
-> Last updated: 2026-12-21.
+> Last updated: 2026-12-22.
 
 ## 1. Overview
 
@@ -62,8 +62,9 @@ framework declare it as a peer dependency, so an application never ends up with 
   finishes: writing `config.json`, generating static pages, and calling the deployment adapter.
 - **A routing library** (`rasengan`, on `@rasenganjs/router`). The router compiles a `RouterComponent` (written by
   hand with `defineRouter()`, or built from files by `flatRoutes()`) into its route tree, where each route has a
-  stable route identifier. `rasengan` turns that tree into React Router routes, with layouts, loaders, metadata,
-  error boundaries, a not-found page and lazy loading, as long as React Router renders the pages.
+  stable route identifier. The routing engine renders that tree, with layouts, loaders, metadata, error
+  boundaries, a not-found page and lazy loading: React Router by default, or the router's own engine when
+  `sageMode.router` is `'rasengan'` (section 3).
 - **A server** (`rasengan/server`). `createRequestHandler()` turns a request into a rendered page, a loader's data,
   or a redirect.
 
@@ -114,8 +115,8 @@ loaders from the client build. `./client` holds the reading of the hydration dat
 redirects with the server's rules, restores the scroll and blocks navigations. `./react` holds the React bindings
 over that engine: `RouterProvider`, the components and the hooks with React Router's names, `Pending` and the
 components moved from `rasengan`. Paths, links and loader data are typed through the `Register` interface, which
-the application fills. `rasengan` uses neither yet, and still renders pages with React Router until
-the cutover.
+the application fills. `rasengan` renders pages with these two entry points when `sageMode.router` is `'rasengan'`,
+and with React Router otherwise, until the cutover (ticket 16).
 
 ### 2.2 The server framework
 
@@ -214,7 +215,8 @@ Request
           → an error? → kept for the nearest error boundary, with its status (notFound(): 404,
             any other error: 500, sanitized in production)
           → merge the headers of the routes, from the root to the leaf
-          → render: rasengan builds React Router's static context from the result,
+          → render: renderPage() gives the result to the routing engine (React Router's static
+            context, or createStaticRouter() of @rasenganjs/router/react),
             TemplateLayout builds the document, renderToReadableStream streams it, with the
             hydration data of pages() in inline scripts after the root element
             (rendering throws: a second render at the error boundary, then a plain 500)
@@ -275,6 +277,15 @@ placed after the root element, outside what React hydrates: the first script cre
 one closes the stream. So a promise returned by a loader settles in the browser when it settles on the server.
 `createHydrationScripts()` in `@rasenganjs/router/server` builds these scripts; their text escapes `<`, `>`, `&`,
 U+2028 and U+2029, and every script takes the nonce when one is given.
+
+**The routing engine** is chosen at build time, by `sageMode.router` (`'react-router'` by default) or, without it, by
+the `RASENGAN_ROUTER` environment variable. The code of `rasengan` imports the hooks, the components and the browser
+router from `engine/react-router.js`; with our engine, a Vite plugin (`routerEnginePlugins()`) resolves these imports
+to the neighbour file `engine/rasengan.js`, so the client bundle holds one engine only. The build writes the choice in
+`config.json` (`router`), where the production server and static generation read it. What follows describes React
+Router; with our engine, `createReactRoutes()` makes the routes of the bindings from the compiled route tree, and
+`hydrate()` from `@rasenganjs/router/client` loads the matched modules, decodes the hydration data and creates the
+browser router with the same data strategy.
 
 `renderApp()` resolves the router, turns it into React Router routes, loads the modules of the matched routes
 ahead of time, decodes the hydration data with `readHydrationData()` from `@rasenganjs/router/client` (resolved as

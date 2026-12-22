@@ -16,7 +16,7 @@ import {
   logRenderedPagesGrouped,
 } from './utils.js';
 import { isStaticRedirectFromConfig } from '../dev/utils.js';
-import { renderWithReactRouter } from '../pages/react-router-render.js';
+import { renderPage } from '../pages/render.js';
 import { OptimizedAppConfig } from '../../core/config/type.js';
 import { BuildOptions } from '../build/index.js';
 import ora from 'ora';
@@ -142,7 +142,7 @@ export async function preRenderApp(options: PreRenderAppOptions) {
     const handlePages = pages({
       build: { router: AppRouter },
       render: (page) =>
-        renderWithReactRouter(page, render, {
+        renderPage(config.router, page, render, {
           // No route source reaches the manifest yet: the entry's assets only
           assets: manifest.generateMetaTags(undefined as unknown as string),
           buildOptions,

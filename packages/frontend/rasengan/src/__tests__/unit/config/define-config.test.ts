@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { defineConfig } from '../../../core/config/utils/define-config.js';
 
 describe('defineConfig', () => {
@@ -125,5 +125,26 @@ describe('defineConfig', () => {
     });
     const config = await handler();
     expect(config.sageMode?.reactCompiler).toBe(true);
+  });
+
+  describe('sageMode.router', () => {
+    afterEach(() => vi.unstubAllEnvs());
+    const routerOf = async (router?: any) =>
+      (await (await defineConfig({ sageMode: { router } }))()).sageMode?.router;
+
+    it('defaults to React Router', async () => {
+      vi.stubEnv('RASENGAN_ROUTER', '');
+      expect(await routerOf()).toBe('react-router');
+    });
+
+    it('is read from RASENGAN_ROUTER when the configuration does not set it', async () => {
+      vi.stubEnv('RASENGAN_ROUTER', 'rasengan');
+      expect(await routerOf()).toBe('rasengan');
+      expect(await routerOf('react-router')).toBe('react-router');
+    });
+
+    it('refuses an unknown engine', async () => {
+      await expect(routerOf('remix')).rejects.toThrow('Unknown router "remix"');
+    });
   });
 });

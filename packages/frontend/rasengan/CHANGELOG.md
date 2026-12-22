@@ -2,6 +2,15 @@
 
 ### Changes
 
+- **rasengan:** `sageMode.router: 'rasengan'` (experimental) renders the application with the engine of
+  `@rasenganjs/router` instead of React Router; the `RASENGAN_ROUTER` environment variable does the same without
+  changing the configuration. `useFetcher()`, `useRoutes()`, `createRoutesFromChildren()` and `generateRoutes()` do
+  not exist on that engine and throw (RFC-0018, ticket 15).
+- **rasengan:** `Register`, `href()`, `useLoaderData()`, `useRouteLoaderData()`, `useRouteError()` and
+  `isRouteErrorResponse()` are exported. An application that fills `Register` with `declare module 'rasengan'` gets
+  typed paths, links, params and loader data, on both engines.
+- **rasengan:** a single-page application no longer reports a hydration error (React error 418) in production: the
+  script that marks this mode now runs before the application's entry.
 - **rasengan:** `generateRoutes()` builds React Router routes from the router's compiled route tree
   (`compileRouter()`). Each React Router route now has the route identifier of the router (such as `users/[id]` or
   `/users/:id`) instead of a position (`0-1`). `getAllRoutesPath()` is now the router's `listPaths()`, and the

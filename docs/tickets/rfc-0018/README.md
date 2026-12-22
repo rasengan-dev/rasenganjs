@@ -24,7 +24,7 @@ Where tickets cite React Router's source, they mean React Router 8.5.5
 | [12]   | Browser engine: loading, revalidation, redirects        | 09, 11     | Done        |
 | [13]   | React bindings, routing components and metadata         | 12         | Done        |
 | [14]   | `Register`, `href()` and typed links                    | 13         | Done        |
-| [15]   | Run `rasengan` on our engine, behind a setting          | 10, 13, 14 | Not started |
+| [15]   | Run `rasengan` on our engine, behind a setting          | 10, 13, 14 | Done        |
 | [16]   | Cutover: remove React Router from `rasengan`            | 15         | Not started |
 
 Tickets 01 to 10 follow RFC-0018 plan phases 1 to 4 (and deliver the first two phases of [#196]); tickets 11 to 15

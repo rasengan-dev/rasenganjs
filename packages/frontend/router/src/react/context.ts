@@ -12,11 +12,30 @@
  * Rasengan: one router context and one state context, no fetchers, no view
  * transitions, no routes rendered outside a data router.
  */
-import { createContext, useContext, type ErrorInfo } from 'react';
+import { createContext, useContext, type Context, type ErrorInfo } from 'react';
 import type { RouteMatch } from '../matcher/matcher.js';
 import type { HistoryAction, Location } from '../client/history.js';
 import type { Router, RouterState } from '../client/router.js';
 import type { ReactRoute } from './route.js';
+
+// The contexts, shared by every copy of the router: an application bundle holds
+// its own copy next to the one `rasengan` renders with on the server, and an
+// `<Outlet />` of one must read what the provider of the other gives. Without
+// this, it silently renders nothing.
+const CONTEXTS = Symbol.for('rasengan.router.contexts');
+
+function sharedContext<T>(name: string, defaultValue: T): Context<T> {
+  const holder = globalThis as unknown as Record<
+    symbol,
+    Record<string, Context<unknown>> | undefined
+  >;
+  const contexts = (holder[CONTEXTS] ??= {});
+  if (!contexts[name]) {
+    contexts[name] = createContext<unknown>(defaultValue);
+    contexts[name].displayName = name;
+  }
+  return contexts[name] as Context<T>;
+}
 
 /** What `onError` receives with an error. */
 export interface RouterErrorInfo {
@@ -41,13 +60,15 @@ export interface RouterContextObject {
   onError?: RouterErrorHandler;
 }
 
-export const RouterContext = createContext<RouterContextObject | null>(null);
-RouterContext.displayName = 'Router';
-
-export const RouterStateContext = createContext<RouterState<ReactRoute> | null>(
+export const RouterContext = sharedContext<RouterContextObject | null>(
+  'Router',
   null
 );
-RouterStateContext.displayName = 'RouterState';
+
+export const RouterStateContext = sharedContext<RouterState<ReactRoute> | null>(
+  'RouterState',
+  null
+);
 
 export interface LocationContextObject {
   /** The location, without the base path. */
@@ -55,10 +76,10 @@ export interface LocationContextObject {
   navigationType: HistoryAction;
 }
 
-export const LocationContext = createContext<LocationContextObject | null>(
+export const LocationContext = sharedContext<LocationContextObject | null>(
+  'Location',
   null
 );
-LocationContext.displayName = 'Location';
 
 export interface RouteContextObject {
   /** What `<Outlet />` renders: the child route, or `null`. */
@@ -67,26 +88,28 @@ export interface RouteContextObject {
   matches: RouteMatch<ReactRoute>[];
 }
 
-export const RouteContext = createContext<RouteContextObject>({
+export const RouteContext = sharedContext<RouteContextObject>('Route', {
   outlet: null,
   matches: [],
 });
-RouteContext.displayName = 'Route';
 
 /** The error an error boundary renders. */
-export const RouteErrorContext = createContext<unknown>(undefined);
-RouteErrorContext.displayName = 'RouteError';
+export const RouteErrorContext = sharedContext<unknown>(
+  'RouteError',
+  undefined
+);
 
-export const OutletContext = createContext<unknown>(null);
-OutletContext.displayName = 'Outlet';
+export const OutletContext = sharedContext<unknown>('Outlet', null);
 
 /** The settled value or error of the closest `<Await>`. */
 export type AwaitContextObject =
   | { status: 'fulfilled'; value: unknown }
   | { status: 'rejected'; reason: unknown };
 
-export const AwaitContext = createContext<AwaitContextObject | null>(null);
-AwaitContext.displayName = 'Await';
+export const AwaitContext = sharedContext<AwaitContextObject | null>(
+  'Await',
+  null
+);
 
 export function useRouterContext(hookName: string): RouterContextObject {
   const context = useContext(RouterContext);

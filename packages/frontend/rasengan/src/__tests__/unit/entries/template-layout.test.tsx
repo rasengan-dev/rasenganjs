@@ -26,7 +26,9 @@ describe('TemplateLayout', () => {
     const html = renderToStaticMarkup(
       <TemplateLayout Template={RawTemplate} isSpaMode={true} />
     );
-    expect(html).toContain('window.__RASENGAN_SPA_MODE__=true;');
+    // Not a module script: the application's entry, which reads the flag,
+    // would run first
+    expect(html).toContain('<script>window.__RASENGAN_SPA_MODE__=true;');
   });
 
   it('flags non-SPA mode via the same global set to false', () => {

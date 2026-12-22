@@ -17,7 +17,12 @@ The last step: our engine becomes the only one, and the routing code of `rasenga
 
 ## To do
 
-- Remove the setting of ticket 15 and the React Router code paths.
+- Remove the setting of ticket 15 and the React Router code paths: `sageMode.router`, `RASENGAN_ROUTER`, the `router`
+  entry of `config.json`, `core/plugins/router-engine.ts`, both `engine/react-router` files (the types that `rasengan`
+  publishes then come from `@rasenganjs/router/react`), `react-router-render.tsx`, `outlet-layout.tsx` if nothing uses
+  it, `react-router-errors.ts`, `react-router` in the external packages of `core/config/vite/defaults.ts`, and the
+  Vitest project `react-router`.
+- Remove the unused `useFetcher` import of `apps/playground/rasengan-v1-test/src/app/app.layout.tsx`.
 - Remove `react-router` from the dependencies and peer dependencies of `rasengan`, and the `RouteObject` type that
   extends it.
 - Remove the exports `useFetcher`, `useRoutes`, `createRoutesFromChildren`, `matchRoutes` and `generateRoutes`.

@@ -69,11 +69,12 @@ export const TemplateLayout = ({
     );
   }
 
+  // A classic script: it runs while the document is parsed, before the module
+  // scripts, the application's entry included, which reads it
   if (isSpaMode) {
     otherScripts = (
       <React.Fragment>
         <script
-          type="module"
           dangerouslySetInnerHTML={{
             __html: `window.__RASENGAN_SPA_MODE__=true;`,
           }}
@@ -86,7 +87,6 @@ export const TemplateLayout = ({
     otherScripts = (
       <React.Fragment>
         <script
-          type="module"
           dangerouslySetInnerHTML={{
             __html: `window.__RASENGAN_SPA_MODE__=false;`,
           }}

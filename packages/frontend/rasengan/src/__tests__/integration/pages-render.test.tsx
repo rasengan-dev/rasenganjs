@@ -1,21 +1,23 @@
-// `pages()` with the React Router render function of `rasengan` (RFC-0018,
-// tickets 06 and 07): the router matches and loads, React Router renders, the
-// router writes the hydration data.
+// `pages()` with the render function of `rasengan` (RFC-0018, tickets 06, 07 and
+// 15): the router matches and loads, the engine of the test run renders (React
+// Router, or the router's own), the router writes the hydration data.
 import { describe, it, expect, vi } from 'vitest';
 import { renderToReadableStream } from 'react-dom/server.edge';
 import { pages } from '@rasenganjs/router/server';
 import { readHydrationData } from '@rasenganjs/router/client';
 import { notFound, RouterComponent, redirect } from '@rasenganjs/router';
 import type { LayoutComponent, PageComponent } from '../../routing/types.js';
-import {
-  branchMetadata,
-  renderWithReactRouter,
-} from '../../server/pages/react-router-render.js';
+import { branchMetadata } from '../../server/pages/branch-metadata.js';
+import { renderPage } from '../../server/pages/render.js';
+import { resolveRouterEngine } from '../../core/plugins/router-engine.js';
+import { Link, Outlet, useLocation, useParams } from '../../index.js';
 import type { RenderStreamFunction } from '../../entries/server/entry.server.js';
 
 function makeRouter(pages: PageComponent[]) {
-  const Layout: LayoutComponent = ({ children }: any) => (
-    <main>{children}</main>
+  const Layout: LayoutComponent = () => (
+    <main>
+      <Outlet />
+    </main>
   );
   Layout.path = '/';
   Layout.metadata = { metaTags: [{ name: 'layout', content: 'yes' }] };
@@ -46,7 +48,7 @@ function setup(pageList: PageComponent[]) {
 
   const handler = pages({
     build: { router: makeRouter(pageList) },
-    render: (page) => renderWithReactRouter(page, render),
+    render: (page) => renderPage(resolveRouterEngine(), page, render),
     sanitizeErrors: false,
     onError: () => {},
   });
@@ -65,7 +67,7 @@ function greetingPage(): PageComponent {
   return Home;
 }
 
-describe('pages() rendered by React Router', () => {
+describe('pages() rendered by the routing engine', () => {
   it('renders the page with its loader props and status 200', async () => {
     const { get, calls } = setup([greetingPage()]);
 
@@ -78,6 +80,26 @@ describe('pages() rendered by React Router', () => {
     expect(await response.text()).toContain('hello from the loader');
     expect(calls[0].metadata.page.title).toBe('Home');
     expect(calls[0].statusCode).toBe(200);
+  });
+
+  it('gives the hooks and the links of `rasengan` the page of the request', async () => {
+    const User: PageComponent = () => {
+      const { id } = useParams();
+      const { pathname, search } = useLocation();
+      return (
+        <p>
+          <i>{`${id} ${pathname}${search}`}</i>
+          <Link to="/about?tab=1">About</Link>
+        </p>
+      );
+    };
+    User.path = '/users/:id';
+    const { get } = setup([User]);
+
+    const html = await (await get('/users/7?a=1')).text();
+
+    expect(html).toContain('<i>7 /users/7?a=1</i>');
+    expect(html).toContain('href="/about?tab=1"');
   });
 
   it("writes the hydration data of the loaders in turbo-stream, not React Router's", async () => {

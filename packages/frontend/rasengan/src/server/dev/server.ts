@@ -31,7 +31,7 @@ import {
 import { RouterComponent, type AppConfig } from '../../index.js';
 import { handleSpaModeRequest } from './handlers.js';
 import { pages, type PagesHandler } from '@rasenganjs/router/server';
-import { renderWithReactRouter } from '../pages/react-router-render.js';
+import { renderPage } from '../pages/render.js';
 import { createConfigRedirects } from '../pages/config-redirects.js';
 import { logRedirection } from '../../core/utils/log.js';
 import { renderErrorPage } from '../../entries/server/error-template.js';
@@ -48,7 +48,7 @@ type ServerError = Error & { code: string };
  */
 function createDevPagesHandler(
   viteDevServer: Vite.ViteDevServer,
-  options: { rootPath: string; __dirname: string }
+  options: { rootPath: string; __dirname: string; config: AppConfig }
 ): PagesHandler {
   const runner = () => getDevModuleRunner(viteDevServer);
 
@@ -63,7 +63,7 @@ function createDevPagesHandler(
       const { render } = await runner().import(
         join(`${options.__dirname}./../../entries/server/entry.server.js`)
       );
-      return renderWithReactRouter(page, render);
+      return renderPage(options.config.sageMode?.router, page, render);
     },
     sanitizeErrors: false,
     onError(error) {
@@ -302,6 +302,7 @@ async function createDevNodeServer({
   const handlePages = createDevPagesHandler(viteDevServer, {
     rootPath,
     __dirname,
+    config,
   });
 
   app.fallback((ctx) =>

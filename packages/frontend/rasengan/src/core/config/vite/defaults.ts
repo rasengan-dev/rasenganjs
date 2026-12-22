@@ -79,7 +79,12 @@ export const createDefaultViteConfig = (
   // externals, not overriding them (RFC-0007 §5 Open Questions).
   const ssrExternals = [
     ...(runtime === 'node' ? NODE_BUILTIN_EXTERNALS : []),
-    ...REACT_RUNTIME_EXTERNALS,
+    // The router's own engine shares its contexts between copies: nothing asks
+    // for one `react-router`, which the application may not have installed
+    ...REACT_RUNTIME_EXTERNALS.filter(
+      (name) =>
+        name !== 'react-router' || config.sageMode?.router !== 'rasengan'
+    ),
     ...userExternals,
   ];
 

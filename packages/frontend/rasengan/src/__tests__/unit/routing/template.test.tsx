@@ -5,8 +5,8 @@ import {
   HeadComponent,
   BodyComponent,
   ScriptComponent,
-  OutletLayout,
 } from '../../../routing/components/template.js';
+import { OutletLayout } from '../../../routing/components/outlet-layout.js';
 import { MemoryRouter, Route, Routes } from 'react-router';
 
 describe('RootComponent', () => {

@@ -30,6 +30,7 @@ import {
 import type { RouteMatch } from '../matcher/matcher.js';
 import { stripBasename } from '../matcher/paths.js';
 import type { Location } from '../client/history.js';
+import { applyScroll } from '../client/scroll.js';
 import type { Router, RouterState } from '../client/router.js';
 import {
   LocationContext,
@@ -110,6 +111,23 @@ export function RouterProvider({
       onErrorRef.current?.(error, { location, routeId });
     }
   }, [router]);
+
+  // A link to a section scrolls to it even when nothing restores the scroll
+  // (`<ScrollRestoration>`, whose effect runs first), as a plain `<a>` does
+  useLayoutEffect(() => {
+    if (state.historyAction === 'POP' || !state.location.hash) return;
+    if (router.restoresScroll || state.preventScrollReset) return;
+    applyScroll(
+      {
+        location: state.location,
+        restoreScrollPosition: null,
+        // No such element: the scroll stays
+        preventScrollReset: true,
+      },
+      window
+    );
+    // Once per committed location
+  }, [state.location]);
 
   const pendingKey = usePendingNavigation(state, pendingDelay);
 

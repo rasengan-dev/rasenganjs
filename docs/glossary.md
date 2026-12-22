@@ -4,7 +4,7 @@
 > changes meaning or replaces another, it is corrected here first. In parentheses: the name in the code, when it
 > differs.
 >
-> Last updated: 2026-12-19.
+> Last updated: 2026-12-22.
 
 ## The project
 
@@ -115,7 +115,11 @@ Error" in production.
 **Build environment**: one of the three Vite builds a frontend build runs: client, server rendering, static
 generation.
 
-**Sage mode** (`sageMode`): the setting that turns on the React Compiler.
+**Sage mode** (`sageMode`): the settings that turn on what is not the default yet: the React Compiler
+(`reactCompiler`) and the routing engine (`router`).
+
+**Routing engine** (`sageMode.router`): what navigates and renders the routes of an application: React Router
+(`'react-router'`, the default) or `@rasenganjs/router` (`'rasengan'`), until the cutover of RFC-0018 (ticket 16).
 
 ## The server framework
 

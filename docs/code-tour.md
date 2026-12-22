@@ -4,7 +4,7 @@
 > [design steps](design/README.md), the [decisions](decisions/README.md) and the [proposals](proposals/README.md).
 > The system as a whole is described in [architecture.md](architecture.md).
 >
-> Last updated: 2026-12-21.
+> Last updated: 2026-12-22.
 
 ## 1. The repository at a glance
 
@@ -79,6 +79,13 @@ packages: it changes neither the npm name nor the release tag (see [releasing](r
 - `core/plugins/index.ts`: The Vite plugins: configuration, file-based router, file-based API routes, the removal
   of server exports from route modules in the client environment (`removeServerExports()` of the router), build
   information, Windows path fix, and the main `rasengan()` plugin that runs after the build.
+- `core/plugins/router-engine.ts`: The routing engine of a build: `resolveRouterEngine()` (`sageMode.router`, then
+  `RASENGAN_ROUTER`, then React Router) and `routerEnginePlugins()`, which resolves the imports of
+  `engine/react-router.js` to `engine/rasengan.js`. Removed at the cutover (RFC-0018, ticket 16).
+- `routing/engine/`: The hooks and components that `rasengan` exports, from React Router (`react-router.ts`) or from
+  `@rasenganjs/router/react` (`rasengan.ts`). Both files must export the same names; the published types are those of
+  `react-router.ts`. What our engine does not have (`useFetcher()`, `useRoutes()`, `createRoutesFromChildren()`,
+  `generateRoutes()`) throws with an explanation.
 - `core/dynamic/`: `dynamicLoad()` and `lazyLoadPage()` for code splitting.
 - `routing/types.ts`: Re-exports the route model from `@rasenganjs/router`, and keeps `RouteObject`, which extends
   React Router's route type until the cutover (RFC-0018, ticket 16).
@@ -89,8 +96,9 @@ packages: it changes neither the npm name nor the release tag (see [releasing](r
   (rendered in place of the router's `DefaultLayout`), the page wrapper, the error boundary, the not-found page, links, scroll restoration.
 - `routing/providers/metadata.tsx`: Updates the document head on each client navigation.
 - `routing/error-overlay/`: The error overlay shown in development.
-- `entries/client/render.tsx`: `renderApp()`: hydration or first render in the browser, with the hydration data
-  decoded by `readHydrationData()` of the router.
+- `entries/client/render.tsx`: `renderApp()`: hydration or first render in the browser. `entries/client/engine/`
+  creates the browser router with each engine: React Router with the hydration data decoded by
+  `readHydrationData()`, or `hydrate()` of the router.
 - `entries/server/`: `TemplateLayout` (the full HTML document), `render()` (streaming or static), the error page.
 - `server/dev/`: The development server: Node HTTP server, Vite middleware, Futon application. `server.ts` installs
   `pages()` from `@rasenganjs/router/server` as the fallback, with the router and the render entry imported through
@@ -102,10 +110,12 @@ packages: it changes neither the npm name nor the release tag (see [releasing](r
   `utils.ts`), rendering to a stream.
   `match-routes-guard.ts` keeps `createMatchRoutesGuard()`, deprecated, which only calls `next()`: `pages()` answers
   404 itself.
-- `server/pages/`: What `rasengan` gives `pages()`. `react-router-render.tsx`: `renderWithReactRouter()`, the render
+- `server/pages/`: What `rasengan` gives `pages()`. `render.ts`: `renderPage()`, which calls the render function of
+  the engine. `rasengan-render.tsx`: the one of our engine, on `createStaticRouter()`. `branch-metadata.ts`: the
+  metadata of the matched routes, for both. `react-router-render.tsx`: `renderWithReactRouter()`, the render
   function, which builds React Router's static context from the matches, data, errors and status that `pages()`
-  gives and turns off React Router's own hydration data in favor of the router's scripts, until the router's own
-  React bindings (RFC-0018, ticket 13). `config-redirects.ts`: the redirects of the
+  gives and turns off React Router's own hydration data in favor of the router's scripts, until the cutover
+  (RFC-0018, ticket 16). `config-redirects.ts`: the redirects of the
   configuration, as a Futon middleware.
 - `server/build/`: Build options and the manifest reader that finds the assets of a page.
 - `server/runtime/`: Detection of the deployment platform from environment variables.
@@ -180,6 +190,8 @@ in `rasengan`:
   `HydrationData` type, the escaping of inline scripts.
 - `client/hydration.ts`: `readHydrationData()`, exported by `@rasenganjs/router/client`: decodes the hydration data
   in the browser, and `isStaticBuild()`, which reads the mark of a page generated at build time.
+- `client/hydrate.ts`: `hydrate()`, exported by `@rasenganjs/router/client`: from a `RouterComponent` to a browser
+  router ready to render: route tree, modules of the matched routes, hydration data, data strategy.
 - `client/history.ts`: The history of the browser engine, exported by `@rasenganjs/router/client`:
   `createBrowserHistory()` writes the index of each entry in `history.state` (`idx`), to know how far a back or
   forward navigation went, falls back to `location.assign()` when `pushState()` throws (the limit of iOS), except
@@ -235,14 +247,17 @@ in `rasengan`:
   cannot render in a transition), each route in its parent's `<Outlet />`, each error at its boundary (the root
   always has one), and `Pending`: at once for the routes of the first page that wait for data, and on a navigation
   after `DEFAULT_PENDING_DELAY` (300 milliseconds) in place of the first route the navigation changes; `onError`
-  receives each new error of a loader and each error thrown while rendering. `hooks.tsx`: `useLocation()` (without
+  receives each new error of a loader and each error thrown while rendering. `static-router.ts`:
+  `createStaticRouter()`, the router of one rendering on the server, with the matches, data and errors that `pages()`
+  gives. `context.ts`: the React contexts, shared between the copies of the router (section 11). `hooks.tsx`: `useLocation()` (without
   the base path), `useNavigate()`, `useParams()`, `useSearchParams()`, `useMatch()`, `useMatches()`, `useHref()`,
   `useResolvedPath()`, `useOutletContext()`, `useNavigation()`, `useLoaderData()`, `useRouteLoaderData()`,
   `useRouteError()`, `useRevalidator()`, `useBlocker()` and `useBeforeUnload()`. `link.tsx`: `Link` (prefetching
   through `router.prefetch()`, which renders a `<link rel="prefetch">` for the data request) and `NavLink`.
   `components.tsx`: `Navigate`, `Outlet`, `Await` (React's `use()` inside the closest `<Suspense>`) and
   `ScrollRestoration` (`applyScroll()`, with the `alwaysToTop` and `target` props `rasengan` had).
-  `rasengan/`: the components moved from the `routing/` folder of `rasengan`: `ErrorBoundary`,
+  `rasengan/`: `createReactRoutes()` (`routes.tsx`), which turns the compiled route tree into the routes of the
+  bindings, and the components moved from the `routing/` folder of `rasengan`: `ErrorBoundary`,
   `RasenganPageComponent`, `NotFoundPageComponent`, `HydrationFallback` and `MetadataProvider`; `rasengan` keeps
   its own copies on React Router until ticket 16. Adapted from React Router under its MIT license; the tests in
   `src/__tests__/react/` run in the `jsdom` environment of Vitest with React's `act()`.
@@ -365,8 +380,11 @@ application). They depend on the workspace packages, so a change can be tried ri
 - **The router can be loaded twice in one application.** The application bundle carries its own copy of
   `@rasenganjs/router` (through `flatRoutes()` in the virtual router module), while `rasengan`, from `node_modules`,
   loads another. Never compare a router value by identity (`===`, `instanceof`) across that boundary: mark it, as
-  `isDefaultLayout()` does with a `Symbol.for()` key. Tests run on one copy and do not show the bug; a real build
-  served by `rasengan-serve` does.
+  `isDefaultLayout()` does with a `Symbol.for()` key. For the same reason the React contexts of the bindings are kept
+  on `globalThis` under a `Symbol.for()` key: with one context per copy, `<Outlet />` renders nothing on the server.
+  Tests run on one copy and do not show the bug; a real build served by `rasengan-serve` does.
+- **Import the routing engine through `engine/react-router.js`**, never `react-router` directly, in the code of
+  `rasengan` that both engines run: another import would put React Router in the bundle of our engine.
 - **Routes are loaded lazily** through React Router's `lazy()`. Before hydration, `preloadMatches()` loads the routes
   that match the current address, so the first render does not fall back to a loading state.
 - **Windows paths.** The `vite-plugin-rasengan-fix-c-path` plugin fixes paths that start with a drive letter

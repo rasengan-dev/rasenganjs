@@ -2,8 +2,8 @@
 // as React Router renders: `pages()` matched the path and ran the loaders; this
 // file hands their result to React Router's static router, then to the
 // application's render entry, with the hydration scripts of `pages()` in place
-// of React Router's own (ticket 07). Ticket 13 replaces it with the router's
-// own React bindings.
+// of React Router's own (ticket 07). `rasengan-render.tsx` does the same with the
+// router's own engine, and ticket 16 removes this file.
 import {
   createStaticHandler,
   createStaticRouter,
@@ -11,12 +11,12 @@ import {
   type StaticHandlerContext,
 } from 'react-router';
 import type { PageContext } from '@rasenganjs/router/server';
-import type {
-  Metadata,
-  MetadataWithoutTitleAndDescription,
-} from '../../routing/types.js';
-import { generateRoutes, preloadMatches } from '../../routing/utils/index.js';
+import {
+  generateRoutes,
+  preloadMatches,
+} from '../../routing/utils/generate-routes.js';
 import { toReactRouterErrors } from '../../routing/utils/react-router-errors.js';
+import { branchMetadata } from './branch-metadata.js';
 import type { RenderStreamFunction } from '../../entries/server/entry.server.js';
 
 type RenderOptions = Parameters<RenderStreamFunction>[1];
@@ -26,28 +26,6 @@ export type PageRenderOptions = Omit<
   RenderOptions,
   'metadata' | 'statusCode' | 'responseHeaders' | 'hydrationScripts'
 >;
-
-/**
- * The metadata of a branch: the leaf's (the page) and the root's (the layout
- * of its router), as their loaders gave it.
- *
- * @param routeIds The identifiers of the matched routes, from the root to the leaf.
- * @param loaderData The data of each route, by identifier.
- */
-export function branchMetadata(
-  routeIds: string[],
-  loaderData: Record<string, unknown>
-): { page: Metadata; layout: MetadataWithoutTitleAndDescription } {
-  const metaOf = (id: string | undefined) =>
-    ((id !== undefined &&
-      (loaderData[id] as { meta?: Metadata } | undefined)?.meta) ||
-      {}) as Metadata;
-
-  return {
-    page: metaOf(routeIds[routeIds.length - 1]),
-    layout: metaOf(routeIds[0]),
-  };
-}
 
 type DataRoute = StaticHandlerContext['matches'][number]['route'];
 

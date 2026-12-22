@@ -43,6 +43,8 @@ export type {
 } from './client/router.js';
 export { applyScroll } from './client/scroll.js';
 export type { ScrollState } from './client/scroll.js';
+export { hydrate } from './client/hydrate.js';
+export type { HydrateOptions } from './client/hydrate.js';
 export { readHydrationData, isStaticBuild } from './client/hydration.js';
 export type { HydrationData } from './hydration/global.js';
 export {

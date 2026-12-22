@@ -1,12 +1,7 @@
 import React, { JSX, useMemo } from 'react';
 import { RootComponentProps } from '../types.js';
-import { generateMetadata } from '../utils/index.js';
-import { Outlet } from 'react-router';
-import {
-  LayoutComponent,
-  Metadata,
-  MetadataWithoutTitleAndDescription,
-} from '../types.js';
+import { generateMetadata } from '@rasenganjs/router';
+import { Metadata, MetadataWithoutTitleAndDescription } from '../types.js';
 
 /**
  * App component that represent the entry point of the application
@@ -123,20 +118,3 @@ export const ScriptComponent = ({
 }) => {
   return <React.Fragment>{children}</React.Fragment>;
 };
-
-/**
- * Default layout component
- */
-/**
- * Renders the child route. Used in place of the router's `DefaultLayout`, which
- * is only a marker (RFC-0018, ticket 02), until the router has its own `Outlet`.
- */
-const OutletLayout: LayoutComponent = () => {
-  return (
-    <React.Fragment>
-      <Outlet />
-    </React.Fragment>
-  );
-};
-
-export { OutletLayout };

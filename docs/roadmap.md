@@ -4,7 +4,7 @@
 > list of open questions**. A question that gets answered is removed from here and becomes a
 > [decision](decisions/README.md).
 >
-> Last updated: 2026-12-21.
+> Last updated: 2026-12-22.
 
 ## Where we are
 
@@ -41,6 +41,8 @@
    browser engine: the history and the navigation state (ticket 11), then loading, revalidation, redirects, scroll
    and blocking (ticket 12), and the React bindings over it, with the routing components and the metadata provider
    (ticket 13), and the types of the application's paths, links and loader data through `Register` (ticket 14).
+   `rasengan` runs on this engine when `sageMode.router` is `'rasengan'` (ticket 15); the cutover (ticket 16)
+   remains.
 
 ## Open questions
 

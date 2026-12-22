@@ -9,6 +9,8 @@ export {
   normalizeSegment,
   getPathSegments,
   generateMetadata,
+  preloadMatches,
+  // The former name of the router's `listPaths()`
+  listPaths as getAllRoutesPath,
 } from '@rasenganjs/router';
 export type { RouteNode, Module } from '@rasenganjs/router';
-export * from './generate-routes.js';

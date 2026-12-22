@@ -8,6 +8,9 @@ export {
   createBrowserRouter,
   createMemoryRouter,
 } from './react/route.js';
+export { createStaticRouter } from './react/static-router.js';
+export type { StaticRouterInit } from './react/static-router.js';
+export { createReactRoutes } from './react/rasengan/routes.js';
 export {
   RouterProvider,
   DEFAULT_PENDING_DELAY,
@@ -73,6 +76,7 @@ export { isRouteErrorResponse } from './model/route-error-response.js';
 export {
   ErrorBoundary,
   routeErrorMessage,
+  toError,
 } from './react/rasengan/error-boundary.js';
 export {
   RasenganPageComponent,

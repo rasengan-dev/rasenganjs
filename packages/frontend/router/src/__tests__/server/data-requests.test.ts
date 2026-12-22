@@ -308,6 +308,40 @@ describe('pages(): data requests', () => {
   });
 });
 
+describe('pages(): the data of a prefetch', () => {
+  const prefetch = { headers: { 'Sec-Purpose': 'prefetch' } };
+
+  it('is kept by the browser for the navigation that follows', async () => {
+    const { get } = serve(makeRouter([page('/about')]));
+    expect(
+      (await get('/about.data', prefetch)).headers.get('Cache-Control')
+    ).toBe('private, max-age=5');
+    expect((await get('/about.data')).headers.has('Cache-Control')).toBe(false);
+    expect((await get('/about', prefetch)).headers.has('Cache-Control')).toBe(
+      false
+    );
+  });
+
+  it('follows the headers of the route, and an error is not kept', async () => {
+    const { get } = serve(
+      makeRouter([
+        page('/live', { headers: () => ({ 'Cache-Control': 'no-store' }) }),
+        page('/bad', {
+          loader: async () => {
+            throw notFound();
+          },
+        }),
+      ])
+    );
+    expect(
+      (await get('/live.data', prefetch)).headers.get('Cache-Control')
+    ).toBe('no-store');
+    expect(
+      (await get('/bad.data', prefetch)).headers.has('Cache-Control')
+    ).toBe(false);
+  });
+});
+
 describe('pages(): the marker header', () => {
   it('is on documents, redirects and plain 404s', async () => {
     const { get } = serve(

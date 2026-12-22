@@ -3,7 +3,7 @@
 > **Living document.** How to install the repository, build it, test it and try a change. Updated in the same commit
 > as any change to a command, a port, a variable or a service to start.
 >
-> Last updated: 2026-12-19.
+> Last updated: 2026-12-22.
 
 ## Requirements
 
@@ -73,6 +73,9 @@ cd packages/core/futon
 pnpm run test
 ```
 
+`rasengan` runs its tests twice, once on each routing engine, as two Vitest projects. To run them on one engine:
+`pnpm exec vitest run --project rasengan` (or `--project react-router`).
+
 The packages with the largest test suites are `rasengan`, `futon`, `rasengan-server`, `runtime`, `serve` (which
 builds a real application under `__tests__/fixture` and starts the production server against it), `queue`, `ws`
 and `openapi`.
@@ -134,6 +137,24 @@ pnpm run serve
 ```
 
 The `serve` script of each frontend playground runs `rasengan-serve` on the build folder.
+
+### Try a playground on each routing engine
+
+`rasengan` renders with React Router by default, and with the router's own engine when the configuration says
+`sageMode: { router: 'rasengan' }` (RFC-0018, ticket 15). Without that setting, the `RASENGAN_ROUTER` environment
+variable chooses, which avoids changing the playground:
+
+```bash
+RASENGAN_ROUTER=rasengan pnpm run dev
+```
+
+```bash
+RASENGAN_ROUTER=rasengan pnpm run build
+```
+
+The build records its engine in `config.json`, so `pnpm run serve` needs no variable. Restart the development server
+after rebuilding `rasengan` or `@rasenganjs/router`: Vite restarts by itself when their `dist/` changes, and pages may
+then wait 60 seconds and fail.
 
 Always check a rendering change in a production build, not only in development: the two go through different code
 (Vite's server module runner in development, a real bundle in production).

@@ -373,6 +373,18 @@ function statusOf(error: unknown): number {
   return error instanceof RouteErrorResponse ? error.status : 500;
 }
 
+/** How long the browser keeps the data of a prefetch without `Cache-Control`. */
+const PREFETCH_CACHE_CONTROL = 'private, max-age=5';
+
+/** Whether the browser asks ahead of a navigation (`<link rel="prefetch">`). */
+function isPrefetch(request: Request): boolean {
+  const purpose =
+    request.headers.get('Sec-Purpose') ??
+    request.headers.get('Purpose') ??
+    request.headers.get('X-Moz');
+  return purpose?.includes('prefetch') ?? false;
+}
+
 function plainResponse(status: number, body: string): Response {
   return new Response(body, {
     status,
@@ -637,7 +649,17 @@ export function pages(options: PagesOptions): PagesHandler {
   ): Promise<Response> {
     const evaluated = await evaluate(request, context, matcher, routes);
     if (!evaluated) return dataResponse({}, 404, new Headers(), request);
-    return dataFrom(evaluated, request, true);
+    const response = dataFrom(evaluated, request, true);
+    // Asked by `<Link prefetch>`: kept long enough for the click that follows,
+    // unless the route decides otherwise with its `headers`
+    if (
+      response.ok &&
+      isPrefetch(request) &&
+      !response.headers.has('Cache-Control')
+    ) {
+      response.headers.set('Cache-Control', PREFETCH_CACHE_CONTROL);
+    }
+    return response;
   }
 
   /**

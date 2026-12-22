@@ -89,6 +89,17 @@ describe('createDefaultViteConfig', () => {
     }
   );
 
+  it("bundles react-router when the router's own engine renders", () => {
+    const config = createDefaultViteConfig('/root', '/dir', 'production', {
+      sageMode: { router: 'rasengan' },
+    });
+    const { external } = config.environments!.ssr!.build!.rolldownOptions as {
+      external: string[];
+    };
+    expect(external).toContain('react');
+    expect(external).not.toContain('react-router');
+  });
+
   it('never externalizes react or react-router for the client build', () => {
     const root = makeRoot();
     const cfg = createDefaultViteConfig(root, '/pkg', 'production', {});
