@@ -71,6 +71,9 @@ close button closes it, and the focus goes back where it was. The left and right
 - At the left, the route tree, the matched branch marked. A static page has an arrow that opens it. The field above
   takes a URL and says which route would answer it, with its parameters, using the matcher of the router (base path
   included).
+  Drag the edge between the tree and the branch to change the width of the tree, or focus it and press the left
+  and right arrow keys (with Shift, four times as far; Home and End for the smallest and the largest). A double
+  click gives back the default width. The width is kept with the preferences.
 - In the middle, the matched branch from the root to the leaf: the parameters of each route, where its loader ran
   (`server` or `browser`), how long it took, or `cached` and 0 ms when its data comes from the previous page. **Revalidate**
   loads the data of the page again.

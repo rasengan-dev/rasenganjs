@@ -305,4 +305,39 @@ describe('the Route tab', () => {
     expect(errors.getAttribute('aria-selected')).toBe('true');
     expect(ui.focused()).toBe(errors);
   });
+
+  it('changes the width of the route tree, and keeps it', () => {
+    const { panel } = mountRoute();
+    const route = panel.querySelector<HTMLElement>('.rdt-route')!;
+    const edge = panel.querySelector<HTMLElement>(
+      '[role="separator"][aria-label="Width of the route tree"]'
+    )!;
+    const width = () => route.style.getPropertyValue('--rdt-tree-width');
+    const kept = () =>
+      JSON.parse(localStorage.getItem(PREFERENCES_KEY)!).routeTreeWidth;
+    const key = (init: KeyboardEventInit) =>
+      act(() => {
+        edge.dispatchEvent(
+          new KeyboardEvent('keydown', { bubbles: true, ...init })
+        );
+      });
+
+    expect(width()).toBe('340px');
+    key({ key: 'ArrowRight' });
+    expect(width()).toBe('356px');
+    key({ key: 'ArrowLeft', shiftKey: true });
+    expect(width()).toBe('292px');
+    expect(kept()).toBe(292);
+    // Never narrower than the smallest width
+    key({ key: 'Home' });
+    expect(width()).toBe('200px');
+    key({ key: 'ArrowLeft' });
+    expect(width()).toBe('200px');
+    // A double click gives back the default
+    act(() => {
+      edge.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    });
+    expect(width()).toBe('340px');
+    expect(kept()).toBe(340);
+  });
 });

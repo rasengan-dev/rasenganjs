@@ -52,6 +52,8 @@ export interface Preferences {
   readonly panelOpen: boolean;
   /** The last tab the person chose. */
   readonly tab: PanelTab;
+  /** The width of the route tree in the Route tab, in pixels. */
+  readonly routeTreeWidth: number;
 }
 
 /** The key in `localStorage`. One key for every preference. */
@@ -65,12 +67,18 @@ export const DEFAULT_PANEL_HEIGHT = 380;
 /** The panel is never lower than this. */
 export const MIN_PANEL_HEIGHT = 160;
 
+/** The width of the route tree, as in the design. */
+export const DEFAULT_ROUTE_TREE_WIDTH = 340;
+/** The route tree is never narrower than this. */
+export const MIN_ROUTE_TREE_WIDTH = 200;
+
 /** The bottom left corner and a panel at the bottom, as in the design. */
 export const DEFAULT_PREFERENCES: Preferences = {
   position: 'bottom-left',
   theme: 'system',
   panelPosition: 'bottom',
   panelHeight: DEFAULT_PANEL_HEIGHT,
+  routeTreeWidth: DEFAULT_ROUTE_TREE_WIDTH,
   button: 'show',
   shortcut: null,
   reopen: true,
@@ -142,6 +150,7 @@ export function readPreferences(): Preferences {
   const d = DEFAULT_PREFERENCES;
   const shortcut = readShortcut(value.shortcut);
   const height = value.panelHeight;
+  const treeWidth = value.routeTreeWidth;
   return {
     position: oneOf(value.position, CORNERS, d.position),
     theme: oneOf(value.theme, THEMES, d.theme),
@@ -159,6 +168,10 @@ export function readPreferences(): Preferences {
     reopen: typeof value.reopen === 'boolean' ? value.reopen : d.reopen,
     panelOpen: value.panelOpen === true,
     tab: oneOf(value.tab, TABS, d.tab),
+    routeTreeWidth:
+      typeof treeWidth === 'number' && Number.isFinite(treeWidth)
+        ? Math.max(MIN_ROUTE_TREE_WIDTH, Math.round(treeWidth))
+        : d.routeTreeWidth,
   };
 }
 

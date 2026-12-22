@@ -179,7 +179,11 @@ export function Devtools({
           onClose={closePanel}
         >
           {preferences.tab === 'route' ? (
-            <RouteTab bridge={bridge} />
+            <RouteTab
+              bridge={bridge}
+              treeWidth={preferences.routeTreeWidth}
+              onTreeWidth={(routeTreeWidth) => update({ routeTreeWidth })}
+            />
           ) : preferences.tab === 'preferences' ? (
             <PreferencesTab
               preferences={preferences}

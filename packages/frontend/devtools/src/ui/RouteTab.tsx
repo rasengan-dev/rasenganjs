@@ -15,9 +15,11 @@ import { dataRequestUrl } from '@rasenganjs/router/client';
 import {
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ChangeEvent,
   type KeyboardEvent,
+  type PointerEvent,
 } from 'react';
 import type { DevtoolsApp, DevtoolsBridge } from '../bridge.js';
 import { DataViewer } from './DataViewer.js';
@@ -29,6 +31,10 @@ import {
   formatDuration,
   type BranchRoute,
 } from './route-state.js';
+import {
+  DEFAULT_ROUTE_TREE_WIDTH,
+  MIN_ROUTE_TREE_WIDTH,
+} from './preferences.js';
 import { openInEditor } from './stack.js';
 import { useDataRequests, useEvents, useRouterState } from './store.js';
 import { documentTimings } from './timings.js';
@@ -363,7 +369,113 @@ function RouteDetails({
   );
 }
 
-export function RouteTab({ bridge }: { bridge: DevtoolsBridge }) {
+/** How much one arrow key changes the width of the tree; with Shift, four times. */
+const TREE_WIDTH_STEP = 16;
+/** The branch keeps at least this width next to the tree. */
+const MIN_BRANCH_WIDTH = 320;
+/**
+ * The width of the details of a route, as in the styles: the grid gives them
+ * their largest width before the branch takes what is left.
+ */
+const DETAILS_WIDTH = 380;
+
+/**
+ * The widest the tree can be in a Route tab of this width, with the details
+ * open or not. Not laid out yet (0): no bound but the smallest.
+ */
+function maxTreeWidth(routeWidth: number, details: boolean): number {
+  if (!routeWidth) return Infinity;
+  const others = MIN_BRANCH_WIDTH + (details ? DETAILS_WIDTH : 0);
+  return Math.max(MIN_ROUTE_TREE_WIDTH, routeWidth - others);
+}
+
+/**
+ * The edge between the tree and the branch: dragged, or focused and moved with
+ * the arrow keys, it changes the width of the tree. A double click gives back
+ * the default width.
+ */
+function useTreeWidth(width: number, onWidth: (width: number) => void) {
+  const route = useRef<HTMLDivElement>(null);
+  // While dragging, the width follows the pointer; it is kept on release
+  const [dragWidth, setDragWidth] = useState<number | null>(null);
+  const drag = useRef<{ startX: number; startWidth: number } | null>(null);
+
+  const clamp = (value: number) =>
+    Math.min(
+      maxTreeWidth(
+        route.current?.clientWidth ?? 0,
+        route.current?.hasAttribute('data-details') ?? false
+      ),
+      Math.max(MIN_ROUTE_TREE_WIDTH, Math.round(value))
+    );
+  const shown = dragWidth ?? width;
+
+  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    // From the width on screen, which a narrow panel may have reduced
+    const side = route.current?.querySelector<HTMLElement>('.rdt-route-side');
+    drag.current = {
+      startX: event.clientX,
+      startWidth: side?.offsetWidth || shown,
+    };
+  };
+  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    const current = drag.current;
+    if (!current) return;
+    setDragWidth(clamp(current.startWidth + event.clientX - current.startX));
+  };
+  const endDrag = (event: PointerEvent<HTMLDivElement>) => {
+    if (!drag.current) return;
+    drag.current = null;
+    event.currentTarget.releasePointerCapture?.(event.pointerId);
+    if (dragWidth !== null) onWidth(dragWidth);
+    setDragWidth(null);
+  };
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const step = TREE_WIDTH_STEP * (event.shiftKey ? 4 : 1);
+    let next: number | null = null;
+    if (event.key === 'ArrowLeft') next = shown - step;
+    else if (event.key === 'ArrowRight') next = shown + step;
+    else if (event.key === 'Home') next = MIN_ROUTE_TREE_WIDTH;
+    else if (event.key === 'End') next = Infinity;
+    if (next === null) return;
+    event.preventDefault();
+    onWidth(clamp(next));
+  };
+
+  return {
+    route,
+    width: shown,
+    dragging: dragWidth !== null,
+    edge: {
+      role: 'separator',
+      'aria-orientation': 'vertical' as const,
+      'aria-label': 'Width of the route tree',
+      'aria-valuemin': MIN_ROUTE_TREE_WIDTH,
+      'aria-valuenow': shown,
+      tabIndex: 0,
+      onPointerDown,
+      onPointerMove,
+      onPointerUp: endDrag,
+      onPointerCancel: endDrag,
+      onKeyDown,
+      onDoubleClick: () => onWidth(DEFAULT_ROUTE_TREE_WIDTH),
+    },
+  };
+}
+
+export function RouteTab({
+  bridge,
+  treeWidth = DEFAULT_ROUTE_TREE_WIDTH,
+  onTreeWidth = () => {},
+}: {
+  bridge: DevtoolsBridge;
+  /** The width of the route tree, from the preferences. */
+  treeWidth?: number;
+  onTreeWidth?: (width: number) => void;
+}) {
   const state = useRouterState(bridge);
   const app = bridge.app;
   if (!app || !state) {
@@ -374,18 +486,31 @@ export function RouteTab({ bridge }: { bridge: DevtoolsBridge }) {
       </div>
     );
   }
-  return <RouteView bridge={bridge} app={app} state={state} />;
+  return (
+    <RouteView
+      bridge={bridge}
+      app={app}
+      state={state}
+      treeWidth={treeWidth}
+      onTreeWidth={onTreeWidth}
+    />
+  );
 }
 
 function RouteView({
   bridge,
   app,
   state,
+  treeWidth,
+  onTreeWidth,
 }: {
   bridge: DevtoolsBridge;
   app: DevtoolsApp;
   state: DevtoolsApp['router']['state'];
+  treeWidth: number;
+  onTreeWidth: (width: number) => void;
 }) {
+  const tree = useTreeWidth(treeWidth, onTreeWidth);
   const events = useEvents(bridge);
   const requests = useDataRequests();
   const [url, setUrl] = useState('');
@@ -443,7 +568,14 @@ function RouteView({
   };
 
   return (
-    <div className="rdt-route" data-details={selected ? '' : undefined}>
+    <div
+      ref={tree.route}
+      className="rdt-route"
+      data-details={selected ? '' : undefined}
+      data-dragging={tree.dragging ? '' : undefined}
+      style={{ ['--rdt-tree-width' as string]: `${tree.width}px` }}
+    >
+      <div className="rdt-route-edge" {...tree.edge} />
       <div className="rdt-route-side">
         <input
           className="rdt-route-test"

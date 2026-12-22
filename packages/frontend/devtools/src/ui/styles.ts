@@ -899,13 +899,55 @@ export const STYLES = /* css */ `
 
 /* The Route tab: the tree, the matched branch, the selected route */
 .rdt-route {
+  /* The width the person chose, never more than the tab leaves to the branch */
+  --rdt-tree-column: max(200px, min(var(--rdt-tree-width, 340px), calc(100% - 320px)));
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(240px, 340px) minmax(0, 1fr);
+  grid-template-columns: var(--rdt-tree-column) minmax(0, 1fr);
   height: 100%;
 }
 
 .rdt-route[data-details] {
-  grid-template-columns: minmax(240px, 340px) minmax(0, 1fr) minmax(280px, 380px);
+  /* The details of a route take 380 pixels more, before the branch */
+  --rdt-tree-column: max(200px, min(var(--rdt-tree-width, 340px), calc(100% - 700px)));
+  grid-template-columns: var(--rdt-tree-column) minmax(0, 1fr) minmax(280px, 380px);
+}
+
+/* The edge between the tree and the branch, over the border of the tree */
+.rdt-route-edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--rdt-tree-column) - 4px);
+  z-index: 1;
+  width: 8px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.rdt-route-edge::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 2px;
+  background: transparent;
+  transition: background 0.15s;
+}
+
+.rdt-route-edge:hover::after,
+.rdt-route-edge:focus-visible::after,
+.rdt-route[data-dragging] > .rdt-route-edge::after {
+  background: var(--rdt-blue);
+}
+
+.rdt-route-edge:focus-visible {
+  outline: none;
+}
+
+.rdt-route[data-dragging] {
+  user-select: none;
 }
 
 .rdt-route-side {
