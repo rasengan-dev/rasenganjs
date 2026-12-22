@@ -94,7 +94,7 @@
     "pack": "pnpm pack --pack-destination ./release",
     "deploy": "pnpm publish --access public",
     "deploy:beta": "pnpm run deploy --tag beta",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsc -p type-tests"
   },
   "dependencies": {
     "@rasenganjs/futon": "workspace:*"

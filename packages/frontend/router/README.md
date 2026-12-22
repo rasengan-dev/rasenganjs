@@ -90,6 +90,53 @@ so that fast navigations never flash a loading state. A route sets its own delay
 There is no `useFetcher`, `Form`, `useSubmit` or `useActionData`: a mutation calls its API, then
 `useRevalidator().revalidate()`.
 
+## Typed paths, links and loader data
+
+The router reads the types of the application from one interface, `Register`, empty by default: every path, param
+and route identifier is then accepted. Fill it by module augmentation, from the module the application imports:
+
+```ts
+declare module '@rasenganjs/router' {
+  interface Register {
+    // Each page, by its full pattern
+    pages: {
+      '/': { params: {} };
+      '/users/:id': { params: { id: string } };
+      '/blog/:year?': { params: { year?: string } };
+      '/docs/*': { params: { '*': string } };
+    };
+    // Each route module, by route identifier
+    routeModules: {
+      'users/[id]': typeof import('./src/app/_routes/users/[id].page');
+    };
+  }
+}
+```
+
+The file must be a module (one `import` or `export` is enough). Leave the not-found routes out: a `*` pattern
+accepts every path.
+
+```tsx
+<Link to="/users/42" />; // accepted
+<Link to="/user/42" />; // refused
+
+href('/users/:id', { id: 42 }); // "/users/42"
+href('/users/:id'); // refused: the params are missing
+
+const { id } = useParams<'/users/:id'>(); // string
+const data = useRouteLoaderData('users/[id]'); // what the loader of the module returns
+```
+
+- `<Link>`, `<NavLink>`, `<Navigate>` and the function of `useNavigate()` also accept a relative path written with its
+  dots (`./edit`, `..`), and a search or a hash alone. Links accept `https:`, `mailto:`, `tel:` and `sms:` addresses.
+- A value of type `string` is refused once pages are registered: build it with `href()`.
+- A dynamic segment accepts any text, `/` included.
+- `useLoaderData<typeof loader>()` and `PageProps<typeof loader>` give the data as it arrives in the browser: a
+  `Date` stays a `Date`, a function becomes `undefined`.
+
+With 1,000 registered pages and 1,000 links, TypeScript takes 0.34 seconds to check the file, against 0.06 seconds
+with an empty `Register` (measured on 2026-12-22 on an Apple computer).
+
 ## License
 
 MIT. `@rasenganjs/router/turbo-stream` vendors turbo-stream version 2 (by Jacob Ebey, MIT) from React Router's copy

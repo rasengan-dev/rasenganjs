@@ -76,7 +76,7 @@ export const defineRouter = (option: RouterProps) => {
     router.routers = routers;
     router.layout = layout || DefaultLayout;
     router.pages = pageComponentList;
-    router.loaderComponent = loaderComponent || (() => null);
+    router.loaderComponent = loaderComponent;
     router.notFoundComponent = notFoundComponent;
     router.useParentLayout = useParentLayout ?? true;
 

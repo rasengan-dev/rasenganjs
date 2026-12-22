@@ -81,6 +81,22 @@ export type { ListedRoute, ListedPaths } from './building/list-paths.js';
 export { preloadMatches } from './building/preload-matches.js';
 export type { LazyRoute } from './building/preload-matches.js';
 
+// Types of the application (`Register`)
+export { href } from './types/href.js';
+export type {
+  Register,
+  PagePattern,
+  PagePath,
+  PageParams,
+  PathOf,
+  RouteId,
+  RouteLoaderData,
+  LoaderData,
+  NavigateTo,
+  LinkTo,
+  HrefArgs,
+} from './types/register.js';
+
 // Matcher
 export {
   createMatcher,

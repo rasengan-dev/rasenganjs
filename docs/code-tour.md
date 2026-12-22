@@ -221,6 +221,12 @@ in `rasengan`:
   (`vite` is an optional peer dependency of the router); removed code becomes spaces, line breaks kept, so that no
   source map is needed. A module that lost its `loader` ends with the `__rasenganServerLoader` marker, on a line
   after the source.
+- `types/`: The types that depend on the application, exported by `@rasenganjs/router`. `register.ts`: the
+  `Register` interface (`pages`, `routeModules`), empty until the application fills it by module augmentation, and
+  what is read from it: `PathOf` (the paths of a pattern, as a template literal type), `NavigateTo`, `LinkTo`,
+  `PageParams`, `LoaderData`. `href.ts`: `href()`, which builds a path from a pattern and its params. The types with
+  an empty `Register` are tested in `src/__tests__/types/`, those of a filled one in `type-tests/`, a project of its
+  own (an augmentation applies to a whole program) that `pnpm typecheck` checks too.
 - `react/`: The React bindings, exported by `@rasenganjs/router/react`, with React Router's names
   ([Decision 0029](decisions/0029-route-modules-keep-rasengan-conventions.md)). `route.ts`: `ReactRoute` (a route
   of the engine with `Component`, `ErrorBoundary`, `Pending`, `pendingDelay` and `handle`), `createBrowserRouter()`

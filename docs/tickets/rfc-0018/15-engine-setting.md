@@ -25,6 +25,16 @@ configuration chooses the engine, so the playgrounds and the tests can run on bo
 - Run the tests of `rasengan` and the playgrounds' smoke checks against both engines (a test matrix or an
   environment variable).
 - Fix the differences found, in the router.
+- Left by ticket 13:
+  - Turn the compiled route tree into routes of the bindings, with `CompiledRoute.pending` as the `Pending` of a
+    route whose module exports none.
+  - Give `onError` of `RouterProvider` to the error overlay in development (`errorStore`).
+  - Check that the built package knows development from production on each side (`isDevelopment()`: Vite's
+    `import.meta.env.DEV`, `NODE_ENV` where it does not exist, as in the CommonJS build).
+  - Check that a navigation reuses the data `<Link prefetch>` asked for: the browser keeps it only if the response
+    of the data request allows it.
+- Left by ticket 14: re-export `Register`, `href()` and the typed hooks from `rasengan`, so that
+  `declare module 'rasengan'` fills them.
 
 ## Out of scope
 

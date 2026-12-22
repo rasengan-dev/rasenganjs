@@ -34,6 +34,7 @@ import {
 } from 'react';
 import { createPath } from '../client/history.js';
 import { stripBasename, type To } from '../matcher/paths.js';
+import type { LinkTo, NavigateTo } from '../types/register.js';
 import {
   RouteContext,
   RouterStateContext,
@@ -60,7 +61,8 @@ export interface LinkProps extends Omit<
   AnchorHTMLAttributes<HTMLAnchorElement>,
   'href'
 > {
-  to: To;
+  /** Checked against the registered pages (`Register`), any string without them. */
+  to: LinkTo;
   prefetch?: PrefetchBehavior;
   /** Replace the current entry of the history instead of adding one. */
   replace?: boolean;
@@ -121,7 +123,13 @@ export function useLinkClickHandler(
         replaceProp !== undefined
           ? replaceProp
           : createPath(location) === createPath(path);
-      void navigate(to, { replace, state, preventScrollReset, relative });
+      // Checked where the link is written
+      void navigate(to as NavigateTo, {
+        replace,
+        state,
+        preventScrollReset,
+        relative,
+      });
     },
     [
       location,

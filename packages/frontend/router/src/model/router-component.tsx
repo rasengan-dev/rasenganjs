@@ -22,9 +22,11 @@ export class RouterComponent {
   private _pages!: Array<PageComponent | RouteNode>;
 
   /**
-   * Defines the loader component to display when pages aren't available
+   * Defines the loader component to display when pages aren't available: the
+   * default `Pending` of the router's routes. Without it, a navigation keeps
+   * the current page until the next one is ready.
    */
-  private _loaderComponent!: FunctionComponent;
+  private _loaderComponent: FunctionComponent | undefined;
 
   /**
    * Defines the not found component to display when pages aren't available
@@ -106,7 +108,7 @@ export class RouterComponent {
   /**
    * Set the loader component
    */
-  set loaderComponent(loaderComponent: FunctionComponent) {
+  set loaderComponent(loaderComponent: FunctionComponent | undefined) {
     this._loaderComponent = loaderComponent;
   }
 

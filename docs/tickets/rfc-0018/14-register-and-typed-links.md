@@ -42,6 +42,24 @@ depends on.
 
 - The router's README: how `Register` is filled.
 
+## Differences from the plan
+
+Recorded when the ticket was done, for follow-up.
+
+- **`<Link to>` accepts more than registered paths**: a relative path written with its dots (`./edit`, `..`), a
+  search or a hash alone, and, for links only, an address outside the application (`https:`, `mailto:`, `tel:`,
+  `sms:`). A relative path without dots (`edit`) is refused, because it cannot be told from a mistyped path. A value
+  of type `string` is refused too: build it with `href()`, or convert it.
+- **A dynamic segment accepts any text, "/" included.** `/users/${string}` accepts `/users/42/anything`: a template
+  literal type cannot exclude a character. A page at `/:locale?` makes every absolute path valid.
+- **`useLoaderData<typeof loader>()` gives the whole result of the loader** (`{ props, meta }`), and not its props as
+  RFC-0018, section 10 says: this is what the hook returns today, and what applications read. `PageProps` gives the
+  props.
+- **`useRouteLoaderData(id)` is typed from `Register['routeModules']`**, which the ticket did not ask for.
+- **`useHref()`, `useResolvedPath()` and the engine's `navigate()` stay loose**: they take any destination.
+- **The test project** is `packages/frontend/router/type-tests/`, checked by the package's `typecheck` script. It
+  fills `Register` through a module that re-exports it, as `rasengan` will.
+
 ## Commit
 
 `feat(router): type paths, links and loader data through Register`

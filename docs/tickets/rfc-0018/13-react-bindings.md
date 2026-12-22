@@ -69,12 +69,18 @@ Recorded when the ticket was done, for follow-up.
   ticket to choose. On a navigation, `Pending` replaces the first route that the navigation changes; a navigation
   that changes no route (only the search) keeps the page.
 - **`loaderComponent` as the default `Pending`** is carried by the compiled route tree (`CompiledRoute.pending`);
-  turning compiled routes into routes of the bindings is left to ticket 15.
+  turning compiled routes into routes of the bindings is left to ticket 15. Corrected in ticket 14:
+  `defineRouter()` gave every router without a `loaderComponent` an empty one, which would have replaced the page
+  with nothing after the delay of each slow navigation. Such a router now has no `Pending`, and the current page
+  stays until the next one is ready.
 - **Small changes in the moved components.** `MetadataProvider` no longer writes `"undefined"` as the title or the
   description of a page that has none. `ErrorBoundary`, in development without an `onError` reporter, shows the
   error instead of an empty page.
 - **The engine gained** `mapRouteProperties` (a route with an `ErrorBoundary` catches errors), `createHref()` and
   `prefetch()` (used by `<Link prefetch>`).
+
+Followed up in: ticket 15 (compiled routes and `pending`, `onError` and the error overlay, development detection in
+the built package, prefetched data) and ticket 16 (the copies `rasengan` keeps).
 
 ## Commit
 

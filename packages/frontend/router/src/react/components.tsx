@@ -25,7 +25,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import type { To } from '../matcher/paths.js';
+import type { NavigateTo } from '../types/register.js';
 import { applyScroll } from '../client/scroll.js';
 import type { GetScrollRestorationKeyFunction } from '../client/router.js';
 import {
@@ -42,7 +42,7 @@ import {
 } from './hooks.js';
 
 export interface NavigateProps {
-  to: To;
+  to: NavigateTo;
   replace?: boolean;
   state?: unknown;
   relative?: RelativeRoutingType;

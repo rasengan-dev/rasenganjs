@@ -21,6 +21,8 @@ The last step: our engine becomes the only one, and the routing code of `rasenga
 - Remove `react-router` from the dependencies and peer dependencies of `rasengan`, and the `RouteObject` type that
   extends it.
 - Remove the exports `useFetcher`, `useRoutes`, `createRoutesFromChildren`, `matchRoutes` and `generateRoutes`.
+- Delete the copies of the components that ticket 13 moved (`routing/components/index.tsx`, `fallback.tsx`,
+  `routing/providers/metadata.tsx`) with their tests, once nothing uses them.
 - Move what is left in `routing/` out of it (template, error overlay, `flat-api-routes.ts`) and delete the folder.
 - Update the test of `@rasenganjs/serve` that mentions a bundled copy of `react-router`.
 - Changelogs of `rasengan`, `@rasenganjs/router` and `@rasenganjs/sitemap`, with the breaking changes.

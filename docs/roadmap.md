@@ -40,7 +40,7 @@
    declared with `export const loader`, removed from the client build (ticket 08), and the first half of the
    browser engine: the history and the navigation state (ticket 11), then loading, revalidation, redirects, scroll
    and blocking (ticket 12), and the React bindings over it, with the routing components and the metadata provider
-   (ticket 13).
+   (ticket 13), and the types of the application's paths, links and loader data through `Register` (ticket 14).
 
 ## Open questions
 

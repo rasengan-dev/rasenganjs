@@ -113,7 +113,8 @@ loaders from the client build. `./client` holds the reading of the hydration dat
 `createMemoryHistory()`) and `createRouter()`, which loads data through that data strategy, revalidates, follows
 redirects with the server's rules, restores the scroll and blocks navigations. `./react` holds the React bindings
 over that engine: `RouterProvider`, the components and the hooks with React Router's names, `Pending` and the
-components moved from `rasengan`. `rasengan` uses neither yet, and still renders pages with React Router until
+components moved from `rasengan`. Paths, links and loader data are typed through the `Register` interface, which
+the application fills. `rasengan` uses neither yet, and still renders pages with React Router until
 the cutover.
 
 ### 2.2 The server framework

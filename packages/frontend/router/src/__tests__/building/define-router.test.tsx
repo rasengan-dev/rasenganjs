@@ -5,6 +5,7 @@ import {
   isMDXPage,
   convertMDXPageToPageComponent,
 } from '../../building/define-router.js';
+import { compileRouter } from '../../building/compile-router.js';
 import { RouterComponent } from '../../model/router-component.js';
 import { DefaultLayout } from '../../model/default-layout.js';
 import type { PageComponent } from '../../model/types.js';
@@ -75,6 +76,27 @@ describe('defineRouter', () => {
     const router = await build(RouterComponent);
 
     expect(router.layout).toBe(Layout);
+  });
+
+  // A default component would be the `Pending` of every route: an empty page
+  // on each slow navigation
+  it('gives no loaderComponent, so no Pending, when none is given', async () => {
+    const router = await defineRouter({ pages: [page('/')] })(RouterComponent);
+    expect(router.loaderComponent).toBeUndefined();
+
+    const [root] = compileRouter(router);
+    expect(root).not.toHaveProperty('pending');
+    for (const child of root!.children!) {
+      expect(child).not.toHaveProperty('pending');
+    }
+  });
+
+  it('keeps the loaderComponent given', async () => {
+    const Loader = () => null;
+    const router = await defineRouter({ loaderComponent: Loader })(
+      RouterComponent
+    );
+    expect(router.loaderComponent).toBe(Loader);
   });
 
   it('defaults useParentLayout to true', async () => {

@@ -58,6 +58,14 @@ import {
   useRouterStateContext,
 } from './context.js';
 import type { ReactRoute } from './route.js';
+import type {
+  LoaderData,
+  NavigateTo,
+  PageParams,
+  PagePattern,
+  RouteId,
+  RouteLoaderData,
+} from '../types/register.js';
 
 /** How a relative destination resolves: from the route tree (`route`, the default) or the URL (`path`). */
 export type RelativeRoutingType = 'route' | 'path';
@@ -73,7 +81,7 @@ export interface NavigateOptions {
 }
 
 export interface NavigateFunction {
-  (to: To, options?: NavigateOptions): Promise<void>;
+  (to: NavigateTo, options?: NavigateOptions): Promise<void>;
   (delta: number): Promise<void>;
 }
 
@@ -157,13 +165,19 @@ export function useHref(
   );
 }
 
-/** The parameters of the route that calls the hook, its parents' included. */
+/**
+ * The parameters of the route that calls the hook, its parents' included.
+ * Typed when given the pattern of the page: `useParams<'/users/:id'>()`.
+ */
 export function useParams<
   T extends Record<string, string | undefined> = Params,
->(): Readonly<Partial<T>> {
+>(): Readonly<Partial<T>>;
+export function useParams<Pattern extends PagePattern>(): Readonly<
+  PageParams<Pattern>
+>;
+export function useParams(): Params {
   const { matches } = useContext(RouteContext);
-  const match = matches[matches.length - 1];
-  return (match ? match.params : {}) as Readonly<Partial<T>>;
+  return matches[matches.length - 1]?.params ?? {};
 }
 
 /** Matches a pattern against the current location, without the base path. */
@@ -226,19 +240,29 @@ export function useNavigation(): Navigation<ReactRoute> {
   return useRouterStateContext('useNavigation()').navigation;
 }
 
-/** The data of the route that calls the hook. */
-export function useLoaderData<T = unknown>(): T {
+/**
+ * The data of the route that calls the hook: what its loader returned.
+ * `useLoaderData<typeof loader>()` gives it as it arrives in the browser.
+ */
+export function useLoaderData<T = unknown>(): LoaderData<T> {
   const state = useRouterStateContext('useLoaderData()');
   const routeId = useCurrentRouteId('useLoaderData()');
-  return state.loaderData[routeId] as T;
+  return state.loaderData[routeId] as LoaderData<T>;
 }
 
-/** The data of a route of the current branch, by its identifier. */
-export function useRouteLoaderData<T = unknown>(
-  routeId: string
-): T | undefined {
+/**
+ * The data of a route of the current branch, by its identifier: typed from
+ * the registered modules, or from `useRouteLoaderData<typeof loader>(id)`.
+ */
+export function useRouteLoaderData<Id extends RouteId>(
+  routeId: Id
+): RouteLoaderData<Id> | undefined;
+export function useRouteLoaderData<T>(
+  routeId: RouteId
+): LoaderData<T> | undefined;
+export function useRouteLoaderData(routeId: string): unknown {
   const state = useRouterStateContext('useRouteLoaderData()');
-  return state.loaderData[routeId] as T | undefined;
+  return state.loaderData[routeId];
 }
 
 /** The error the closest error boundary renders. */
