@@ -89,6 +89,21 @@ The Errors tab lists the errors, the newest first, with their file and how many 
 select shows as in the popup, with **Show over the page**, and **Clear** for the errors that do not leave by
 themselves.
 
+### SEO
+
+The SEO tab answers what the page says about itself to search engines and to sites that show a link:
+
+- **The metadata of the page**: its title, its description, its Open Graph and Twitter tags and its links. Each tag
+  names the route that set it, from its `metadata` or from its loader, and the routes it hides: when several routes
+  set the same tag, the one closest to the page wins.
+- **The `<head>` of the document**, compared with it: a tag that is missing, that has another value, or that is
+  written twice, and the tags of the head that no route set, such as the icon of the template.
+- **What is missing**: a title, a description or a preview image. Their count shows on the tab. It never turns the
+  floating button red.
+- **Two previews**: a search result and a shared link, with the image it would show.
+
+The tab follows navigations.
+
 ## Preferences
 
 The button with the sliders, in the header of the panel. They stay in your browser, for this site.

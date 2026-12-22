@@ -29,6 +29,7 @@ import {
 import { PreferencesTab } from './PreferencesTab.js';
 import { isTyping, matchesShortcut } from './shortcut.js';
 import { RouteTab } from './RouteTab.js';
+import { SeoTab, useSeo } from './SeoTab.js';
 import { TimelineTab } from './TimelineTab.js';
 import { useBusy, useErrors } from './store.js';
 import { watchDataRequests } from './timings.js';
@@ -147,6 +148,9 @@ export function Devtools({
     setHiddenInTab(hidden);
   };
 
+  // Read while the panel shows: the count of its tab, never on the button
+  const seo = useSeo(bridge, panel && panelOpen);
+
   // Errors before loading: a red button says more than a turning one
   const errorCount = errors.length;
   const state: ButtonState =
@@ -174,6 +178,7 @@ export function Devtools({
           height={preferences.panelHeight}
           tab={preferences.tab}
           errorCount={errorCount}
+          seoWarnings={seo?.warnings ?? 0}
           takeFocus={focusPanel}
           onHeight={(panelHeight) => update({ panelHeight })}
           onTab={(tab) => update({ tab })}
@@ -185,6 +190,8 @@ export function Devtools({
               treeWidth={preferences.routeTreeWidth}
               onTreeWidth={(routeTreeWidth) => update({ routeTreeWidth })}
             />
+          ) : preferences.tab === 'seo' ? (
+            <SeoTab bridge={bridge} report={seo} />
           ) : preferences.tab === 'timeline' ? (
             <TimelineTab bridge={bridge} />
           ) : preferences.tab === 'preferences' ? (

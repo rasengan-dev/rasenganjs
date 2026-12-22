@@ -8,6 +8,8 @@ export const loader = defineLoader(async (args) => ({
     trace: await trace('squad/layout', args, 250),
     members: desk.members.map(({ name, title }) => ({ name, title })),
   },
+  // The picture of a shared link, for every member page under this layout
+  meta: { openGraph: { url: '', image: '/og-squad.png' } },
 }));
 
 export default function SquadLayout({

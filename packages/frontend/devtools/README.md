@@ -65,7 +65,7 @@ closes by itself once the errors it shows are fixed. **Open in panel** closes it
 The panel docks at the bottom of the page, or at the top. Drag its edge to change its height, or focus the edge and
 press the arrow keys (with Shift, four times as far; Home and End for the smallest and the largest). `Escape` or the
 close button closes it, and the focus goes back where it was. The left and right arrow keys move between its tabs
-(Route, Timeline, Errors), round.
+(Route, Timeline, Errors, SEO), round.
 
 **Route** answers what matched, what each loader returned, how long it took and where it ran:
 
@@ -104,6 +104,15 @@ data viewer. The devtools never send it again. **Replay** navigates to the same 
 freezes the list; **Clear** hides what came before, the event log of the bridge being shared with the other tabs. A
 prefetch says what it asked for, whether the browser got an answer, and whether the navigation that followed read it
 from the cache.
+
+**SEO** shows the metadata of the page, computed with `resolveMetadata()` of the router, the rule the server and
+`MetadataProvider` follow: for each tag, the value of the route closest to the page. Each tag names its route and
+where the value comes from (`metadata` when the module of the route declares that value, `loader` otherwise, `default`
+for the `og:type` and `twitter:card` that `generateMetadata()` adds), and the routes it hides. It is compared with
+the `<head>` of the document, watched with a `MutationObserver` while the panel is open: a tag missing from the head,
+with another value, or written twice, and the tags of the head no route set (the template's, or one a previous page
+left). A missing title, description or `og:image` is a warning, counted in amber on the tab, never on the button; a
+missing `twitter:image` is a note. A search result and a shared link show what the metadata gives, Open Graph first.
 
 **Errors** lists the errors, the newest first, with their kind, their file and how many times they happened. The
 arrow keys move through the list. The error selected shows as in the popup, with its actions:

@@ -314,8 +314,8 @@ describe('the Route tab', () => {
       });
     press('ArrowLeft');
     press('ArrowLeft');
-    const errors = ui.panel()!.querySelector('#rdt-tab-errors')!;
-    expect(errors.getAttribute('aria-selected')).toBe('true');
+    const seo = ui.panel()!.querySelector('#rdt-tab-seo')!;
+    expect(seo.getAttribute('aria-selected')).toBe('true');
   });
 
   it('changes the width of the route tree, and keeps it', () => {

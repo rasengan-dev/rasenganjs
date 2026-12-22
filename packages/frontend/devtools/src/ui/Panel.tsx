@@ -32,7 +32,7 @@ export function maxPanelHeight(): number {
 }
 
 /** The tabs, in the order of the header. */
-const TAB_ORDER: readonly PanelTab[] = ['route', 'timeline', 'errors'];
+const TAB_ORDER: readonly PanelTab[] = ['route', 'timeline', 'errors', 'seo'];
 
 /** The height within its bounds. */
 export function clampHeight(height: number): number {
@@ -54,6 +54,7 @@ export function Panel({
   height,
   tab,
   errorCount,
+  seoWarnings,
   takeFocus,
   onHeight,
   onTab,
@@ -65,6 +66,8 @@ export function Panel({
   height: number;
   tab: PanelTab;
   errorCount: number;
+  /** The tags the page misses: an amber count on the SEO tab, never on the button. */
+  seoWarnings: number;
   /** Opened by the person: the focus goes to its tab. Not when it opens again on load. */
   takeFocus?: boolean;
   onHeight: (height: number) => void;
@@ -235,6 +238,26 @@ export function Panel({
                 <Badge count={errorCount} />
                 <VisuallyHidden>
                   , {errorCount} {errorCount === 1 ? 'error' : 'errors'}
+                </VisuallyHidden>
+              </>
+            )}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="rdt-tab-seo"
+            className="rdt-tab"
+            aria-selected={tab === 'seo'}
+            aria-controls="rdt-tabpanel"
+            tabIndex={tab === 'seo' ? 0 : -1}
+            onClick={() => onTab('seo')}
+          >
+            SEO
+            {seoWarnings > 0 && (
+              <>
+                <Badge count={seoWarnings} className="rdt-badge-warning" />
+                <VisuallyHidden>
+                  , {seoWarnings} {seoWarnings === 1 ? 'tag' : 'tags'} missing
                 </VisuallyHidden>
               </>
             )}

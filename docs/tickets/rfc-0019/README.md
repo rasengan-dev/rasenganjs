@@ -20,7 +20,7 @@ One ticket, one commit. Update a ticket's line when it starts and when it ends.
 | [11]   | The Route tab                                                      | 08, 09, 10 | Done  |
 | [12]   | The `devtools` setting, production checks and public documentation | 11         | Done  |
 | [13]   | The Timeline tab                                                   | 12         | Done  |
-| [14]   | The SEO tab                                                        | 12         | To do |
+| [14]   | The SEO tab                                                        | 12         | Done  |
 | [15]   | Experiment: link a route to the elements it renders                | 12         | To do |
 
 Tickets 01 to 12 are the first version, 13 to 15 the second. Tickets 08 and 09 only touch the router and can start at

@@ -22,7 +22,7 @@ export type PanelPosition = 'bottom' | 'top';
 export type ButtonVisibility = 'show' | 'hover' | 'hidden';
 
 /** The tabs of the panel, and the preferences, which open in its place. */
-export type PanelTab = 'route' | 'timeline' | 'errors' | 'preferences';
+export type PanelTab = 'route' | 'timeline' | 'errors' | 'seo' | 'preferences';
 
 /**
  * A key with its modifiers. `code` is the physical key (`Period`, `KeyD`),
@@ -99,6 +99,7 @@ const TABS: readonly PanelTab[] = [
   'route',
   'timeline',
   'errors',
+  'seo',
   'preferences',
 ];
 

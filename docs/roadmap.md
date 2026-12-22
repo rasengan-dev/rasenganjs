@@ -37,7 +37,7 @@
    proposal of its own.
 5. **Developer tools in the browser** (RFC-0019): the first version is done (a button, a panel with the Route and
    Errors tabs, an error popup, the `devtools` setting), and ships with the release of the new router. The second
-   version has started with the Timeline tab; what remains is listed in section 10 of the proposal, see
+   version has started with the Timeline and SEO tabs; what remains is listed in section 10 of the proposal, see
    [its tickets](tickets/rfc-0019/README.md).
 
 ## Open questions

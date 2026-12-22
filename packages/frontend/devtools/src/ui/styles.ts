@@ -1281,6 +1281,268 @@ button.rdt-route-name[aria-pressed='true'] {
   padding: 12px 20px;
 }
 
+/* The count of the SEO tab: amber, never red, never on the button */
+.rdt-badge.rdt-badge-warning {
+  background: var(--rdt-tk-number);
+  color: var(--rdt-bg);
+}
+
+/* The SEO tab (ticket 14) */
+.rdt-seo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 440px);
+  height: 100%;
+}
+
+.rdt-seo-empty {
+  margin: 0;
+  padding: 16px 20px;
+}
+
+.rdt-seo-main {
+  min-width: 0;
+  padding: 12px 20px;
+  overflow: auto;
+}
+
+.rdt-seo-title {
+  margin: 0;
+  overflow: hidden;
+  font: 600 13px var(--rdt-font);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.rdt-seo-warnings {
+  color: var(--rdt-tk-number);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.rdt-seo-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.rdt-seo-table th,
+.rdt-seo-table td {
+  padding: 8px 12px 8px 0;
+  border-bottom: 1px solid var(--rdt-border);
+  text-align: left;
+  vertical-align: top;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.rdt-seo-table thead th {
+  height: 28px;
+  padding-top: 0;
+  padding-bottom: 0;
+  color: var(--rdt-text-muted);
+  font-size: 12px;
+  font-weight: 400;
+  vertical-align: middle;
+}
+
+.rdt-seo-table thead th:nth-child(1) {
+  width: 22%;
+}
+
+.rdt-seo-table thead th:nth-child(2) {
+  width: 50%;
+}
+
+.rdt-seo-table tbody th {
+  font: 400 12.5px var(--rdt-font-mono);
+}
+
+.rdt-seo-value {
+  display: block;
+}
+
+.rdt-seo-missing,
+.rdt-seo-head {
+  display: block;
+  color: var(--rdt-tk-number);
+}
+
+.rdt-seo-table tr[data-missing='note'] .rdt-seo-missing {
+  color: var(--rdt-text-muted);
+}
+
+.rdt-seo-head {
+  margin-top: 2px;
+  font-size: 12px;
+}
+
+.rdt-seo-hidden {
+  display: block;
+  margin-top: 2px;
+  color: var(--rdt-text-muted);
+  font-size: 12px;
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--rdt-text-muted) 60%, transparent);
+}
+
+.rdt-seo-by {
+  color: var(--rdt-text-muted);
+  font: 400 12.5px var(--rdt-font-mono);
+}
+
+.rdt-seo-table td.rdt-seo-by {
+  overflow-wrap: normal;
+}
+
+.rdt-seo-route,
+.rdt-seo-origin {
+  display: block;
+}
+
+.rdt-seo-route {
+  color: var(--rdt-text);
+}
+
+.rdt-seo-extra {
+  margin-top: 14px;
+  color: var(--rdt-text-muted);
+  font-size: 12.5px;
+}
+
+.rdt-seo-extra h4,
+.rdt-seo-previews h4 {
+  margin: 0 0 8px;
+  color: var(--rdt-text);
+  font: 600 13px var(--rdt-font);
+}
+
+.rdt-seo-extra ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rdt-seo-extra li {
+  padding: 2px 0;
+  overflow-wrap: anywhere;
+}
+
+.rdt-seo-extra code {
+  color: var(--rdt-text);
+  font: 400 12px var(--rdt-font-mono);
+}
+
+.rdt-seo-stale {
+  color: var(--rdt-tk-number);
+}
+
+.rdt-seo-previews {
+  min-width: 0;
+  padding: 12px 20px;
+  overflow: auto;
+  border-left: 1px solid var(--rdt-border);
+}
+
+.rdt-seo-previews h4 {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  margin-bottom: 8px;
+}
+
+/* A search result, in the colors of the theme, as the shared link */
+.rdt-seo-search {
+  margin-bottom: 18px;
+  padding: 14px 16px;
+  border: 1px solid var(--rdt-border);
+  border-radius: 10px;
+  background: var(--rdt-surface);
+  color: var(--rdt-text);
+  font-family: var(--rdt-font);
+}
+
+.rdt-seo-search-address {
+  overflow: hidden;
+  color: var(--rdt-text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.rdt-seo-search-title {
+  margin: 4px 0 3px;
+  overflow: hidden;
+  color: var(--rdt-link);
+  font-size: 18px;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.rdt-seo-search-text {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--rdt-text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.rdt-seo-card {
+  display: flex;
+  overflow: hidden;
+  border: 1px solid var(--rdt-border);
+  border-radius: 10px;
+  background: var(--rdt-surface);
+}
+
+.rdt-seo-card-image {
+  flex: none;
+  width: 104px;
+  min-height: 104px;
+  object-fit: cover;
+}
+
+.rdt-seo-card-image[data-empty] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--rdt-raised);
+  color: var(--rdt-tk-number);
+  font-size: 12px;
+  text-align: center;
+}
+
+.rdt-seo-card-text {
+  min-width: 0;
+  padding: 12px 14px;
+}
+
+.rdt-seo-card-title {
+  overflow: hidden;
+  font: 600 13px var(--rdt-font);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.rdt-seo-card-description {
+  display: -webkit-box;
+  margin-top: 4px;
+  overflow: hidden;
+  color: var(--rdt-text-muted);
+  font-size: 12.5px;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.rdt-seo-card-host {
+  margin-top: 6px;
+  color: var(--rdt-text-muted);
+  font-size: 12px;
+}
+
 /* The Timeline tab (ticket 13) */
 .rdt-timeline {
   display: grid;
