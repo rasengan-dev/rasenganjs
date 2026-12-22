@@ -630,6 +630,27 @@ importers:
         specifier: ^4.19.0
         version: 4.23.1
 
+  apps/playground/rasengan-chat-demo/server/dist/server:
+    dependencies:
+      '@rasenganjs/futon':
+        specifier: workspace:*
+        version: link:../../../../../../packages/core/futon
+      '@rasenganjs/queue':
+        specifier: workspace:*
+        version: link:../../../../../../packages/server/queue
+      '@rasenganjs/runtime':
+        specifier: workspace:*
+        version: link:../../../../../../packages/core/runtime
+      '@rasenganjs/server':
+        specifier: workspace:*
+        version: link:../../../../../../packages/server/rasengan-server
+      '@rasenganjs/ws':
+        specifier: workspace:*
+        version: link:../../../../../../packages/server/ws
+      ioredis:
+        specifier: ^5.11.1
+        version: 5.11.1
+
   apps/playground/rasengan-chat-demo/web:
     dependencies:
       '@rasenganjs/io':
@@ -931,6 +952,24 @@ importers:
       wrangler:
         specifier: ^4.0.0
         version: 4.114.0(@types/node@22.20.1)
+
+  apps/playground/rasengan-server-workerd/dist/server:
+    dependencies:
+      '@rasenganjs/futon':
+        specifier: workspace:*
+        version: link:../../../../../packages/core/futon
+      '@rasenganjs/runtime':
+        specifier: workspace:*
+        version: link:../../../../../packages/core/runtime
+      '@rasenganjs/server':
+        specifier: workspace:*
+        version: link:../../../../../packages/server/rasengan-server
+      '@rasenganjs/validators':
+        specifier: workspace:*
+        version: link:../../../../../packages/server/validators
+      zod:
+        specifier: ^3.25.76
+        version: 3.25.76
 
   apps/playground/rasengan-v1-test:
     dependencies:
@@ -1333,6 +1372,9 @@ importers:
       '@types/react-dom':
         specifier: ^19.0.1
         version: 19.2.3(@types/react@19.2.17)
+      jsdom:
+        specifier: ^31.3.0
+        version: 31.3.0
       react:
         specifier: ^19.1.1
         version: 19.2.8
@@ -5690,6 +5732,7 @@ packages:
 
   libsql@0.4.7:
     resolution: {integrity: sha512-T9eIRCs6b0J1SHKYIvD8+KCJMcWZ900iZyxdnSCdqxN12Z1ijzT+jY5nrk72Jw4B0HGzms2NgpryArlJqvc3Lw==}
+    cpu: [x64, arm64, wasm32]
     os: [darwin, linux, win32]
 
   light-my-request@6.6.0:
@@ -7775,6 +7818,9 @@ packages:
     peerDependenciesMeta:
       '@yuku-toolchain/wasm':
         optional: true
+
+  zod@3.25.76:
+    resolution: {integrity: sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ==}
 
   zod@4.6.7:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
@@ -14332,6 +14378,8 @@ snapshots:
       '@yuku-toolchain/linux-x64': 0.30.2
       '@yuku-toolchain/win32-arm64': 0.30.2
       '@yuku-toolchain/win32-x64': 0.30.2
+
+  zod@3.25.76: {}
 
   zod@4.6.7: {}
 

@@ -251,14 +251,23 @@ packages: it changes neither the npm name nor the release tag (see [releasing](r
   `RasenganPageComponent`, `NotFoundPageComponent`, `HydrationFallback` and `MetadataProvider`. Adapted from React Router under its MIT license; the tests in
   `src/__tests__/react/` run in the `jsdom` environment of Vitest with React's `act()`.
 
-`packages/frontend/devtools/src/` (`@rasenganjs/devtools`) will hold the interface of the developer tools
+`packages/frontend/devtools/src/` (`@rasenganjs/devtools`) holds the interface of the developer tools
 ([RFC-0019](proposals/RFC-0019-Devtools.md), [Decision 0030](decisions/0030-rasengan-records-devtools-show.md)).
 The virtual module of `rasengan` loads it in development. It never imports `rasengan`:
 
 - `bridge.ts`: The contract of the bridge that `rasengan` implements (`rasengan/src/devtools/`): `DevtoolsBridge`
   with its error log, its event log and the application, `BRIDGE_KEY`, `BRIDGE_VERSION`, and `getBridge()`, which
   refuses a version it does not know. Raise `BRIDGE_VERSION` when the shape changes, in both packages.
-- `mount.ts`: `mountDevtools()`, which shows nothing yet.
+- `mount.tsx`: `mountDevtools()`. It adds a `<rasengan-devtools>` element at the end of `<body>`, with a Shadow DOM
+  and a React root of its own (`identifierPrefix: 'rasengan-devtools-'`), puts the element back when the application
+  replaces `<body>`, and keeps a failure of the interface in the console.
+- `ui/`: the interface. `styles.ts` (the styles of the Shadow DOM as a string, the colors of both themes as custom
+  properties, and the `style` attribute of the host, in `!important`, which the styles of the application cannot
+  beat), `components.tsx` (the logo and the components shared by the button, the popup and the panel),
+  `FloatingButton.tsx`, `Devtools.tsx` (the root component and its error boundary), `store.ts` (the hooks that read
+  the bridge and the router) and `preferences.ts` (the position and the theme in `localStorage`, under
+  `rasengan:devtools`, with the defaults when the storage is blocked or holds something else). The tests of the
+  interface run in the `jsdom` environment of Vitest.
 
 ## 3. The server framework
 

@@ -12,7 +12,7 @@ One ticket, one commit. Update a ticket's line when it starts and when it ends.
 | [03]   | The bridge and its virtual module                                  | 01, 02     | Done  |
 | [04]   | Give each error its source, and leave `notFound()` out             | 03         | Done  |
 | [05]   | Errors leave once they are fixed                                   | 04         | Done  |
-| [06]   | The interface root and the floating button                         | 03         | To do |
+| [06]   | The interface root and the floating button                         | 03         | Done  |
 | [07]   | The error popup replaces the overlay                               | 04, 05, 06 | To do |
 | [08]   | Loader durations from the server                                   | None       | To do |
 | [09]   | Observe navigations and loaders in the browser engine              | None       | To do |
