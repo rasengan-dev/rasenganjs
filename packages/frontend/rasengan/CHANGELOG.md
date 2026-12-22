@@ -2,6 +2,8 @@
 
 ### Changes
 
+- **rasengan:** the server reads the metadata of every layout of a page, not only the root layout, and writes each tag
+  once, the route closest to the page winning, as the browser does after a navigation.
 - **rasengan:** in development, `RouterProvider` reports to the devtools when a `Pending` shows and how long a page
   takes to render, and the data strategy reports each data request it read (RFC-0019, ticket 13).
 - **rasengan:** the `devtools` setting of `rasengan.config.js`, on by default. With `false`, the floating button and

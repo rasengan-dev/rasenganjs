@@ -138,7 +138,8 @@ packages: it changes neither the npm name nor the release tag (see [releasing](r
 - `model/default-layout.ts`: `DefaultLayout`, the layout of a router that declares none, and `isDefaultLayout()`.
   It renders nothing: `createReactRoutes()` renders the child route in its place.
 - `building/`: `defineRouter()`, `defineRoutesGroup()`, `defineStaticPaths()`, `flatRoutes()` (pages from files,
-  with `normalizeSegment()` and `getPathSegments()`, which API routes use too) and `generateMetadata()`.
+  with `normalizeSegment()` and `getPathSegments()`, which API routes use too), `generateMetadata()`, and
+  `resolveMetadata()` (one value by tag for a branch, the route closest to the page winning, with the routes it hides).
   `compile-router.ts`: `compileRouter()` turns a `RouterComponent` into the route tree (`CompiledRoute`), each route
   with its route identifier, its component or module, its metadata, its loader, and the `loaderComponent` of its
   router as its default `Pending` (`pending`). `list-paths.ts`: `listPaths()`,

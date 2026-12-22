@@ -306,6 +306,8 @@ the browser router with it; pages generated at build time carry the same hydrati
 that router. With server rendering React hydrates the existing markup, from the position in React's tree that the
 server wrote on the root element (`data-rg-position`), so that `useId()` gives the same identifiers on both sides; as
 a single-page application it renders from scratch. `MetadataProvider` updates the document head on each navigation.
+The server (`branchMetadata()`) and `MetadataProvider` build the head with the same function, `resolveMetadata()`:
+every route of the branch, and for each tag the value of the route closest to the page.
 In development, `RouterProvider` gives the errors of routes to the bridge of the devtools (`onError`): an error with
 `errorInfo`, thrown while rendering, is a `render` error, any other one a `loader` error, a thrown `Response` included.
 `notFound()`, recognized with `isRouteErrorResponse()` and status 404 before `toError()`, is recorded as an event, not

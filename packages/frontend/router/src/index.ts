@@ -71,6 +71,12 @@ export {
 } from './building/flat-routes.js';
 export type { RouteNode, Module } from './building/flat-routes.js';
 export { generateMetadata } from './building/generate-metadata.js';
+export {
+  resolveMetadata,
+  type BranchMetadata,
+  type ResolvedMetadata,
+  type ResolvedTag,
+} from './building/resolve-metadata.js';
 export { compileRouter } from './building/compile-router.js';
 export type {
   CompiledRoute,
