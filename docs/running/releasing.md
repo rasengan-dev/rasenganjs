@@ -3,7 +3,7 @@
 > **Living document.** How a merged change becomes a published npm package. Updated in the same commit as any change
 > to the release scripts, the workflows or the package list.
 >
-> Last updated: 2026-12-21.
+> Last updated: 2026-12-22.
 
 ## The packages and their tags
 
@@ -29,6 +29,7 @@ whole repository: "version 2" means `rasengan` 2.x.
 | `rasengan-queue@<version>`      | `@rasenganjs/queue`      | `packages/server/queue`                 |
 | `rasengan-sitemap@<version>`    | `@rasenganjs/sitemap`    | `packages/frontend/sitemap`             |
 | `rasengan-router@<version>`     | `@rasenganjs/router`     | `packages/frontend/router`              |
+| `rasengan-devtools@<version>`   | `@rasenganjs/devtools`   | `packages/frontend/devtools`            |
 | `rasengan-serve@<version>`      | `@rasenganjs/serve`      | `packages/frontend/adapters/serve`      |
 | `rasengan-vercel@<version>`     | `@rasenganjs/vercel`     | `packages/frontend/adapters/vercel`     |
 | `rasengan-netlify@<version>`    | `@rasenganjs/netlify`    | `packages/frontend/adapters/netlify`    |
@@ -72,6 +73,7 @@ Level 1
   @rasenganjs/router       needs futon
 
 Level 2
+  @rasenganjs/devtools     needs router
   rasengan                 needs futon, runtime, router
   @rasenganjs/serve        needs futon, runtime
   @rasenganjs/server       needs futon, runtime (validators only as a peer dependency)

@@ -8,7 +8,7 @@ One ticket, one commit. Update a ticket's line when it starts and when it ends.
 | Ticket | Title                                                              | Depends on | State |
 | ------ | ------------------------------------------------------------------ | ---------- | ----- |
 | [01]   | Reproduce the gaps of the current error overlay                    | None       | Done  |
-| [02]   | Create the `@rasenganjs/devtools` package                          | None       | To do |
+| [02]   | Create the `@rasenganjs/devtools` package                          | None       | Done  |
 | [03]   | The bridge and its virtual module                                  | 01, 02     | To do |
 | [04]   | Give each error its source, and leave `notFound()` out             | 03         | To do |
 | [05]   | Errors leave once they are fixed                                   | 04         | To do |

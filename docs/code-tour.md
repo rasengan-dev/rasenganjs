@@ -19,6 +19,7 @@ rasenganjs/
 │   ├── frontend/                   the frontend framework and what extends it
 │   │   ├── ✅ rasengan              the frontend framework: Vite plugin, server rendering, command line
 │   │   ├── 🚧 router                the router of the frontend framework (@rasenganjs/router)
+│   │   ├── 🚧 devtools              developer tools in the browser (@rasenganjs/devtools), not loaded yet
 │   │   ├── ✅ mdx                   MDX pages and their components (@rasenganjs/mdx)
 │   │   ├── 🚧 sitemap               sitemap generation after a frontend build
 │   │   ├── ✅ i18n                  internationalization
@@ -239,6 +240,15 @@ packages: it changes neither the npm name nor the release tag (see [releasing](r
   bindings, and the components it renders: `ErrorBoundary`,
   `RasenganPageComponent`, `NotFoundPageComponent`, `HydrationFallback` and `MetadataProvider`. Adapted from React Router under its MIT license; the tests in
   `src/__tests__/react/` run in the `jsdom` environment of Vitest with React's `act()`.
+
+`packages/frontend/devtools/src/` (`@rasenganjs/devtools`) will hold the interface of the developer tools
+([RFC-0019](proposals/RFC-0019-Devtools.md), [Decision 0030](decisions/0030-rasengan-records-devtools-show.md)).
+Nothing loads it yet. It never imports `rasengan`:
+
+- `bridge.ts`: The contract of the bridge that `rasengan` will implement: `DevtoolsBridge` with its error log, its
+  event log and the application, `BRIDGE_KEY`, `BRIDGE_VERSION`, and `getBridge()`, which refuses a version it does
+  not know. Raise `BRIDGE_VERSION` when the shape changes.
+- `mount.ts`: `mountDevtools()`, which shows nothing yet.
 
 ## 3. The server framework
 

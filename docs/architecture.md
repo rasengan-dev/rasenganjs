@@ -119,6 +119,13 @@ points:
   responses, sanitized errors, a time limit on pending promises).
 - `./vite`: the removal of server loaders from the client build.
 
+`@rasenganjs/devtools` (`packages/frontend/devtools`, version 0.1.0) will show the developer tools in the browser, in
+development only ([RFC-0019](proposals/RFC-0019-Devtools.md),
+[Decision 0030](decisions/0030-rasengan-records-devtools-show.md)). It depends on `@rasenganjs/router`, and on React
+as a peer dependency. It never imports `rasengan`: it reads the bridge, an object on `globalThis` whose type
+(`DevtoolsBridge`) it exports. Today it only holds that contract: `rasengan` does not install the bridge yet, and
+nothing loads the package.
+
 ### 2.2 The server framework
 
 `@rasenganjs/server` builds a Futon application out of modules:

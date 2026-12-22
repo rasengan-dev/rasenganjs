@@ -54,6 +54,7 @@ script of its own. The current overlay stays, and reads its errors from the brid
 
 - `docs/architecture.md`: the bridge and the order of the scripts.
 - `docs/code-tour.md`: the new folder and the virtual module.
+- `docs/running/releasing.md`: `rasengan` now needs `@rasenganjs/devtools`, so it moves down one release level.
 
 ## Commit
 
