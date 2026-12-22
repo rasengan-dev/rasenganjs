@@ -59,6 +59,12 @@ export interface RouterProviderProps {
    * error overlay in development.
    */
   onError?: RouterErrorHandler;
+  /**
+   * Called each time the error boundary of a route commits without an error:
+   * the routes it covers rendered without throwing. `rasengan` removes a fixed
+   * render error with it in development (RFC-0019, section 8).
+   */
+  onRouteRendered?: (routeId: string) => void;
   /** The delay before `Pending` shows on a navigation, for routes without `pendingDelay`. */
   pendingDelay?: number;
 }
@@ -72,6 +78,7 @@ export interface RouterProviderProps {
 export function RouterProvider({
   router,
   onError,
+  onRouteRendered,
   pendingDelay = DEFAULT_PENDING_DELAY,
 }: RouterProviderProps): ReactElement {
   const [state, setState] = useState(router.state);
@@ -155,7 +162,7 @@ export function RouterProvider({
     <RouterContext.Provider value={routerContext}>
       <RouterStateContext.Provider value={state}>
         <LocationContext.Provider value={locationContext}>
-          {renderMatches(state, pendingKey, onError)}
+          {renderMatches(state, pendingKey, onError, onRouteRendered)}
         </LocationContext.Provider>
       </RouterStateContext.Provider>
     </RouterContext.Provider>
@@ -232,7 +239,8 @@ function isWaitingForData(
 function renderMatches(
   state: RouterState<ReactRoute>,
   pendingKey: string | null,
-  onError: RouterErrorHandler | undefined
+  onError: RouterErrorHandler | undefined,
+  onRouteRendered: ((routeId: string) => void) | undefined
 ): ReactElement | null {
   let rendered = state.matches;
   if (rendered.length === 0) return null;
@@ -313,6 +321,7 @@ function renderMatches(
           component={errorElement}
           routeContext={{ outlet: null, matches }}
           onError={onError}
+          onRendered={onRouteRendered}
         >
           {element}
         </RenderErrorBoundary>
@@ -330,6 +339,8 @@ interface RenderErrorBoundaryProps {
   component: ReactNode;
   routeContext: RouteContextObject;
   onError?: RouterErrorHandler;
+  /** Called with the route of the boundary when it commits without an error. */
+  onRendered?: (routeId: string) => void;
   children: ReactNode;
 }
 
@@ -382,6 +393,23 @@ class RenderErrorBoundary extends Component<
       location: state.location,
       revalidation: props.revalidation || state.revalidation,
     };
+  }
+
+  // Fast Refresh mounts again a boundary that had caught an error: both
+  // lifecycles tell that the routes below rendered without throwing
+  componentDidMount() {
+    this.reportRendered();
+  }
+
+  componentDidUpdate() {
+    this.reportRendered();
+  }
+
+  private reportRendered() {
+    if (this.state.error !== undefined || !this.props.onRendered) return;
+    const { matches } = this.props.routeContext;
+    const routeId = matches[matches.length - 1]?.route.id;
+    if (routeId !== undefined) this.props.onRendered(routeId);
   }
 
   componentDidCatch(error: unknown, errorInfo: ErrorInfo) {

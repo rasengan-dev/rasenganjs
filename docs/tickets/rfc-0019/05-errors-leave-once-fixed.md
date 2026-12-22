@@ -45,6 +45,47 @@ only the server imports.
 
 - `docs/architecture.md`: the `rasengan:server-update` event.
 
+## How the server drops the old module
+
+The `hotUpdate` hook of `serverUpdatePlugin()`, for the `ssr` environment, drops the evaluated modules of the changed
+file from the module runner of the requests, with every module that imports them up to the route modules and the
+router (`invalidateFile()` in `server/dev/module-runner.ts`), and only then sends `rasengan:server-update`. Vite
+watches the file before it calls the hook (`onFileChange()` drops the result of its transform), so the next
+`runner.import()` evaluates the new code. Vite drops the modules from the runner too, by a `full-reload` message on
+the channel of the runner, then imports its entry points again: that message is handled at a time nothing can wait
+for, which is why the hook does not rely on it. A runner that no request created yet has nothing to drop.
+
+## Differences from the plan
+
+Recorded when the ticket was done, for follow-up.
+
+- **The router gives `onRouteRendered(routeId)`**, a prop of `RouterProvider` that RFC-0019, section 4 does not list:
+  `RenderErrorBoundary` calls it when it commits without an error (`componentDidMount` and `componentDidUpdate`).
+  Nothing else tells that a route rendered again without throwing: Fast Refresh mounts again a boundary that had
+  caught an error, without rendering its parents. Chosen over a delay after each update, which depends on the timing
+  of Fast Refresh.
+- **An error is kept by the route of its error boundary**, as the engine keys `state.errors`, not by the route whose
+  loader threw. A `loader` error leaves once that route has no error; `retryLoaders()` revalidates that route and the
+  routes below it, so that the loader that threw runs again.
+- **A render error outside the router** (`ErrorBoundaryFallback`, around the application) has no route, and leaves
+  only when the document reloads.
+- **The current overlay made the browser reload the page** on each change of a file of the server: it reads the
+  source of a stack frame as `?raw`, which puts the file in the graph of the browser, with no hot module boundary.
+  `serverUpdatePlugin()` leaves these modules out of the hot updates of the `client` environment. Ticket 07 can drop
+  this filter if the popup reads sources another way.
+- **A page that failed to start reloads on `vite:beforeUpdate`**, before Vite applies an update the page cannot
+  accept.
+
+Checks, in `rasengan-router-demo`, with a page and a file of the server added for the check and removed since (a
+loader that returns the text of `src/server/probe.ts`):
+
+- Ten times out of ten, breaking `probe.ts` then fixing it without touching the browser: the error left, the page
+  showed the new text, and the page never reloaded. The data request after each fix was the one of `retryLoaders()`.
+- Editing `probe.ts` while nothing failed: `rasengan:server-update` reached the browser, and no data request left.
+- A syntax error in a page, the application started: a `build` error, then nothing once fixed, without a reload.
+- A syntax error in `src/main.tsx`: a `build` and a `startup` error, no `bridge.app`. Once fixed, Vite sent a hot
+  update (not a reload), the bridge reloaded the page, and the application started without an error.
+
 ## Commit
 
 `fix(rasengan): remove development errors once they are fixed`

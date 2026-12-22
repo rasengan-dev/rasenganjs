@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
-// What the error overlay should do in development, and does not do yet
-// (RFC-0019, ticket 01). `it.fails` passes while the gap exists: the ticket named
-// in the title closes it, and turns `it.fails` into `it`.
+// What the error overlay should do in development (RFC-0019, ticket 01). Each
+// gap was an `it.fails` until the ticket named in its title closed it.
 import { act, type FunctionComponent } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -125,7 +124,7 @@ describe('errors in development', () => {
     expect(errors()).toEqual([{ message: 'late', source: 'runtime' }]);
   });
 
-  it.fails('gap 1, ticket 05: an error leaves once it is fixed', async () => {
+  it('gap 1, ticket 05: an error leaves once it is fixed', async () => {
     let broken = true;
     const loader = async () => {
       if (broken) throw new Error('broken loader');
@@ -236,7 +235,11 @@ describe('the source of each error', () => {
 
   it('a module that Vite cannot transform: build, blocking', async () => {
     let send!: (payload: any) => void;
-    const hot: HotContext = { on: (_event, listener) => (send = listener) };
+    const hot: HotContext = {
+      on: (event, listener) => {
+        if (event === 'vite:error') send = listener;
+      },
+    };
     const { started } = await start({ hot });
     await started;
 

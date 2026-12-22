@@ -9,6 +9,11 @@ import { createVirtualModule } from '../../server/virtual/index.js';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { preRenderApp } from '../../server/node/pre-render.js';
 import { isRouteModule, removeServerExports } from '@rasenganjs/router/vite';
+import {
+  findDevModuleRunner,
+  invalidateFile,
+} from '../../server/dev/module-runner.js';
+import { SERVER_UPDATE_EVENT } from '../../devtools/install.js';
 
 function loadRasenganGlobal(): Plugin {
   return {
@@ -216,6 +221,70 @@ function readRasenganVersion(): string {
   } catch {
     return '';
   }
+}
+
+/** What `withoutOverlaySources()` reads of a module of the graph of Vite. */
+interface GraphModule {
+  url: string;
+  importers: Set<GraphModule>;
+}
+
+/**
+ * The modules of a hot update, without those the error overlay put in the
+ * graph of the browser: it reads the source of a stack frame as `?raw`, which
+ * nothing imports, and which watches the file itself. For a module of the
+ * server, Vite would otherwise reload the page.
+ */
+export function withoutOverlaySources<Module extends GraphModule>(
+  modules: Module[]
+): Module[] {
+  const dropped = new Set<GraphModule>();
+  for (const module of modules) {
+    if (module.url.endsWith('?raw') && module.importers.size === 0) {
+      dropped.add(module);
+    }
+  }
+  if (dropped.size === 0) return modules;
+  return modules.filter(
+    (module) =>
+      !dropped.has(module) &&
+      !(
+        module.importers.size > 0 &&
+        [...module.importers].every((importer) => dropped.has(importer))
+      )
+  );
+}
+
+/**
+ * Tells the browser when a module of the server changes (RFC-0019, section 8):
+ * Vite does not, for a file only a loader imports. The bridge of the devtools
+ * then loads again the routes of its `loader` errors. The runner of the
+ * requests drops the old modules first, so that the browser never asks for
+ * data before the new code is there.
+ */
+export function serverUpdatePlugin(): Plugin {
+  return {
+    name: 'vite-plugin-rasengan-server-update',
+    apply: 'serve',
+    applyToEnvironment(environment) {
+      return environment.name === 'ssr' || environment.name === 'client';
+    },
+    hotUpdate({ file, modules, server }) {
+      if (this.environment.name === 'client') {
+        const kept = withoutOverlaySources(modules);
+        return kept.length === modules.length ? undefined : kept;
+      }
+
+      if (modules.length === 0) return;
+      const runner = findDevModuleRunner(server);
+      if (runner) invalidateFile(runner, normalizePath(file));
+      server.environments.client.hot.send({
+        type: 'custom',
+        event: SERVER_UPDATE_EVENT,
+        data: { file },
+      });
+    },
+  };
 }
 
 function flatApiRoutesPlugin(): Plugin {
@@ -591,4 +660,5 @@ export const plugins: Plugin[] = [
   flatApiRoutesPlugin(),
   removeServerExportsPlugin(),
   devtoolsPlugin(),
+  serverUpdatePlugin(),
 ];

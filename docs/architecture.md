@@ -319,6 +319,25 @@ from the application to the bridge goes through `withBridge()`: without a bridge
 bridge stays in the console. The error overlay reads its errors from the bridge (`errorStore`), and opens for every one
 of them until the popup of ticket 07 replaces it.
 
+**When an error leaves** (RFC-0019, section 8). A `build` error leaves on `vite:afterUpdate`. Once `bridge.app` is
+set, the bridge follows the state of the router: when a navigation or a revalidation ends, a `loader` error leaves
+once the route of its error boundary has no error, and a `loader` or `render` error leaves once that route is no
+longer matched. `RouterProvider` calls `onRouteRendered(routeId)` each time the error boundary of a route commits
+without an error, Fast Refresh included, which mounts again a boundary that had caught one: the `render` errors of
+that route leave. A page that failed to start (a `build` or `startup` error, no `bridge.app`) is reloaded by the
+bridge on `vite:beforeUpdate`, since Vite reloads it only when its own overlay is on screen. `startup`, `server`,
+`runtime` and `hydration` errors leave when the document reloads.
+
+**`rasengan:server-update`.** Vite does not tell the browser when a file that only the server imports changes. The
+`hotUpdate` hook of `serverUpdatePlugin()`, for the `ssr` environment, first drops from the module runner of the
+requests the modules of that file and every module that imports them (`invalidateFile()` in
+`server/dev/module-runner.ts`), then sends `rasengan:server-update` with the file to the browser. Vite drops them
+too, but through the channel of the runner, at a time nothing can wait for: done in the hook, it is done before the
+event leaves. With a `loader` error in the log, the bridge then revalidates the route of its error boundary and the
+routes below it (`retryLoaders()`); without one, nothing is loaded. In the `client` environment, the same plugin
+leaves out of a hot update the `?raw` modules nothing imports, which the error overlay creates when it reads the
+source of a stack frame, and the files only they watch: for a file of the server, Vite would reload the page.
+
 **Client navigation** ([Decision 0027]). The browser engine runs navigations; `hydrate()` gives it
 `createDataStrategy()` as its `dataStrategy`, which decides how the loaders of the routes to load run:
 

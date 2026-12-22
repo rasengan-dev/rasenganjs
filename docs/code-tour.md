@@ -77,14 +77,16 @@ packages: it changes neither the npm name nor the release tag (see [releasing](r
   `rasengan build` waits for it and exits with its code.
 - `core/config/`: `defineConfig()`, the `AppConfig` type, module loading for server rendering, and
   `vite/defaults.ts`, which builds the full Vite configuration with its three environments.
-- `core/plugins/index.ts`: The Vite plugins: configuration, file-based router, file-based API routes, the removal
-  of server exports from route modules in the client environment (`removeServerExports()` of the router), the
-  virtual module `virtual:rasengan/devtools` of the development server (`devtoolsPlugin()`), build information,
-  Windows path fix, and the main `rasengan()` plugin that runs after the build.
+- `core/plugins/index.ts`: The Vite plugins: configuration, file-based router, file-based API routes, the removal of
+  server exports from route modules in the client environment (`removeServerExports()` of the router), the virtual
+  module `virtual:rasengan/devtools` of the development server (`devtoolsPlugin()`), the `rasengan:server-update` event
+  (`serverUpdatePlugin()`), build information, Windows path fix, and the main `rasengan()` plugin that runs after the
+  build.
 - `devtools/`: The bridge of the devtools (RFC-0019). `bridge.ts`: `createBridge()`, the error log and the event log,
-  `isBlocking()`, and `withBridge()`, the only way the application calls the bridge. `install.ts`:
-  `installBridge()`, which puts the bridge on `globalThis` and listens for the errors of the page. Both run in the
-  browser before the application, served as they are from `dist/`: they import nothing at run time.
+  `isBlocking()`, and `withBridge()`, the only way the application calls the bridge. `install.ts`: `installBridge()`,
+  which puts the bridge on `globalThis` and listens for the errors of the page and the updates of Vite. The bridge
+  removes an error once it is fixed (RFC-0019, section 8). Both run in the browser before the application, served as
+  they are from `dist/`: they import nothing at run time.
 - `core/dynamic/`: `dynamicLoad()` and `lazyLoadPage()` for code splitting.
 - `error-overlay/`: The error overlay shown in development, which reads its errors from the bridge
   (`error-store.ts`). Its style sheet is copied to `dist/` by the build script.
@@ -97,8 +99,9 @@ packages: it changes neither the npm name nor the release tag (see [releasing](r
 - `entries/server/`: `TemplateLayout` (the full HTML document), `render()` (streaming or static), the error page.
 - `server/dev/`: The development server: Node HTTP server, Vite middleware, Futon application. `server.ts` installs
   `pages()` from `@rasenganjs/router/server` as the fallback, with the router and the render entry imported through
-  Vite's module runner on each request; `pages()` answers page and data requests. `handlers.tsx` keeps the shell
-  of a single-page application.
+  Vite's module runner on each request; `pages()` answers page and data requests. `handlers.tsx` keeps the shell of a
+  single-page application. `module-runner.ts`: the module runner shared by the requests, and `invalidateFile()`, which
+  drops a changed file and its importers from it.
 - `server/node/`: Production: `createRequestHandler()`, which runs the redirects of the configuration, then
   `pages()`; the API router middleware, static generation (`pre-render.tsx`: each path through
   `pages().prerender()`, written as `index.html` and `.data` files, with `concretePaths()` and `dataFiles()` from
@@ -233,7 +236,8 @@ packages: it changes neither the npm name nor the release tag (see [releasing](r
   cannot render in a transition), each route in its parent's `<Outlet />`, each error at its boundary (the root
   always has one), and `Pending`: at once for the routes of the first page that wait for data, and on a navigation
   after `DEFAULT_PENDING_DELAY` (300 milliseconds) in place of the first route the navigation changes; `onError`
-  receives each new error of a loader and each error thrown while rendering. `static-router.ts`:
+  receives each new error of a loader and each error thrown while rendering, and `onRouteRendered` the route of each
+  error boundary that commits without an error. `static-router.ts`:
   `createStaticRouter()`, the router of one rendering on the server, with the matches, data and errors that `pages()`
   gives. `context.ts`: the React contexts, shared between the copies of the router (section 11). `hooks.tsx`: `useLocation()` (without
   the base path), `useNavigate()`, `useParams()`, `useSearchParams()`, `useMatch()`, `useMatches()`, `useHref()`,

@@ -36,10 +36,22 @@ export interface RecordingBridge extends DevtoolsBridge {
   report(error: unknown, source: ErrorSource, details?: ErrorDetails): void;
   /** Records an event, and forgets the oldest beyond `MAX_EVENTS`. */
   record(event: DevtoolsEvent): void;
-  /** Called by the browser entry once the router has started. */
+  /**
+   * Called by the browser entry once the router has started. From then on,
+   * `loader` and `render` errors leave once fixed (RFC-0019, section 8).
+   */
   setApp(app: Omit<DevtoolsApp, 'version'>): void;
   /** Removes every error. */
   clearErrors(): void;
+  /** Removes the `build` errors: Vite sent a successful update. */
+  clearBuildErrors(): void;
+  /** The error boundary of a route committed without an error. */
+  routeRendered(routeId: string): void;
+  /**
+   * Loads again the routes of the `loader` errors: a file of the server
+   * changed. Does nothing without one.
+   */
+  retryLoaders(): void;
 }
 
 /**
@@ -97,6 +109,36 @@ export function createBridge(
   let events: readonly DevtoolsEvent[] = [];
   let app: DevtoolsApp | undefined;
   let nextId = 1;
+
+  /** Removes the errors `leaves` gives, and tells the listeners once. */
+  const removeWhere = (leaves: (entry: DevtoolsError) => boolean) => {
+    const next = errors.filter((entry) => !leaves(entry));
+    if (next.length === errors.length) return;
+    errors = next;
+    notify();
+  };
+
+  // The state of the router after a navigation or a revalidation. An error
+  // is kept by the route of its error boundary: a `loader` error leaves once
+  // that route has no error, both leave once the page has another branch
+  let stopWatching: (() => void) | undefined;
+  const watchRouter = (router: DevtoolsApp['router']) => {
+    stopWatching?.();
+    const check = (state: typeof router.state) => {
+      if (state.navigation.state !== 'idle' || state.revalidation !== 'idle') {
+        return;
+      }
+      const matched = new Set(state.matches.map((match) => match.route.id));
+      removeWhere(({ source, routeId }) => {
+        if (routeId === undefined) return false;
+        if (source === 'loader') {
+          return !matched.has(routeId) || state.errors?.[routeId] === undefined;
+        }
+        return source === 'render' && !matched.has(routeId);
+      });
+    };
+    stopWatching = router.subscribe(check);
+  };
 
   const notify = () => {
     for (const listener of [...listeners]) {
@@ -182,7 +224,36 @@ export function createBridge(
 
     setApp(started) {
       app = { ...started, version: options.version ?? '' };
+      watchRouter(app.router);
       notify();
+    },
+
+    clearBuildErrors() {
+      removeWhere(({ source }) => source === 'build');
+    },
+
+    routeRendered(routeId) {
+      removeWhere(
+        (entry) => entry.source === 'render' && entry.routeId === routeId
+      );
+    },
+
+    retryLoaders() {
+      if (!app) return;
+      const { matches } = app.router.state;
+      const routes = new Set<string>();
+      for (const { source, routeId } of errors) {
+        if (source !== 'loader' || routeId === undefined) continue;
+        // The error boundary, and the routes below it: the loader that threw
+        // is one of them
+        const from = matches.findIndex((match) => match.route.id === routeId);
+        if (from < 0) continue;
+        for (const match of matches.slice(from)) routes.add(match.route.id);
+      }
+      if (routes.size === 0) return;
+      app.router.revalidate({ routes: [...routes] }).catch((error) => {
+        console.error('[rasengan] The devtools could not reload:', error);
+      });
     },
 
     clearErrors() {

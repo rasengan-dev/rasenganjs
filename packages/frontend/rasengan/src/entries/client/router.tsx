@@ -49,6 +49,11 @@ export const showInDevtools: RouterErrorHandler = (
   });
 };
 
+/** A fixed render error leaves the devtools (RFC-0019, section 8). */
+const renderedInDevtools = (routeId: string) => {
+  withBridge((bridge) => bridge.routeRendered(routeId));
+};
+
 /** Starts the router in the browser, and gives the component that renders it. */
 export async function createClientRouter(
   appRouter: RouterComponent,
@@ -64,6 +69,7 @@ export async function createClientRouter(
     <RouterProvider
       router={router}
       onError={devMode ? showInDevtools : undefined}
+      onRouteRendered={devMode ? renderedInDevtools : undefined}
     />
   );
   return { router, Component };

@@ -6,6 +6,7 @@ import {
   devtoolsModuleCode,
   devtoolsPlugin,
   plugins,
+  serverUpdatePlugin,
 } from '../../../core/plugins/index.js';
 
 // Only `plugins` (loadRasenganGlobal, flatRoutesPlugin,
@@ -174,5 +175,63 @@ describe('devtoolsPlugin', () => {
     expect(code).toContain('version: "2.0.0"');
     expect(install).toBeGreaterThan(-1);
     expect(load).toBeGreaterThan(install);
+  });
+});
+
+describe('serverUpdatePlugin', () => {
+  const plugin = serverUpdatePlugin();
+  const hook = plugin.hotUpdate as (this: any, options: any) => any;
+  const inEnvironment =
+    (name: string) =>
+    (options: any): any =>
+      hook.call({ environment: { name } }, options);
+  const hotUpdate = inEnvironment('ssr');
+  const serverWith = () => {
+    const send = vi.fn();
+    return { send, server: { environments: { client: { hot: { send } } } } };
+  };
+
+  it('applies to the server environment of the development server', () => {
+    expect(plugin.apply).toBe('serve');
+    const applies = plugin.applyToEnvironment as (env: any) => boolean;
+    expect(applies({ name: 'ssr' })).toBe(true);
+    expect(applies({ name: 'client' })).toBe(true);
+  });
+
+  it('tells the browser when a module of the server changes', () => {
+    const { send, server } = serverWith();
+    hotUpdate({ file: '/src/server/desk.ts', modules: [{}], server });
+    expect(send).toHaveBeenCalledWith({
+      type: 'custom',
+      event: 'rasengan:server-update',
+      data: { file: '/src/server/desk.ts' },
+    });
+  });
+
+  it('says nothing for a file the server never imported', () => {
+    const { send, server } = serverWith();
+    hotUpdate({ file: '/src/styles.css', modules: [], server });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('keeps the browser from reloading for a source the overlay read', () => {
+    const { send, server } = serverWith();
+    const raw = { url: '/src/server/desk.ts?raw', importers: new Set() };
+    const watched = { url: '/src/server/desk.ts', importers: new Set([raw]) };
+    const imported = {
+      url: '/src/styles.css?raw',
+      importers: new Set([{ url: '/src/main.tsx', importers: new Set() }]),
+    };
+    expect(
+      inEnvironment('client')({
+        file: 'x',
+        modules: [raw, watched, imported],
+        server,
+      })
+    ).toEqual([imported]);
+    expect(
+      inEnvironment('client')({ file: 'x', modules: [imported], server })
+    ).toBeUndefined();
+    expect(send).not.toHaveBeenCalled();
   });
 });

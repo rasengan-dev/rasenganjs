@@ -429,6 +429,46 @@ describe('error boundaries', () => {
     await act(() => t.router.navigate('/'));
     expect(t.text()).toBe('Home');
   });
+
+  it('says when a boundary commits without an error', async () => {
+    let broken = true;
+    const Page = () => {
+      if (broken) throw new Error('Render');
+      return <p>Page</p>;
+    };
+    const onRouteRendered = vi.fn();
+    const t = renderRoutes(
+      [
+        {
+          id: 'root',
+          path: '/',
+          Component: () => <Outlet />,
+          children: [
+            { id: 'home', index: true, Component: () => <p>Home</p> },
+            {
+              id: 'page',
+              path: 'page',
+              ErrorBoundary: Boundary,
+              Component: Page,
+            },
+          ],
+        },
+      ],
+      { initialEntries: ['/page'] },
+      { onError: () => {}, onRouteRendered }
+    );
+    expect(t.text()).toBe('Boundary:Render');
+    // The root rendered, the boundary of the page caught the error
+    expect(onRouteRendered).toHaveBeenCalledWith('root');
+    expect(onRouteRendered).not.toHaveBeenCalledWith('page');
+
+    broken = false;
+    await act(() => t.router.navigate('/'));
+    onRouteRendered.mockClear();
+    await act(() => t.router.navigate('/page'));
+    expect(t.text()).toBe('Page');
+    expect(onRouteRendered).toHaveBeenCalledWith('page');
+  });
 });
 
 describe('Pending', () => {

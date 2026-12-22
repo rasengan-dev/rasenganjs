@@ -23,7 +23,12 @@ export interface InstallOptions {
   hot?: HotContext;
   /** The version of `rasengan`. */
   version?: string;
+  /** Loads the document again: `location.reload()` by default. */
+  reload?: () => void;
 }
+
+/** What the plugin of `rasengan` sends when a module of the server changes. */
+export const SERVER_UPDATE_EVENT = 'rasengan:server-update';
 
 /** The bridge, with the function that removes it and its listeners. */
 export interface InstalledBridge {
@@ -97,9 +102,44 @@ export function installBridge(options: InstallOptions = {}): InstalledBridge {
     }
   };
 
+  // A page that failed to start is ours to reload: Vite reloads it only when
+  // its own overlay is on screen, and `rasengan` turns it off
+  const reload = options.reload ?? (() => window.location.reload());
+  const onBeforeUpdate = () => {
+    try {
+      const failedToStart =
+        !bridge.app &&
+        bridge.errors.entries.some(
+          ({ source }) => source === 'build' || source === 'startup'
+        );
+      if (failedToStart) reload();
+    } catch (error) {
+      console.error('[rasengan] The devtools failed:', error);
+    }
+  };
+
+  const onAfterUpdate = () => {
+    try {
+      bridge.clearBuildErrors();
+    } catch (error) {
+      console.error('[rasengan] The devtools failed:', error);
+    }
+  };
+
+  const onServerUpdate = () => {
+    try {
+      bridge.retryLoaders();
+    } catch (error) {
+      console.error('[rasengan] The devtools failed:', error);
+    }
+  };
+
   window.addEventListener('error', onError, true);
   window.addEventListener('unhandledrejection', onRejection);
   options.hot?.on('vite:error', onViteError);
+  options.hot?.on('vite:beforeUpdate', onBeforeUpdate);
+  options.hot?.on('vite:afterUpdate', onAfterUpdate);
+  options.hot?.on(SERVER_UPDATE_EVENT, onServerUpdate);
 
   return {
     bridge,
@@ -107,6 +147,9 @@ export function installBridge(options: InstallOptions = {}): InstalledBridge {
       window.removeEventListener('error', onError, true);
       window.removeEventListener('unhandledrejection', onRejection);
       options.hot?.off?.('vite:error', onViteError);
+      options.hot?.off?.('vite:beforeUpdate', onBeforeUpdate);
+      options.hot?.off?.('vite:afterUpdate', onAfterUpdate);
+      options.hot?.off?.(SERVER_UPDATE_EVENT, onServerUpdate);
       if (target[BRIDGE_KEY] === bridge) delete target[BRIDGE_KEY];
     },
   };

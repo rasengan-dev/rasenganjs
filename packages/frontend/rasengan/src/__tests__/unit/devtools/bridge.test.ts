@@ -15,6 +15,41 @@ import {
   type InstalledBridge,
 } from '../../../devtools/install.js';
 
+/** A router with what the bridge reads: its state, `subscribe()`, `revalidate()`. */
+function fakeRouter(matched: string[] = ['root']) {
+  const subscribers = new Set<(state: any) => void>();
+  const router = {
+    state: stateOf(matched),
+    subscribe(subscriber: (state: any) => void) {
+      subscribers.add(subscriber);
+      return () => void subscribers.delete(subscriber);
+    },
+    revalidate: vi.fn(async (_options?: { routes?: string[] }) => {}),
+    /** Commits a new state, as the engine does. */
+    commit(state: any) {
+      router.state = state;
+      for (const subscriber of subscribers) subscriber(state);
+    },
+  };
+  return router;
+}
+
+/** A state of the engine, idle unless said otherwise. */
+function stateOf(
+  matched: string[],
+  {
+    errors = null,
+    navigation = 'idle',
+  }: { errors?: Record<string, unknown> | null; navigation?: string } = {}
+) {
+  return {
+    matches: matched.map((id) => ({ route: { id } })),
+    errors,
+    navigation: { state: navigation },
+    revalidation: 'idle',
+  };
+}
+
 const notFoundAt = (path: string) => ({
   type: 'not-found' as const,
   time: 0,
@@ -113,7 +148,11 @@ describe('createBridge()', () => {
 
   it('adds its version to the application', () => {
     const bridge = createBridge({ version: '2.1.0' });
-    bridge.setApp({ router: {} as never, routes: [], mode: 'server' });
+    bridge.setApp({
+      router: fakeRouter() as never,
+      routes: [],
+      mode: 'server',
+    });
 
     expect(bridge.app).toMatchObject({ mode: 'server', version: '2.1.0' });
   });
@@ -174,7 +213,11 @@ describe('installBridge()', () => {
   });
 
   it('records errors that nobody caught', async () => {
-    installed.bridge.setApp({ router: {}, routes: [], mode: 'server' } as any);
+    installed.bridge.setApp({
+      router: fakeRouter(),
+      routes: [],
+      mode: 'server',
+    } as any);
     window.dispatchEvent(
       new ErrorEvent('error', { error: new Error('thrown') })
     );
@@ -248,6 +291,136 @@ describe('installBridge()', () => {
     installed.uninstall();
     expect(listeners.has('vite:error')).toBe(false);
     expect(readBridge()).toBeUndefined();
+  });
+});
+
+// RFC-0019, section 8
+describe('errors leave once they are fixed', () => {
+  const start = (matched: string[]) => {
+    const bridge = createBridge();
+    const router = fakeRouter(matched);
+    bridge.setApp({ router: router as never, routes: [], mode: 'server' });
+    return { bridge, router };
+  };
+  const sources = (bridge: ReturnType<typeof createBridge>) =>
+    bridge.errors.entries.map(({ source, routeId }) => [source, routeId]);
+
+  it('a loader error leaves once its route has no error', () => {
+    const { bridge, router } = start(['root', 'page']);
+    bridge.report(new Error('broken'), 'loader', { routeId: 'root' });
+
+    router.commit(stateOf(['root', 'page'], { errors: { root: 'broken' } }));
+    expect(sources(bridge)).toEqual([['loader', 'root']]);
+
+    // Still loading: nothing is decided yet
+    router.commit(stateOf(['root', 'page'], { navigation: 'loading' }));
+    expect(sources(bridge)).toEqual([['loader', 'root']]);
+
+    router.commit(stateOf(['root', 'page']));
+    expect(sources(bridge)).toEqual([]);
+  });
+
+  it('a loader or render error leaves once the page has another branch', () => {
+    const { bridge, router } = start(['root', 'page']);
+    bridge.report(new Error('loader'), 'loader', { routeId: 'page' });
+    bridge.report(new Error('render'), 'render', { routeId: 'page' });
+    bridge.report(new Error('handler'), 'runtime');
+
+    router.commit(stateOf(['root', 'other'], { errors: { other: 'x' } }));
+    expect(sources(bridge)).toEqual([['runtime', undefined]]);
+  });
+
+  it('a render error leaves once its route renders without throwing', () => {
+    const { bridge, router } = start(['root', 'page']);
+    bridge.report(new Error('render'), 'render', { routeId: 'page' });
+
+    // A new state of the same branch is not enough
+    router.commit(stateOf(['root', 'page']));
+    bridge.routeRendered('root');
+    expect(sources(bridge)).toEqual([['render', 'page']]);
+
+    bridge.routeRendered('page');
+    expect(sources(bridge)).toEqual([]);
+  });
+
+  it('loads again the routes of loader errors when the server changes', () => {
+    const { bridge, router } = start(['root', 'squad', 'member']);
+    bridge.retryLoaders();
+    expect(router.revalidate).not.toHaveBeenCalled();
+
+    bridge.report(new Error('broken'), 'loader', { routeId: 'squad' });
+    bridge.retryLoaders();
+    expect(router.revalidate).toHaveBeenCalledWith({
+      routes: ['squad', 'member'],
+    });
+  });
+});
+
+describe('installBridge() and the updates of Vite', () => {
+  const hot = () => {
+    const listeners = new Map<string, (payload: any) => void>();
+    const context: HotContext = {
+      on: (event, listener) => void listeners.set(event, listener),
+    };
+    return { context, listeners };
+  };
+  let installed: InstalledBridge;
+  afterEach(() => installed.uninstall());
+
+  it('removes build errors after a successful update', () => {
+    const { context, listeners } = hot();
+    installed = installBridge({ hot: context, reload: () => {} });
+    listeners.get('vite:error')!({ err: { message: 'Unexpected token' } });
+    installed.bridge.report(new Error('handler'), 'runtime');
+
+    listeners.get('vite:afterUpdate')!({});
+
+    expect(installed.bridge.errors.entries.map(({ source }) => source)).toEqual(
+      ['runtime']
+    );
+  });
+
+  it('reloads a page that failed to start on the next update', () => {
+    const reload = vi.fn();
+    const { context, listeners } = hot();
+    installed = installBridge({ hot: context, reload });
+
+    listeners.get('vite:beforeUpdate')!({});
+    expect(reload).not.toHaveBeenCalled();
+
+    listeners.get('vite:error')!({ err: { message: 'Unexpected token' } });
+    listeners.get('vite:beforeUpdate')!({});
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not reload once the application has started', () => {
+    const reload = vi.fn();
+    const { context, listeners } = hot();
+    installed = installBridge({ hot: context, reload });
+    installed.bridge.setApp({
+      router: fakeRouter() as never,
+      routes: [],
+      mode: 'server',
+    });
+
+    listeners.get('vite:error')!({ err: { message: 'Unexpected token' } });
+    listeners.get('vite:beforeUpdate')!({});
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('loads loader errors again on rasengan:server-update', () => {
+    const { context, listeners } = hot();
+    installed = installBridge({ hot: context });
+    const router = fakeRouter(['root']);
+    installed.bridge.setApp({
+      router: router as never,
+      routes: [],
+      mode: 'server',
+    });
+    installed.bridge.report(new Error('broken'), 'loader', { routeId: 'root' });
+
+    listeners.get('rasengan:server-update')!({ file: '/src/server/desk.ts' });
+    expect(router.revalidate).toHaveBeenCalledWith({ routes: ['root'] });
   });
 });
 
