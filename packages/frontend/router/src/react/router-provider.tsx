@@ -29,9 +29,14 @@ import {
 } from 'react';
 import type { RouteMatch } from '../matcher/matcher.js';
 import { stripBasename } from '../matcher/paths.js';
-import type { Location } from '../client/history.js';
+import { createPath, type Location } from '../client/history.js';
 import { applyScroll } from '../client/scroll.js';
-import type { Router, RouterState } from '../client/router.js';
+import type {
+  Router,
+  RouterEvent,
+  RouterObserver,
+  RouterState,
+} from '../client/router.js';
 import {
   LocationContext,
   RouteContext,
@@ -67,6 +72,12 @@ export interface RouterProviderProps {
   onRouteRendered?: (routeId: string) => void;
   /** The delay before `Pending` shows on a navigation, for routes without `pendingDelay`. */
   pendingDelay?: number;
+  /**
+   * Follows what the page renders: when a `Pending` shows, and how long the
+   * page of a navigation takes to commit (RFC-0019, ticket 13). `rasengan`
+   * gives the same observer as to `hydrate()`, in development.
+   */
+  observe?: RouterObserver;
 }
 
 /**
@@ -80,11 +91,20 @@ export function RouterProvider({
   onError,
   onRouteRendered,
   pendingDelay = DEFAULT_PENDING_DELAY,
+  observe,
 }: RouterProviderProps): ReactElement {
   const [state, setState] = useState(router.state);
   const lastErrors = useRef(router.state.errors);
   const onErrorRef = useRef(onError);
   onErrorRef.current = onError;
+  const observeRef = useRef(observe);
+  observeRef.current = observe;
+  // The state of a navigation that ended, waiting for React to commit it
+  const rendering = useRef<{
+    state: RouterState<ReactRoute>;
+    time: number;
+    start: number;
+  } | null>(null);
 
   useLayoutEffect(() => {
     const report = (next: RouterState<ReactRoute>) => {
@@ -103,8 +123,22 @@ export function RouterProvider({
       setState(router.state);
     }
 
+    // The engine already holds the next state when it calls its subscribers
+    let previous = router.state;
     return router.subscribe((next) => {
       report(next);
+      // A new page, or new data for this one: timed until React commits it
+      const changed =
+        next.location !== previous.location ||
+        next.loaderData !== previous.loaderData;
+      previous = next;
+      if (observeRef.current && next.navigation.state === 'idle' && changed) {
+        rendering.current = {
+          state: next,
+          time: Date.now(),
+          start: performance.now(),
+        };
+      }
       startTransition(() => setState(next));
     });
     // The router does not change during the life of the provider
@@ -136,7 +170,20 @@ export function RouterProvider({
     // Once per committed location
   }, [state.location]);
 
-  const pendingKey = usePendingNavigation(state, pendingDelay);
+  // The page of a navigation committed
+  useLayoutEffect(() => {
+    const waiting = rendering.current;
+    if (!waiting || waiting.state !== state) return;
+    rendering.current = null;
+    sendEvent(observeRef.current, {
+      type: 'render',
+      time: waiting.time,
+      duration: performance.now() - waiting.start,
+      location: createPath(state.location),
+    });
+  }, [state]);
+
+  const pendingKey = usePendingNavigation(state, pendingDelay, observeRef);
 
   const basename = router.basename;
   const routerContext = useMemo(
@@ -175,7 +222,8 @@ export function RouterProvider({
  */
 function usePendingNavigation(
   state: RouterState<ReactRoute>,
-  defaultDelay: number
+  defaultDelay: number,
+  observeRef: { current: RouterObserver | undefined }
 ): string | null {
   const [elapsed, setElapsed] = useState<string | null>(null);
   const { navigation } = state;
@@ -185,13 +233,37 @@ function usePendingNavigation(
     ? (pending.match.route.pendingDelay ?? defaultDelay)
     : null;
 
+  const routeId = pending?.match.route.id;
+  const location = state.navigation.location;
   useEffect(() => {
     if (key == null || delay == null) return;
-    const timer = setTimeout(() => setElapsed(key), delay);
+    const timer = setTimeout(() => {
+      setElapsed(key);
+      if (routeId && location) {
+        sendEvent(observeRef.current, {
+          type: 'pending',
+          time: Date.now(),
+          routeId,
+          delay,
+          location: createPath(location),
+        });
+      }
+    }, delay);
     return () => clearTimeout(timer);
+    // The navigation is known by its key
   }, [key, delay]);
 
   return key != null && elapsed === key ? key : null;
+}
+
+/** Gives an event to the observer; what it throws stays there. */
+function sendEvent(observe: RouterObserver | undefined, event: RouterEvent) {
+  if (!observe) return;
+  try {
+    observe(event);
+  } catch (error) {
+    console.error('[rasengan] The observer of the router threw:', error);
+  }
 }
 
 /**

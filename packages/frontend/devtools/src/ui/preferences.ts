@@ -22,7 +22,7 @@ export type PanelPosition = 'bottom' | 'top';
 export type ButtonVisibility = 'show' | 'hover' | 'hidden';
 
 /** The tabs of the panel, and the preferences, which open in its place. */
-export type PanelTab = 'route' | 'errors' | 'preferences';
+export type PanelTab = 'route' | 'timeline' | 'errors' | 'preferences';
 
 /**
  * A key with its modifiers. `code` is the physical key (`Period`, `KeyD`),
@@ -95,7 +95,12 @@ const CORNERS: readonly Corner[] = [
 const THEMES: readonly Theme[] = ['system', 'light', 'dark'];
 const PANEL_POSITIONS: readonly PanelPosition[] = ['bottom', 'top'];
 const VISIBILITIES: readonly ButtonVisibility[] = ['show', 'hover', 'hidden'];
-const TABS: readonly PanelTab[] = ['route', 'errors', 'preferences'];
+const TABS: readonly PanelTab[] = [
+  'route',
+  'timeline',
+  'errors',
+  'preferences',
+];
 
 /** A storage of the page, or `undefined` when reading it throws. */
 function storage(kind: 'localStorage' | 'sessionStorage'): Storage | undefined {

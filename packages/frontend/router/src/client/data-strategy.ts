@@ -17,6 +17,7 @@ import {
 } from '../model/data-protocol.js';
 import { RouteErrorResponse } from '../model/route-error-response.js';
 import { decode } from '../turbo-stream/decode.js';
+import type { RouterDataRequestEvent } from './router.js';
 
 /** The result of one route, as the engine expects it. */
 export interface DataStrategyResult {
@@ -71,6 +72,12 @@ export interface DataStrategyOptions {
    * page) becomes a route error response.
    */
   static?: boolean;
+  /**
+   * Called with each data request once its first line is decoded (RFC-0019,
+   * ticket 13): `hydrate()` gives the `observe` of the engine. What it throws
+   * stays here.
+   */
+  observe?: (event: RouterDataRequestEvent) => void;
 }
 
 // A loader marked as running on the server. `Symbol.for`: the application
@@ -136,6 +143,7 @@ export function createDataStrategy(
     toError = (error) => error,
     toRedirect = defaultRedirect,
     static: staticBuild = false,
+    observe,
   } = options;
 
   return async function dataStrategy({ request, matches }) {
@@ -158,7 +166,8 @@ export function createDataStrategy(
         fetchData,
         request,
         everyRoute ? null : orderedIds(matches, serverRoutes),
-        staticBuild
+        staticBuild,
+        observe
       );
       return answer;
     };
@@ -200,11 +209,36 @@ async function askServer(
   fetchData: typeof fetch,
   request: Request,
   routes: string[] | null,
-  staticBuild: boolean
+  staticBuild: boolean,
+  observe?: (event: RouterDataRequestEvent) => void
 ): Promise<ServerAnswer> {
-  const response = await fetchData(dataRequestUrl(request.url, routes), {
-    signal: request.signal,
-  });
+  const url = dataRequestUrl(request.url, routes);
+  const time = Date.now();
+  const start = observe ? performance.now() : 0;
+  const response = await fetchData(url, { signal: request.signal });
+
+  // What was read, for the observer: never a second request
+  const reportAnswer = (
+    outcome: RouterDataRequestEvent['outcome'],
+    value: unknown
+  ) => {
+    if (!observe) return;
+    try {
+      observe({
+        type: 'data-request',
+        time,
+        duration: performance.now() - start,
+        url: url.toString(),
+        status: response.status,
+        statusText: response.statusText,
+        headers: [...response.headers],
+        outcome,
+        value,
+      });
+    } catch (error) {
+      console.error('[rasengan] The observer of the router threw:', error);
+    }
+  };
 
   // Not an answer of the router: an error of something in between, or, on a
   // static site, the file written at build time
@@ -222,6 +256,7 @@ async function askServer(
     } catch {
       text = undefined;
     }
+    reportAnswer('error', text);
     return {
       type: 'error',
       error: new RouteErrorResponse(response.status, response.statusText, text),
@@ -234,8 +269,11 @@ async function askServer(
 
   // A static file of a redirecting page is served with status 200
   if ((response.status === 202 || staticFile) && isDataRedirect(value)) {
+    reportAnswer('redirect', value);
     return { type: 'redirect', redirect: value };
   }
+
+  reportAnswer('data', value);
 
   return {
     type: 'routes',

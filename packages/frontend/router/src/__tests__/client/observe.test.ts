@@ -125,7 +125,9 @@ describe('observe', () => {
       plain(events).map((event) =>
         event.type === 'navigation'
           ? `${event.to} ${event.outcome}`
-          : `${event.routeId} ${event.outcome}`
+          : event.type === 'loader'
+            ? `${event.routeId} ${event.outcome}`
+            : event.type
       )
     ).toEqual(['/slow interrupted', 'fast data', '/fast committed']);
   });
@@ -368,5 +370,113 @@ describe('observe', () => {
     } finally {
       error.mockRestore();
     }
+  });
+
+  it('says when the lazy modules of a navigation loaded (ticket 13)', async () => {
+    const { router, events } = start([
+      {
+        id: 'root',
+        path: '/',
+        children: [
+          { id: 'home', index: true },
+          {
+            id: 'lazy',
+            path: 'lazy',
+            lazy: () =>
+              new Promise((resolve) =>
+                setTimeout(() => resolve({ loader: () => 'lazy data' }), 5)
+              ),
+          },
+          { id: 'plain', path: 'plain', loader: () => 'plain' },
+        ],
+      },
+    ]);
+
+    await router.navigate('/lazy');
+    await router.navigate('/plain');
+
+    const navigations = events.filter(
+      (event): event is Extract<RouterEvent, { type: 'navigation' }> =>
+        event.type === 'navigation'
+    );
+    expect(navigations.map((event) => event.to)).toEqual(['/lazy', '/plain']);
+    // One span by route module, here the page's
+    const modules = navigations[0]!.modules!;
+    expect(modules.map((span) => span.routeId)).toEqual(['lazy']);
+    const [span] = modules;
+    expect(span!.start).toBeGreaterThanOrEqual(0);
+    expect(span!.duration).toBeGreaterThanOrEqual(4);
+    expect(span!.start + span!.duration).toBeLessThanOrEqual(
+      navigations[0]!.duration + 1
+    );
+    // Nothing lazy to load
+    expect(navigations[1]!.modules).toBeUndefined();
+  });
+
+  it('gives each route module its own span (ticket 13)', async () => {
+    const later = (value: Record<string, unknown>, ms: number) => () =>
+      new Promise<Record<string, unknown>>((resolve) =>
+        setTimeout(() => resolve(value), ms)
+      );
+    const { router, events } = start([
+      {
+        id: 'root',
+        path: '/',
+        children: [
+          { id: 'home', index: true },
+          {
+            id: 'deep/layout',
+            path: 'deep',
+            lazy: later({}, 3),
+            children: [
+              {
+                id: 'deep/page',
+                index: true,
+                lazy: later({ loader: () => 'deep' }, 8),
+              },
+            ],
+          },
+        ],
+      },
+    ]);
+
+    await router.navigate('/deep');
+
+    const navigation = events.find(
+      (event): event is Extract<RouterEvent, { type: 'navigation' }> =>
+        event.type === 'navigation'
+    )!;
+    // In the order they ended: both load at once
+    expect(navigation.modules!.map((span) => span.routeId)).toEqual([
+      'deep/layout',
+      'deep/page',
+    ]);
+  });
+
+  it('reports a prefetch that has data to ask for (ticket 13)', async () => {
+    const { router, events } = start([
+      {
+        id: 'root',
+        path: '/',
+        children: [
+          { id: 'home', index: true },
+          {
+            id: 'users',
+            path: 'users',
+            loader: markServerLoader(() => null),
+          },
+          { id: 'about', path: 'about' },
+        ],
+      },
+    ]);
+
+    const url = await router.prefetch('/users?page=2');
+    // Nothing to ask the server for: no event
+    await router.prefetch('/about');
+
+    expect(plain(events)).toEqual([
+      { type: 'prefetch', to: '/users?page=2', url },
+    ]);
+    expect(url).toContain('/users.data?page=2');
   });
 });

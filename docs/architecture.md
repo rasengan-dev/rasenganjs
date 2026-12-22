@@ -331,7 +331,12 @@ escaped as the hydration data is), and, after `hydrate()`, the router and its co
 bridge is also the `observe` function of `hydrate()` ([Decision 0033]): the engine reports each navigation (from, to,
 `link`, `history` or `revalidate`, then `committed`, `interrupted` or `redirected`) and the loader of each route of
 it (server or browser, the duration of a loader of the browser, `data`, `error`, `redirect` or `kept`) into the event
-log. The first load reports only the loaders it runs. Every call
+log. The first load reports only the loaders it runs. For the Timeline tab (RFC-0019, ticket 13) the engine also
+reports when the lazy module of each route of a navigation loaded (`modules`, on the navigation event) and each prefetch that has
+data to ask for (`prefetch`); the data strategy reports the data request it read, decoded, with its status and its
+headers (`data-request`), so that the devtools never send it again; and `RouterProvider`, given the same `observe`
+function, reports when a `Pending` showed (`pending`) and how long React took to commit a new page (`render`). A type
+of event is added without a new version of the bridge: the devtools ignore a type they do not know. Every call
 from the application to the bridge goes through `withBridge()`: without a bridge it does nothing, and a failure of the
 bridge stays in the console.
 

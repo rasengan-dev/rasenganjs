@@ -19,7 +19,7 @@ One ticket, one commit. Update a ticket's line when it starts and when it ends.
 | [10]   | The panel, the Errors tab and the preferences                      | 07         | Done  |
 | [11]   | The Route tab                                                      | 08, 09, 10 | Done  |
 | [12]   | The `devtools` setting, production checks and public documentation | 11         | Done  |
-| [13]   | The Timeline tab                                                   | 12         | To do |
+| [13]   | The Timeline tab                                                   | 12         | Done  |
 | [14]   | The SEO tab                                                        | 12         | To do |
 | [15]   | Experiment: link a route to the elements it renders                | 12         | To do |
 

@@ -301,9 +301,21 @@ describe('the Route tab', () => {
         new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })
       );
     });
+    const timeline = ui.panel()!.querySelector('#rdt-tab-timeline')!;
+    expect(timeline.getAttribute('aria-selected')).toBe('true');
+    expect(ui.focused()).toBe(timeline);
+
+    // Round: left from the first tab goes to the last
+    const press = (key: string) =>
+      act(() => {
+        ui.focused()!.dispatchEvent(
+          new KeyboardEvent('keydown', { key, bubbles: true })
+        );
+      });
+    press('ArrowLeft');
+    press('ArrowLeft');
     const errors = ui.panel()!.querySelector('#rdt-tab-errors')!;
     expect(errors.getAttribute('aria-selected')).toBe('true');
-    expect(ui.focused()).toBe(errors);
   });
 
   it('changes the width of the route tree, and keeps it', () => {

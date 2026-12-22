@@ -79,7 +79,10 @@ function loader(
 
 function request(details: Partial<DataRequest> = {}): DataRequest {
   return {
+    url: 'http://localhost/squad/Kaede.data',
     pathname: '/squad/Kaede.data',
+    size: 120,
+    decodedSize: 300,
     start: 10_010,
     end: 10_720,
     initiator: 'fetch',

@@ -64,7 +64,8 @@ closes by itself once the errors it shows are fixed. **Open in panel** closes it
 
 The panel docks at the bottom of the page, or at the top. Drag its edge to change its height, or focus the edge and
 press the arrow keys (with Shift, four times as far; Home and End for the smallest and the largest). `Escape` or the
-close button closes it, and the focus goes back where it was. The left and right arrow keys move between its tabs.
+close button closes it, and the focus goes back where it was. The left and right arrow keys move between its tabs
+(Route, Timeline, Errors), round.
 
 **Route** answers what matched, what each loader returned, how long it took and where it ran:
 
@@ -89,6 +90,20 @@ The data is shown as text, never as HTML, one level at a time: a level is read w
 once. Dates, `Map`, `Set`, `BigInt`, errors, cycles and promises (pending, resolved or rejected, as React read them)
 show as such. A getter is never called, and neither is the `then()` of a promise, which would hide its rejection from
 the application.
+
+**Timeline** answers what happened over time. At the left, the navigations, the prefetches and the first page, the
+newest first, with how each ended: its duration, `Interrupted`, `Redirected to` the path it went to, `Failed` with the
+status of its data request, or `Not found`. At the right, the bars of the one selected, on one scale: one `GET`
+bar by route module (`modules` of the navigation event, named by the address the browser asked for, or the file of the
+route; a long path loses its start, the whole shows on hover), the data request, the server loaders inside it (placed at its start and
+striped, their exact start unknown; their duration from `Server-Timing`), the browser loaders, and the render of the
+page (the `render` event of `RouterProvider`). A sentence names what set the length of the navigation, and when its
+`Pending` showed (the `pending` event). The request opens on its response as the router decoded it (the
+`data-request` event, sent by the data strategy): status, headers, size (from the performance entry) and data, in the
+data viewer. The devtools never send it again. **Replay** navigates to the same path again, or revalidates. **Pause**
+freezes the list; **Clear** hides what came before, the event log of the bridge being shared with the other tabs. A
+prefetch says what it asked for, whether the browser got an answer, and whether the navigation that followed read it
+from the cache.
 
 **Errors** lists the errors, the newest first, with their kind, their file and how many times they happened. The
 arrow keys move through the list. The error selected shows as in the popup, with its actions:

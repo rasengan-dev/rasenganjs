@@ -31,6 +31,9 @@ export function maxPanelHeight(): number {
   return Math.max(MIN_PANEL_HEIGHT, Math.round(viewport * 0.85));
 }
 
+/** The tabs, in the order of the header. */
+const TAB_ORDER: readonly PanelTab[] = ['route', 'timeline', 'errors'];
+
 /** The height within its bounds. */
 export function clampHeight(height: number): number {
   return Math.min(
@@ -138,11 +141,14 @@ export function Panel({
     onClose();
   };
 
-  // The arrow keys move between the tabs, and select the one they reach
+  // The arrow keys move between the tabs, round, and select the one they reach
   const onTabsKey = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
-    const next: PanelTab = tab === 'errors' ? 'route' : 'errors';
+    const index = Math.max(0, TAB_ORDER.indexOf(tab));
+    const step = event.key === 'ArrowRight' ? 1 : -1;
+    const next =
+      TAB_ORDER[(index + step + TAB_ORDER.length) % TAB_ORDER.length]!;
     onTab(next);
     panel.current
       ?.querySelector<HTMLElement>(`#rdt-tab-${next}`)
@@ -196,10 +202,22 @@ export function Panel({
             className="rdt-tab"
             aria-selected={tab === 'route'}
             aria-controls="rdt-tabpanel"
-            tabIndex={tab === 'errors' ? -1 : 0}
+            tabIndex={tab === 'route' || tab === 'preferences' ? 0 : -1}
             onClick={() => onTab('route')}
           >
             Route
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="rdt-tab-timeline"
+            className="rdt-tab"
+            aria-selected={tab === 'timeline'}
+            aria-controls="rdt-tabpanel"
+            tabIndex={tab === 'timeline' ? 0 : -1}
+            onClick={() => onTab('timeline')}
+          >
+            Timeline
           </button>
           <button
             type="button"

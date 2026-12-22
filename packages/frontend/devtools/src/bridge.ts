@@ -67,6 +67,11 @@ export interface NavigationEvent {
   readonly to: string;
   readonly trigger: 'link' | 'history' | 'revalidate';
   readonly outcome: 'committed' | 'interrupted' | 'redirected';
+  /**
+   * When the lazy modules of its routes loaded, in milliseconds from its
+   * start. Absent when it loaded none.
+   */
+  readonly modules?: readonly ModuleSpan[];
 }
 
 /** What the loader of one route did in a navigation. */
@@ -93,7 +98,74 @@ export interface NotFoundEvent {
   readonly routeId?: string;
 }
 
-export type DevtoolsEvent = NavigationEvent | LoaderEvent | NotFoundEvent;
+/** The lazy module of a route, loaded by a navigation. */
+export interface ModuleSpan {
+  readonly routeId: string;
+  /** In milliseconds from the start of the navigation. */
+  readonly start: number;
+  readonly duration: number;
+}
+
+/** The router found data to prefetch: the URL of its data request. */
+export interface PrefetchEvent {
+  readonly type: 'prefetch';
+  readonly time: number;
+  /** The path it prefetches, with its search and hash. */
+  readonly to: string;
+  readonly url: string;
+}
+
+/**
+ * The data request of a navigation, as the router read and decoded it: the
+ * devtools never send it again.
+ */
+export interface DataRequestEvent {
+  readonly type: 'data-request';
+  /** When it was sent, in milliseconds since 1970. */
+  readonly time: number;
+  /** In milliseconds, until its first line was decoded. */
+  readonly duration: number;
+  readonly url: string;
+  readonly status: number;
+  readonly statusText: string;
+  readonly headers: readonly (readonly [string, string])[];
+  /** `error`: not an answer of the router; the value is its text. */
+  readonly outcome: 'data' | 'redirect' | 'error';
+  readonly value: unknown;
+}
+
+/** The page of a navigation rendered: from the new state to the commit. */
+export interface RenderEvent {
+  readonly type: 'render';
+  readonly time: number;
+  readonly duration: number;
+  /** The path rendered, with its search and hash. */
+  readonly location: string;
+}
+
+/** The `Pending` of a route showed, its navigation still running. */
+export interface PendingEvent {
+  readonly type: 'pending';
+  readonly time: number;
+  readonly routeId: string;
+  /** The delay it waited, in milliseconds. */
+  readonly delay: number;
+  /** The path the navigation goes to. */
+  readonly location: string;
+}
+
+/**
+ * What the bridge records. A type may be added without a new version of the
+ * contract: the devtools ignore a type they do not know.
+ */
+export type DevtoolsEvent =
+  | NavigationEvent
+  | LoaderEvent
+  | NotFoundEvent
+  | PrefetchEvent
+  | DataRequestEvent
+  | RenderEvent
+  | PendingEvent;
 
 export interface EventLog {
   /** The last events, from the oldest to the latest. A new array on each change. */

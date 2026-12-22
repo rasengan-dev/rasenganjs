@@ -12,5 +12,10 @@ export type {
   LoaderEvent,
   NavigationEvent,
   NotFoundEvent,
+  PrefetchEvent,
+  ModuleSpan,
+  DataRequestEvent,
+  RenderEvent,
+  PendingEvent,
 } from './bridge.js';
 export { mountDevtools, type MountOptions } from './mount.js';

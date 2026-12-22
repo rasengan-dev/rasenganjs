@@ -51,6 +51,7 @@ export async function hydrate(
     observe: options.observe,
     dataStrategy: createDataStrategy({
       static: options.static ?? isStaticBuild(window),
+      observe: options.observe,
     }),
   });
 }

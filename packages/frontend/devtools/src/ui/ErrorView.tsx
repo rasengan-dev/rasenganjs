@@ -52,6 +52,7 @@ export function Icon({ path }: { path: string }) {
 export const ICONS = {
   previous: 'M10 4L6 8l4 4',
   next: 'M6 4l4 4-4 4',
+  down: 'M4 6l4 4 4-4',
   close: 'M4 4l8 8M12 4l-8 8',
   open: 'M6 3H3v10h10v-3M9 3h4v4M13 3L7.5 8.5',
   retry: 'M13 8a5 5 0 1 1-1.5-3.5M13 2.5v3h-3',
@@ -61,6 +62,8 @@ export const ICONS = {
   panel:
     'M2 4a1.5 1.5 0 0 1 1.5-1.5h9A1.5 1.5 0 0 1 14 4v8a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 12zM2 9.5h12',
   clear: 'M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5',
+  pause: 'M5.5 3.5v9M10.5 3.5v9',
+  resume: 'M5 3.5l7 4.5-7 4.5z',
   preferences:
     'M2 5h7M13 5h1M2 11h1M7 11h7M11 3a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM5 9a2 2 0 1 1 0 4 2 2 0 0 1 0-4z',
 };

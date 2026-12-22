@@ -68,6 +68,21 @@ The Route tab answers what matched, what each loader returned, how long it took 
 The time of a loader on the server comes from the `Server-Timing` header that the development server adds to the
 document and to the data of each navigation. A production server does not send it.
 
+### Timeline
+
+The Timeline tab answers what happened over time:
+
+- **At the left**, the navigations, the prefetches and the first page, the newest first, with how each ended: its
+  duration, `Interrupted`, `Redirected to` the next path, `Failed` with the status of its data request, or `Not found`.
+- **At the right**, the bars of the one you select: one `GET` bar for each route module the
+  navigation loaded, named by its address, the data request, the loaders inside
+  it (a server loader is drawn from the start of its request, because the browser cannot know its exact start), the
+  loaders of the browser, and the render of the page. A sentence names the loader that set the length of the
+  navigation, and when its `Pending` showed.
+- **The data request** opens on its response, as the router decoded it: its status, its headers, its size and its
+  data. The devtools never send it again.
+- **Replay** runs the same navigation again. **Pause** freezes the list while you read it, and **Clear** empties it.
+
 ### Errors
 
 The Errors tab lists the errors, the newest first, with their file and how many times they happened. The error you

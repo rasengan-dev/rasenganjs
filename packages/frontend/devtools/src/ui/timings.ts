@@ -8,6 +8,8 @@
 
 /** A data request the browser made, or read from its cache. */
 export interface DataRequest {
+  /** The whole address, search included. */
+  readonly url: string;
   /** The path of the request, `/squad/Kaede.data`. */
   readonly pathname: string;
   /** When it started and ended, in milliseconds since 1970. */
@@ -22,6 +24,9 @@ export interface DataRequest {
   readonly fromCache: boolean;
   /** The duration of each loader, in milliseconds, by route identifier. */
   readonly loaders: ReadonlyMap<string, number>;
+  /** The size of the body as sent, and once decompressed, in bytes. */
+  readonly size: number;
+  readonly decodedSize: number;
 }
 
 /** What `Server-Timing` gives for one entry, as the browser exposes it. */
@@ -71,6 +76,7 @@ export function toDataRequest(
   if (!url.pathname.endsWith('.data')) return null;
   const deliveryType = (entry as { deliveryType?: string }).deliveryType;
   return {
+    url: url.href,
     pathname: url.pathname,
     start: timeOrigin + entry.startTime,
     end: timeOrigin + entry.responseEnd,
@@ -80,6 +86,8 @@ export function toDataRequest(
       deliveryType === 'cache' ||
       (entry.transferSize === 0 && entry.decodedBodySize > 0),
     loaders: loaderTimings(entry.serverTiming),
+    size: entry.encodedBodySize ?? 0,
+    decodedSize: entry.decodedBodySize ?? 0,
   };
 }
 

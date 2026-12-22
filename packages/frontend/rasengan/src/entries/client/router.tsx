@@ -84,6 +84,8 @@ export async function createClientRouter(
       router={router}
       onError={devMode ? showInDevtools : undefined}
       onRouteRendered={devMode ? renderedInDevtools : undefined}
+      // When `Pending` shows and how long the page takes to render (RFC-0019, ticket 13)
+      observe={devMode ? recordInDevtools : undefined}
     />
   );
   return { router, Component };

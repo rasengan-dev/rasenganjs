@@ -2,6 +2,8 @@
 
 ### Changes
 
+- **rasengan:** in development, `RouterProvider` reports to the devtools when a `Pending` shows and how long a page
+  takes to render, and the data strategy reports each data request it read (RFC-0019, ticket 13).
 - **rasengan:** the `devtools` setting of `rasengan.config.js`, on by default. With `false`, the floating button and
   the panel are gone, and the popup still opens for blocking errors. A test builds a playground in the three rendering
   modes and checks that production has no code of the devtools and no `Server-Timing` header (RFC-0019, ticket 12).

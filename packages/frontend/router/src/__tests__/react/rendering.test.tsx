@@ -22,6 +22,7 @@ import {
   useRouteLoaderData,
   type ReactRoute,
 } from '../../react.js';
+import type { RouterEvent } from '../../client/router.js';
 import { act, createDeferred, flush, renderRoutes } from './render.js';
 
 afterEach(() => {
@@ -545,6 +546,36 @@ describe('Pending', () => {
     act(() => void t.router.navigate('/slow'));
     act(() => vi.advanceTimersByTime(0));
     expect(t.text()).toBe('RootLoading slow');
+  });
+
+  it('reports when Pending showed, then when the page rendered (RFC-0019, ticket 13)', async () => {
+    vi.useFakeTimers();
+    const deferred = createDeferred();
+    const events: RouterEvent[] = [];
+    const t = renderRoutes(
+      pendingRoutes(() => deferred.promise),
+      {},
+      { observe: (event) => events.push(event) }
+    );
+    act(() => void t.router.navigate('/slow?tab=1'));
+    act(() => vi.advanceTimersByTime(DEFAULT_PENDING_DELAY));
+    expect(events).toEqual([
+      expect.objectContaining({
+        type: 'pending',
+        routeId: 'slow',
+        delay: DEFAULT_PENDING_DELAY,
+        location: '/slow?tab=1',
+      }),
+    ]);
+
+    deferred.resolve('DONE');
+    await flush();
+    expect(t.text()).toBe('RootSlow:DONE');
+    expect(events.map((event) => event.type)).toEqual(['pending', 'render']);
+    const render = events[1] as Extract<RouterEvent, { type: 'render' }>;
+    expect(render.location).toBe('/slow?tab=1');
+    expect(render.duration).toBeGreaterThanOrEqual(0);
+    expect(render.time).toBeTypeOf('number');
   });
 
   it('uses the delay of the provider', async () => {

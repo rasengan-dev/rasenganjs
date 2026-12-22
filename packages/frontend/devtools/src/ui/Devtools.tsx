@@ -29,6 +29,7 @@ import {
 import { PreferencesTab } from './PreferencesTab.js';
 import { isTyping, matchesShortcut } from './shortcut.js';
 import { RouteTab } from './RouteTab.js';
+import { TimelineTab } from './TimelineTab.js';
 import { useBusy, useErrors } from './store.js';
 import { watchDataRequests } from './timings.js';
 
@@ -184,6 +185,8 @@ export function Devtools({
               treeWidth={preferences.routeTreeWidth}
               onTreeWidth={(routeTreeWidth) => update({ routeTreeWidth })}
             />
+          ) : preferences.tab === 'timeline' ? (
+            <TimelineTab bridge={bridge} />
           ) : preferences.tab === 'preferences' ? (
             <PreferencesTab
               preferences={preferences}
