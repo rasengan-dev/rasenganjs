@@ -46,6 +46,19 @@ export function createStaticRouter(
 ): Router<ReactRoute> {
   const byId = indexRoutes(routes);
 
+  const stateMatches = matches.map((match): RouteMatch<ReactRoute> => {
+    const route = byId.get(match.route.id);
+    if (!route) {
+      throw new Error(`No route "${match.route.id}" in the route tree`);
+    }
+    return {
+      route,
+      params: match.params,
+      pathname: match.pathname,
+      pathnameBase: match.pathnameBase,
+    };
+  });
+
   const state: RouterState<ReactRoute> = {
     historyAction: 'POP',
     location: {
@@ -55,19 +68,16 @@ export function createStaticRouter(
       state: null,
       key: 'default',
     },
-    matches: matches.map((match): RouteMatch<ReactRoute> => {
-      const route = byId.get(match.route.id);
-      if (!route) {
-        throw new Error(`No route "${match.route.id}" in the route tree`);
-      }
-      return {
-        route,
-        params: match.params,
-        pathname: match.pathname,
-        pathnameBase: match.pathnameBase,
-      };
-    }),
-    initialized: true,
+    matches: stateMatches,
+    // A route with a loader and no data (a client loader that runs after
+    // hydration, RFC-0020 ticket 04) renders its `Pending`, as the browser
+    // does until its first load ends
+    initialized: !stateMatches.some(
+      ({ route }) =>
+        route.loader &&
+        !Object.hasOwn(loaderData, route.id) &&
+        (!errors || errors[route.id] === undefined)
+    ),
     loaderData,
     errors,
     navigation: IDLE_NAVIGATION,

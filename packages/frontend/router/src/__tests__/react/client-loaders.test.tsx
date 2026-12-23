@@ -88,11 +88,14 @@ async function visit(
   container.innerHTML = html!;
   document.body.replaceChildren(container);
 
+  const recovered: unknown[] = [];
   const router = await hydrate(await app(true), options);
   await act(async () => {
-    root = hydrateRoot(container, <RouterProvider router={router} />);
+    root = hydrateRoot(container, <RouterProvider router={router} />, {
+      onRecoverableError: (error) => recovered.push(error),
+    });
   });
-  return { container, router };
+  return { container, router, html: html!, recovered };
 }
 
 /** Follows the link to `/users/2`, and waits until `text` shows. */
@@ -266,32 +269,73 @@ describe('clientLoader on the first load', () => {
     expect(requests).toEqual([]);
   });
 
-  // Ticket 04
-  it.fails(
-    'runs once after hydration with hydrate, and reads the hydration data',
-    async () => {
-      const clientLoader = Object.assign(
-        vi.fn(async ({ serverLoader }: any) => {
-          const { props } = await serverLoader();
-          return { props: { name: `${props.name} (client)` } };
-        }),
-        { hydrate: true }
-      );
-      const app = fileApp({
-        server: { loader: serverLoader, clientLoader },
-        browser: { ...SERVER_MARK, clientLoader },
-      });
+  it('runs once after hydration with hydrate, and reads the hydration data', async () => {
+    const clientLoader = Object.assign(
+      vi.fn(async ({ serverLoader }: any) => {
+        const { props } = await serverLoader();
+        return { props: { name: `${props.name} (client)` } };
+      }),
+      { hydrate: true }
+    );
+    const app = fileApp({
+      server: { loader: serverLoader, clientLoader },
+      browser: { ...SERVER_MARK, clientLoader },
+    });
 
-      const { container } = await visit('/users/1', app);
-      await vi.waitFor(async () => {
-        await flush();
-        expect(container.textContent).toContain('Name: User1 (client)');
-      });
+    const { container } = await visit('/users/1', app);
+    await vi.waitFor(async () => {
+      await flush();
+      expect(container.textContent).toContain('Name: User1 (client)');
+    });
 
-      expect(clientLoader).toHaveBeenCalledTimes(1);
-      expect(requests).toEqual([]);
-    }
-  );
+    expect(clientLoader).toHaveBeenCalledTimes(1);
+    expect(requests).toEqual([]);
+  });
+});
+
+describe('a route with a clientLoader and no loader, on the first load', () => {
+  it('renders its Pending on the server, then the data of its client loader, without a mismatch', async () => {
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const clientLoader = vi.fn(async ({ params }: any) => {
+      await held;
+      return { props: { name: `Client${params.id}` } };
+    });
+    const module = {
+      clientLoader,
+      Pending: () => <p>Loading the user</p>,
+    };
+    const app = fileApp({ server: module, browser: module });
+
+    const { html, container, recovered } = await visit('/users/1', app);
+
+    expect(html).toContain('Loading the user');
+    expect(html).not.toContain('Name:');
+    expect(container.textContent).toContain('Loading the user');
+
+    release();
+    await vi.waitFor(async () => {
+      await flush();
+      expect(container.textContent).toContain('Name: Client1');
+    });
+    expect(clientLoader).toHaveBeenCalledTimes(1);
+    expect(recovered).toEqual([]);
+    expect(requests).toEqual([]);
+  });
+
+  it('is left out of the hydration data and of a data request', async () => {
+    const clientLoader = () => ({ props: { name: 'Client' } });
+    const app = fileApp({
+      server: { clientLoader },
+      browser: { clientLoader },
+    });
+    await visit('/users/1', app);
+
+    const response = await globalThis.fetch('/users/1.data');
+    const { decode } = await import('../../turbo-stream.js');
+    const { value } = await decode(response.body!);
+    expect(Object.keys(value as object)).not.toContain('users/[id]');
+  });
 });
 
 describe('configuration-based routing', () => {

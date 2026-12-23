@@ -99,7 +99,11 @@ function clientLoaderOf(
   serverLoader: boolean
 ): ClientLoaderFunction {
   const run = clientLoader as unknown as (args: object) => unknown;
-  return ({ params, request, serverLoader: fromServer }) =>
+  const loader: ClientLoaderFunction = ({
+    params,
+    request,
+    serverLoader: fromServer,
+  }) =>
     loadRouteData(
       {
         ...source,
@@ -122,6 +126,9 @@ function clientLoaderOf(
       },
       { params, request }
     );
+  // Run right after hydration, even with data from the server (ticket 04)
+  if (clientLoader.hydrate === true) loader.hydrate = true;
+  return loader;
 }
 
 /**

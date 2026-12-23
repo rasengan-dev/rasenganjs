@@ -23,7 +23,8 @@ export const loader = defineLoader(async (args) => {
 });
 
 // A client loader (RFC-0020): a member file read once comes from this cache,
-// without a data request, until the page reloads
+// without a data request, until the page reloads. With `hydrate`, the file the
+// server rendered goes into the cache too, from the hydration data
 type MemberFile = Awaited<
   ReturnType<ClientLoaderArgs<typeof loader>['serverLoader']>
 >;
@@ -41,6 +42,7 @@ export const clientLoader = defineClientLoader<typeof loader>(
     return file;
   }
 );
+clientLoader.hydrate = true;
 
 export const ErrorBoundary = RouteError;
 
