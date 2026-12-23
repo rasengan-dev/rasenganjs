@@ -14,7 +14,12 @@ import {
   type LayoutComponent,
   type PageComponent,
 } from '../../index.js';
-import { hydrate, markServerLoader } from '../../client.js';
+import {
+  hydrate,
+  markServerLoader,
+  type HydrateOptions,
+  type RouterEvent,
+} from '../../client.js';
 import { pages } from '../../server.js';
 import {
   createReactRoutes,
@@ -40,7 +45,8 @@ let root: Root | undefined;
  */
 async function visit(
   path: string,
-  app: (browser: boolean) => Promise<RouterComponent>
+  app: (browser: boolean) => Promise<RouterComponent>,
+  options?: HydrateOptions
 ) {
   const handler = pages({
     build: { router: await app(false) },
@@ -82,7 +88,7 @@ async function visit(
   container.innerHTML = html!;
   document.body.replaceChildren(container);
 
-  const router = await hydrate(await app(true));
+  const router = await hydrate(await app(true), options);
   await act(async () => {
     root = hydrateRoot(container, <RouterProvider router={router} />);
   });
@@ -150,45 +156,98 @@ afterEach(async () => {
 });
 
 describe('clientLoader on a client navigation', () => {
-  // Ticket 03
-  it.fails(
-    'runs in the browser, and sends no data request for its route',
-    async () => {
-      const clientLoader = vi.fn(({ params }: any) => ({
-        props: { name: `Client${params.id}` },
-      }));
-      const app = fileApp({
-        server: { clientLoader },
-        browser: { clientLoader },
-      });
+  it('runs in the browser, and sends no data request for its route', async () => {
+    const clientLoader = vi.fn(({ params }: any) => ({
+      props: { name: `Client${params.id}` },
+    }));
+    const app = fileApp({
+      server: { clientLoader },
+      browser: { clientLoader },
+    });
 
-      const { container } = await visit('/', app);
-      await navigate(container, 'Name: Client2');
+    const { container } = await visit('/', app);
+    await navigate(container, 'Name: Client2');
 
-      expect(clientLoader).toHaveBeenCalledTimes(1);
-      expect(requests).toEqual([]);
-    }
-  );
+    expect(clientLoader).toHaveBeenCalledTimes(1);
+    expect(requests).toEqual([]);
+  });
 
-  // Ticket 03
-  it.fails(
-    'gets the data of the route loader through serverLoader()',
-    async () => {
-      const clientLoader = async ({ serverLoader }: any) => {
-        const { props } = await serverLoader();
-        return { props: { name: `${props.name} (cached)` } };
-      };
-      const app = fileApp({
-        server: { loader: serverLoader, clientLoader },
-        browser: { ...SERVER_MARK, clientLoader },
-      });
+  it('gets the data of the route loader through serverLoader()', async () => {
+    const clientLoader = async ({ serverLoader }: any) => {
+      const { props } = await serverLoader();
+      return { props: { name: `${props.name} (cached)` } };
+    };
+    const app = fileApp({
+      server: { loader: serverLoader, clientLoader },
+      browser: { ...SERVER_MARK, clientLoader },
+    });
 
-      const { container } = await visit('/', app);
-      await navigate(container, 'Name: User2 (cached)');
+    const { container } = await visit('/', app);
+    await navigate(container, 'Name: User2 (cached)');
 
-      expect(requests).toEqual(['/users/2.data?_routes=users/[id]']);
-    }
-  );
+    expect(requests).toEqual(['/users/2.data?_routes=users/[id]']);
+  });
+});
+
+describe('clientLoader on a client navigation, its other results', () => {
+  it('gives the route the meta it returns', async () => {
+    const clientLoader = () => ({
+      props: { name: 'Client' },
+      meta: { title: 'Client title', description: 'd' },
+    });
+    const app = fileApp({
+      server: { loader: serverLoader, clientLoader },
+      browser: { ...SERVER_MARK, clientLoader },
+    });
+
+    const { container } = await visit('/', app);
+    await navigate(container, 'Name: Client');
+
+    await vi.waitFor(() => expect(document.title).toBe('Client title'));
+  });
+
+  it('throws a message naming the file when serverLoader() has no server loader', async () => {
+    const clientLoader = async ({ serverLoader }: any) => serverLoader();
+    const app = fileApp({
+      server: { clientLoader },
+      browser: { clientLoader },
+    });
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const { router, container } = await visit('/', app);
+    await act(async () =>
+      container.querySelector<HTMLAnchorElement>('a[href="/users/2"]')!.click()
+    );
+    await vi.waitFor(() => {
+      const error = Object.values(router.state.errors ?? {})[0] as Error;
+      expect(error?.message).toContain('users/[id].page.tsx');
+      expect(error?.message).toContain('has no server loader');
+    });
+    errors.mockRestore();
+  });
+
+  it('reports the client loader in the browser, and the data request of serverLoader()', async () => {
+    const events: RouterEvent[] = [];
+    const clientLoader = async ({ serverLoader }: any) => serverLoader();
+    const app = fileApp({
+      server: { loader: serverLoader, clientLoader },
+      browser: { ...SERVER_MARK, clientLoader },
+    });
+
+    const { container } = await visit('/', app, {
+      observe: (event) => events.push(event),
+    });
+    await navigate(container, 'Name: User2');
+
+    await vi.waitFor(() =>
+      expect(
+        events.find((e) => e.type === 'loader' && e.routeId === 'users/[id]')
+      ).toMatchObject({ runsOn: 'browser', outcome: 'data' })
+    );
+    expect(events.find((e) => e.type === 'data-request')).toMatchObject({
+      url: expect.stringContaining('_routes=users'),
+    });
+  });
 });
 
 describe('clientLoader on the first load', () => {

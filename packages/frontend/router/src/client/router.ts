@@ -62,6 +62,12 @@ import {
 export interface LoaderFunctionArgs {
   request: Request;
   params: Params;
+  /**
+   * The data of the route's server loader, given by the data strategy to a
+   * loader that runs in the browser (RFC-0020, ticket 03): a client loader
+   * calls it when it wants the server data.
+   */
+  serverLoader?: () => Promise<unknown>;
 }
 
 /**
@@ -1130,12 +1136,18 @@ export function createRouter<Route extends ClientRoute>(
         // data strategy asks the server for is never called here
         let time = 0;
         let begin: number | undefined;
-        const handler = () => {
+        // The data strategy may give the loader more arguments: the
+        // `serverLoader()` of a client loader (RFC-0020, ticket 03)
+        const handler = (extra?: unknown) => {
           if (timings) {
             time = Date.now();
             begin = performance.now();
           }
-          return loader({ request, params: routeMatch.params });
+          return loader({
+            ...(extra as Partial<LoaderFunctionArgs> | undefined),
+            request,
+            params: routeMatch.params,
+          });
         };
         const measured = () => {
           if (timings && begin !== undefined) {

@@ -48,6 +48,33 @@ request. Its `serverLoader()` fetches the route's server data when it is called.
 
 - `docs/architecture.md`, section 3.3: client loaders in the data strategy.
 
+## Differences from the plan
+
+Recorded when the ticket was done, for follow-up.
+
+- **The engine's `handler` takes extra arguments**: the data strategy calls `handler({ serverLoader })` for the
+  routes it does not ask the server for. `LoaderFunctionArgs` gains `serverLoader?`. Every browser loader receives
+  it; only the client loader built by `loadRoute()` uses it.
+- **`serverLoader()` without a server loader** throws `missingServerLoaderMessage()` (in
+  `react/rasengan/routes.tsx`), which names the file. Without the data strategy of the browser engine (a router
+  created by hand), `serverLoader()` throws too.
+- **Prefetch on hover ignores client loader routes**: the prefetch only asks for marked routes, and a route with a
+  client loader is not marked. Nothing is prefetched for it, which matches the rule that the client loader decides.
+- **The playground**: `squad/[name]` of `rasengan-router-demo` gains a client loader that caches each member file.
+
+Checks:
+
+- Tests: `client-loaders.test.tsx` (navigation, `serverLoader()`, `meta`, the missing server loader, the observer)
+  and four tests of `serverLoader()` in `data-strategy.test.ts` (its own request next to the shared one, nothing
+  until it is called, one static file per navigation, redirects and errors).
+- In `rasengan dev`, on `rasengan-router-demo`: opening Kaede, then Ren, then Kaede again sends
+  `/squad/Kaede.data?_routes=squad/[name]` and `/squad/Ren.data?_routes=squad/[name]`, and nothing for the second
+  visit; the title comes from the cached `meta`. The server logs show the same two requests.
+- The devtools Timeline tab shows `/squad/Kaede` (776 milliseconds), `/squad/Ren` (708 milliseconds), then
+  `/squad/Kaede` again (1 millisecond), with `squad/[name]` at "0 ms, browser"; the Route tab says "Ran in the
+  browser". The panel first did not mount: the playground's `.rasengan/deps/` held a copy of `@rasenganjs/devtools`
+  made while the package was a placeholder. Deleting the folder fixed it; `docs/running/developing.md` now says so.
+
 ## Commit
 
 `feat(router): run client loaders on navigation`

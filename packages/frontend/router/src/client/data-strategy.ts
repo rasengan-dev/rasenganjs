@@ -1,8 +1,10 @@
 // Data requests from the browser (RFC-0018, section 6, Decision 0027, ticket
 // 09): the data strategy of the browser engine. Among the routes to load, those
 // whose loader runs on the server share one data request,
-// `<path>.data?_routes=...`; the other routes (an isomorphic `Page.loader`, a
-// route without a loader) keep running their loader in the browser.
+// `<path>.data?_routes=...`; the other routes (a client loader, an isomorphic
+// `Page.loader`, a route without a loader) keep running their loader in the
+// browser. A client loader gets the data of its route's server loader through
+// `serverLoader()` (RFC-0020, ticket 03, Decision 0035).
 // Adapted from React Router 8.5.5
 // (packages/react-router/lib/dom/ssr/single-fetch.tsx,
 // singleFetchLoaderNavigationStrategy, fetchAndDecodeViaTurboStream and
@@ -133,7 +135,8 @@ function deferred(): Deferred {
  * answers gives each route its data or its error. A redirect (202) becomes the
  * redirect of each of these routes; a response without `X-Rasengan-Data` (a
  * proxy, a content delivery network) becomes a route error response with its
- * status. The other routes run their loader in the browser.
+ * status. The other routes run their loader in the browser, with
+ * `serverLoader()` among its arguments.
  */
 export function createDataStrategy(
   options: DataStrategyOptions = {}
@@ -172,6 +175,20 @@ export function createDataStrategy(
       return answer;
     };
 
+    // The data of one route's server loader, for its client loader. A server
+    // answers a request of its own (`_routes=<id>`): the shared request was
+    // decided before the client loaders ran. A static site has one file for
+    // the page, fetched once for the navigation.
+    const fromServerFor = async (id: string): Promise<unknown> => {
+      const answer = await (staticBuild
+        ? ask()
+        : askServer(fetchData, request, [id], false, observe));
+      const value = unwrap(answer, id, toError, toRedirect);
+      // A redirect is thrown, like a `redirect()` a loader throws
+      if (answer.type === 'redirect') throw value;
+      return value;
+    };
+
     const results: Record<string, DataStrategyResult> = {};
 
     await Promise.all(
@@ -184,7 +201,9 @@ export function createDataStrategy(
             decided[index].resolve();
             await allDecided;
 
-            if (!fromServer) return handler();
+            if (!fromServer) {
+              return handler({ serverLoader: () => fromServerFor(id) });
+            }
             return unwrap(await ask(), id, toError, toRedirect);
           });
         } finally {

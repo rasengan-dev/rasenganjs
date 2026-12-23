@@ -9,7 +9,7 @@ One ticket, one commit. Update a ticket's line when it starts and when it ends.
 | ------ | ------------------------------------------------------------ | -------------- | ----- |
 | [01]   | Reproduce the gaps with tests                                | None           | Done  |
 | [02]   | `defineClientLoader()` and the `clientLoader` export         | 01             | Done  |
-| [03]   | Client loaders in navigations, and `serverLoader()`          | 02             | To do |
+| [03]   | Client loaders in navigations, and `serverLoader()`          | 02             | Done  |
 | [04]   | Client loaders on hydration                                  | 03             | To do |
 | [05]   | Single-page applications refuse server loaders               | 01             | To do |
 | [06]   | Single-page applications load with client loaders            | 03, 05         | To do |
