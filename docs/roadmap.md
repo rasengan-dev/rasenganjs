@@ -4,7 +4,7 @@
 > list of open questions**. A question that gets answered is removed from here and becomes a
 > [decision](decisions/README.md).
 >
-> Last updated: 2026-12-22.
+> Last updated: 2026-12-23.
 
 ## Where we are
 
@@ -39,6 +39,9 @@
    Errors tabs, an error popup, the `devtools` setting), and ships with the release of the new router. The second
    version has started with the Timeline and SEO tabs; what remains is listed in section 10 of the proposal, see
    [its tickets](tickets/rfc-0019/README.md).
+6. **Version 3 of the frontend framework.** The router of RFC-0018 (pull request #199) and the devtools of RFC-0019
+   (pull request #201) go into `rasengan` 3.0.0, released first as alphas and betas from `main`. Version 2 is
+   maintained on the `v2` branch ([Decision 0034](decisions/0034-main-is-the-next-major-version.md)).
 
 ## Open questions
 
@@ -86,3 +89,9 @@
   - Why it matters: elements or markers added to the page can break its layout or its hydration, and React 19.2 has no
     `ref` on a `Fragment`.
   - Comes from: RFC-0019. Its ticket 15 is an experiment on React's internal tree.
+  - Comes from: [experiment Q10](experiments/q10-react-server-components.md), which answers yes for Node.js.
+- **Q12.** How does the documentation site keep the 2.x documentation reachable once version 3 replaces it: a
+  `/v2` path on the same site, or a separate deployment built from the `v2` branch?
+  - Why it matters: users who stay on version 2 must still find its documentation, and the upgrade guide links to
+    it.
+  - Comes from: Decision 0034.

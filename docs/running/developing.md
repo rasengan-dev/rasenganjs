@@ -86,8 +86,8 @@ pnpm --filter "./packages/frontend/**" --no-bail run test
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on every pull request and on every push to `main`. It only checks the zones a change
-touches. A zone is a folder of `packages/`: `core`, `frontend`, `server` or `cli`.
+`.github/workflows/ci.yml` runs on every pull request and on every push to `main` or to a maintenance branch (`v2`).
+It only checks the zones a change touches. A zone is a folder of `packages/`: `core`, `frontend`, `server` or `cli`.
 
 - A change under `packages/frontend/`, `packages/server/` or `packages/cli/` checks that zone.
 - A change under `packages/core/` checks `core`, `frontend` and `server`, which both depend on it.

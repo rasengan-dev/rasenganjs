@@ -58,6 +58,7 @@ Do not write one for a choice that is easy to undo and affects one file.
 - [Decision 0031]: The devtools load on their own, in development only. Accepted, 2026-12-22.
 - [Decision 0032]: Only blocking errors open the popup. Accepted, 2026-12-22.
 - [Decision 0033]: The router reports what it does, without knowing who listens. Accepted, 2026-12-22.
+- [Decision 0034]: `main` holds the next major version, `v2` maintains the current one. Accepted, 2026-12-23.
 
 [Decision 0001]: 0001-futon-stays-http-only.md
 [Decision 0002]: 0002-file-uploads-in-futon.md
@@ -92,6 +93,7 @@ Do not write one for a choice that is easy to undo and affects one file.
 [Decision 0031]: 0031-devtools-load-on-their-own-in-development.md
 [Decision 0032]: 0032-only-blocking-errors-open-the-popup.md
 [Decision 0033]: 0033-the-router-reports-what-it-does.md
+[Decision 0034]: 0034-main-is-the-next-major-version.md
 
 ## Template
 
