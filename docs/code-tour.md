@@ -4,7 +4,7 @@
 > [design steps](design/README.md), the [decisions](decisions/README.md) and the [proposals](proposals/README.md).
 > The system as a whole is described in [architecture.md](architecture.md).
 >
-> Last updated: 2026-12-19.
+> Last updated: 2026-12-22.
 
 ## 1. The repository at a glance
 
@@ -17,7 +17,8 @@ rasenganjs/
 │   │   ├── ✅ futon                 the HTTP layer (@rasenganjs/futon): middleware, router, request, response
 │   │   └── ✅ runtime               runtime adapters (@rasenganjs/runtime): Node.js, Bun, workerd
 │   ├── frontend/                   the frontend framework and what extends it
-│   │   ├── ✅ rasengan              the frontend framework: Vite plugin, routing, server rendering, command line
+│   │   ├── ✅ rasengan              the frontend framework: Vite plugin, server rendering, command line
+│   │   ├── 🚧 router                the router of the frontend framework (@rasenganjs/router)
 │   │   ├── ✅ mdx                   MDX pages and their components (@rasenganjs/mdx)
 │   │   ├── 🚧 sitemap               sitemap generation after a frontend build
 │   │   ├── ✅ i18n                  internationalization
@@ -66,37 +67,178 @@ packages: it changes neither the npm name nor the release tag (see [releasing](r
 
 `packages/frontend/rasengan/src/`:
 
-- `index.ts`: The main export: the routing utilities and `defineConfig`.
+- `index.ts`: The main export: `defineConfig()` and the public interface of `@rasenganjs/router`, re-exported.
 - `plugin.ts`: The `rasengan/plugin` export: the `rasengan()` Vite plugin, `Adapters`, the default plugin list.
-- `server.ts`: The `rasengan/server` export: `createRequestHandler`, the routing guard, the API router middleware,
+- `server.ts`: The `rasengan/server` export: `createRequestHandler`, the API router middleware,
   and the whole Futon interface re-exported so applications do not depend on Futon directly.
 - `client.ts`: The `rasengan/client` export: `renderApp()`.
-- `cli/`: The `rasengan dev` and `rasengan build` commands. Both start a child Node process on a file from `dist/`.
+- `cli/`: The `rasengan dev` and `rasengan build` commands. Both start a child Node process on a file from `dist/`;
+  `rasengan build` waits for it and exits with its code.
 - `core/config/`: `defineConfig()`, the `AppConfig` type, module loading for server rendering, and
   `vite/defaults.ts`, which builds the full Vite configuration with its three environments.
-- `core/plugins/index.ts`: The Vite plugins: configuration, file-based router, file-based API routes, build
+- `core/plugins/index.ts`: The Vite plugins: configuration, file-based router, file-based API routes, the removal
+  of server exports from route modules in the client environment (`removeServerExports()` of the router), build
   information, Windows path fix, and the main `rasengan()` plugin that runs after the build.
 - `core/dynamic/`: `dynamicLoad()` and `lazyLoadPage()` for code splitting.
-- `routing/interfaces.tsx`: `RouterComponent`, the class every router is made of.
-- `routing/utils/`: `defineRouter()`, `defineRoutesGroup()`, `defineStaticPaths()`, `flatRoutes()` (pages from
-  files), `flatApiRoutes()` (API routes from files), `generateRoutes()` (`RouterComponent` to React Router routes)
-  and `generateMetadata()`.
-- `routing/components/`: The document template (`HeadComponent`, `BodyComponent`, `ScriptComponent`), the page
-  wrapper, the error boundary, the not-found page, links, scroll restoration.
-- `routing/providers/metadata.tsx`: Updates the document head on each client navigation.
-- `routing/error-overlay/`: The error overlay shown in development.
-- `entries/client/render.tsx`: `renderApp()`: hydration or first render in the browser.
+- `error-overlay/`: The error overlay shown in development. Its style sheet is copied to `dist/` by the build script.
+- `entries/template.tsx`: The components of the document template (`HeadComponent`, `BodyComponent`,
+  `ScriptComponent`) and `RootComponent`, which renders the router.
+- `entries/tree-position.tsx`: Keeps the `useId()` of the server in the browser. `RootElement` writes the position of
+  the root element in React's tree, `atServerPosition()` hydrates the application from that position.
+- `entries/client/`: `render.tsx`: `renderApp()`, hydration or first render in the browser. `router.tsx`:
+  `createClientRouter()`, which starts the router with `hydrate()` and gives its errors to the error overlay.
 - `entries/server/`: `TemplateLayout` (the full HTML document), `render()` (streaming or static), the error page.
-- `server/dev/`: The development server: Node HTTP server, Vite middleware, Futon application, request handlers.
-- `server/node/`: Production: `createRequestHandler()`, the routing guard, the API router middleware, static
-  generation (`pre-render.tsx`), rendering to a stream.
+- `server/dev/`: The development server: Node HTTP server, Vite middleware, Futon application. `server.ts` installs
+  `pages()` from `@rasenganjs/router/server` as the fallback, with the router and the render entry imported through
+  Vite's module runner on each request; `pages()` answers page and data requests. `handlers.tsx` keeps the shell
+  of a single-page application.
+- `server/node/`: Production: `createRequestHandler()`, which runs the redirects of the configuration, then
+  `pages()`; the API router middleware, static generation (`pre-render.tsx`: each path through
+  `pages().prerender()`, written as `index.html` and `.data` files, with `concretePaths()` and `dataFiles()` from
+  `utils.ts`), rendering to a stream.
+  `match-routes-guard.ts` keeps `createMatchRoutesGuard()`, deprecated, which only calls `next()`: `pages()` answers
+  404 itself.
+- `server/api/flat-api-routes.ts`: `flatApiRoutes()`, API routes from files, a Futon router
+  ([Decision 0013](decisions/0013-api-routes-build-a-futon-router.md)).
+- `server/pages/`: What `rasengan` gives `pages()`. `render.tsx`: `renderPage()`, the render function, on
+  `createStaticRouter()` and `RouterProvider`. `branch-metadata.ts`: the metadata of the matched routes.
+  `config-redirects.ts`: the redirects of the configuration, as a Futon middleware.
 - `server/build/`: Build options and the manifest reader that finds the assets of a page.
 - `server/runtime/`: Detection of the deployment platform from environment variables.
 - `scripts/`: `build-command.js`, run by `rasengan build`, and the generation of the `package.json` shipped with a
   build.
 
-`generate-routes.tsx` (about 840 lines) is the heart of the frontend framework: every page, layout, loader, metadata
-and error boundary goes through it.
+`packages/frontend/router/src/` (`@rasenganjs/router`) holds all the routing code of the frontend framework
+([RFC-0018](proposals/RFC-0018-Rasengan-Router.md), [Decision 0025](decisions/0025-rasengan-owns-its-router.md)).
+`rasengan` depends on it, never the reverse:
+
+- `index.ts`: The `@rasenganjs/router` export: the route model, route building, the compiled route tree and the
+  matcher.
+- `model/types.ts`: The types of pages, layouts, loaders and metadata (`PageComponent`, `LayoutComponent`,
+  `LoaderOptions`, `LoaderResponse`, `Metadata`, `RouterProps`).
+- `model/router-component.tsx`: `RouterComponent`, the class every router is made of.
+- `model/loader.ts`: Server loaders: `defineLoader()`, `LoaderArgs` (`params`, `request`, `context`),
+  `LoaderResult` and `PageProps<typeof loader>` (the props through `Serialize<T>`).
+- `model/route-error-response.ts`: `RouteErrorResponse`, the HTTP error a loader throws on purpose, and
+  `isRouteErrorResponse()`. `instanceof` recognizes an instance of another copy of the router, through a mark
+  shared with `Symbol.for`.
+- `model/data-protocol.ts`: The constants of the data protocol, shared by the server and the browser
+  (`X-Rasengan-Data`, `_routes`, the content type), the body of a redirect (`DataRedirect`) and `dataRequestUrl()`.
+- `model/default-layout.ts`: `DefaultLayout`, the layout of a router that declares none, and `isDefaultLayout()`.
+  It renders nothing: `createReactRoutes()` renders the child route in its place.
+- `building/`: `defineRouter()`, `defineRoutesGroup()`, `defineStaticPaths()`, `flatRoutes()` (pages from files,
+  with `normalizeSegment()` and `getPathSegments()`, which API routes use too) and `generateMetadata()`.
+  `compile-router.ts`: `compileRouter()` turns a `RouterComponent` into the route tree (`CompiledRoute`), each route
+  with its route identifier, its component or module, its metadata, its loader, and the `loaderComponent` of its
+  router as its default `Pending` (`pending`). `list-paths.ts`: `listPaths()`,
+  every concrete path of the tree (static generation, sitemap; `rasengan` keeps the name `getAllRoutesPath()`),
+  with `fillPath()`, which fills every dynamic segment of a path from one entry of `generatePaths()`.
+  `preload-matches.ts`: `preloadMatches()`, which loads the lazy routes of a matched branch before rendering.
+- `matcher/`: The page matcher ([Decision 0026](decisions/0026-pages-have-their-own-matcher.md)), pure, for the
+  server and the browser. `matcher.ts`: `createMatcher()` compiles a tree of `RouteTreeNode` once, then `match()`
+  returns the branch (each route with `params`, `pathname`, `pathnameBase`), ranked like React Router 8.5.5.
+  `paths.ts`: `matchPath()`, `generatePath()`, `resolvePath()`, `resolveTo()` (route-relative `..`). Both files are
+  adapted from React Router under its MIT license, kept in `THIRD_PARTY_NOTICES.md`, as are their tests in
+  `src/__tests__/matcher/`. `src/__tests__/building/playgrounds.test.ts` checks that every path of the file-based
+  playgrounds has a route.
+- `turbo-stream/`: The `@rasenganjs/router/turbo-stream` export
+  ([Decision 0027](decisions/0027-page-data-travels-in-turbo-stream.md)). `vendor/`: turbo-stream version 2, copied
+  from React Router 8.5.5 under its MIT license (notice in `THIRD_PARTY_NOTICES.md`), left out of Prettier so that it
+  stays comparable with its source; our changes are marked `Rasengan:`. `encode.ts`: `encode()`, with our plugins
+  (route error responses, errors sanitized when `sanitizeErrors` is on, class instances flattened, anything else
+  becomes `undefined`) and the time limit on pending promises. `decode.ts`: `decode()`, which rebuilds only the error
+  constructors of an allow list. `plugins.ts`: the plugin identifiers, part of the wire format. `serialize.ts`:
+  `Serialize<T>`, the type of data once it went through turbo-stream.
+- `loading/route-data.ts`: `loadRouteData()`, which runs the loader of a layout or a page and merges its metadata
+  with the component's (`mergeLoaderMetadata()`), and `notFoundMetadata`. `model/responses.ts`: `redirect()`,
+  `notFound()` and `isRedirectResponse()`, for loaders. `loading/route-module.ts`: `readRouteModule()`, which reads
+  a page or layout module of file-based routing: the `loader` export first, then `Page.loader` (deprecated, warned
+  once per file in development), an error that names the file when both exist, `headers`, `generatePaths`, and
+  `serverLoader`: whether the module declares a server loader (in the browser, the `SERVER_LOADER_EXPORT` marker
+  left by the client build).
+- `server/pages.ts`: `pages()`, the `@rasenganjs/router/server` export (RFC-0018, section 5): match, loaders in
+  parallel, redirects (checked by `resolveRedirectLocation()`: relative to the route, external only with a scheme,
+  other schemes refused), errors at the nearest error boundary with their status, sanitized by default, `headers`
+  merged from the root to the leaf, HEAD requests, then the render function it receives; a second render when
+  rendering throws, then a plain 500. A matcher per router, compiled on its first request. Also the data
+  protocol (RFC-0018, section 6): `parseDataRequest()`, `_routes`, `{ data }` or `{ error }` by route, redirects as
+  202, the `X-Rasengan-Data` header on every response. `prerender()`, on the handler it returns: one page for static
+  generation, the loaders run once for the document and the data response, the hydration data marked static.
+- `server/hydration.tsx`: `createHydrationScripts()`: the hydration data in inline scripts, one per chunk of the
+  turbo-stream, each in its own Suspense boundary.
+- `hydration/global.ts`: What the server and the browser share for hydration: the global's name, the
+  `HydrationData` type, the escaping of inline scripts.
+- `client/hydration.ts`: `readHydrationData()`, exported by `@rasenganjs/router/client`: decodes the hydration data
+  in the browser, and `isStaticBuild()`, which reads the mark of a page generated at build time.
+- `client/hydrate.ts`: `hydrate()`, exported by `@rasenganjs/router/client`: from a `RouterComponent` to a browser
+  router ready to render: route tree, modules of the matched routes, hydration data, data strategy.
+- `client/history.ts`: The history of the browser engine, exported by `@rasenganjs/router/client`:
+  `createBrowserHistory()` writes the index of each entry in `history.state` (`idx`), to know how far a back or
+  forward navigation went, falls back to `location.assign()` when `pushState()` throws (the limit of iOS), except
+  for a state that cannot be cloned, builds URLs on the full address when the origin is `"null"` (Firefox), and
+  accepts one listener at a time. `createMemoryHistory()` is the same history in memory, for tests; its `go()`
+  calls the listener synchronously. No hash history ([Decision 0028](decisions/0028-no-fetchers-in-the-first-router.md)).
+- `client/router.ts`: `createRouter()`, the browser engine without React, exported by `@rasenganjs/router/client`:
+  its `state` (location, matches, loader data, errors, navigation `idle` or `loading`, revalidation, scroll,
+  blockers), `subscribe()`, `navigate()`, `revalidate()`, `enableScrollRestoration()`, `getBlocker()`,
+  `createHref()`, `prefetch()` (loads the lazy routes of a destination and gives the URL of its data request, for
+  `<Link prefetch>`) and `dispose()`. `mapRouteProperties` sets what the engine reads from a route of the React
+  bindings (`hasErrorBoundary` from `ErrorBoundary`). `navigate()` resolves a relative destination and the base path (`normalizeTo()`), refuses a
+  destination on another site, commits a hash-only change at once, and gives the not-found error to the root route
+  when nothing matches. The engine works on a copy of the routes, onto which it merges the parts of a `lazy` route
+  once loaded. It chooses the loaders to run with React Router's rules (new routes, changed parameters, a changed
+  search, the same URL again, then the route's `shouldRevalidate`) and runs them through the `dataStrategy` given
+  (the one of `client/data-strategy.ts` in an application), or calls them itself. The last navigation wins: each one
+  aborts the previous one with an `AbortController`, and the data, errors and redirects that arrive late are
+  ignored. An error goes to the nearest route with `hasErrorBoundary`. A redirect is read as the server reads it
+  (`resolveRedirectLocation()` in `pages()`): a path starting with `/` is taken as it is, a relative path is
+  resolved against the redirecting route, a scheme other than `http` or `https` and a `//host` address are refused
+  and become an error of the route; another site, a path outside the base path or the reload flag loads a document.
+  The first load runs at creation when routes are lazy or data is missing (`initialized` is then `false`), keeping
+  the errors of the server. Blockers stop `navigate()` only, never back and forward navigations. No fetchers,
+  actions or forms ([Decision 0028](decisions/0028-no-fetchers-in-the-first-router.md)). Both files and their tests
+  in `src/__tests__/client/` are adapted from React Router under its MIT license; the browser history is tested in
+  a DOM from `jsdom`.
+- `client/scroll.ts`: `applyScroll()`, exported by `@rasenganjs/router/client`: scrolls the page after a commit,
+  back to the saved position, to the element the hash names, or to the top unless the navigation kept the scroll.
+- `client/data-strategy.ts`: `createDataStrategy()`, `markServerLoader()` and `isServerLoader()`, exported by
+  `@rasenganjs/router/client`: the `dataStrategy` of the browser engine, which sends one data request
+  per navigation for the routes whose loader is marked, and lets the other routes run their loader; with `static`,
+  it reads the `.data` files of a static site. Adapted from
+  React Router's single fetch (notice in `THIRD_PARTY_NOTICES.md`).
+- `vite/remove-server-exports.ts`: `removeServerExports()` and `isRouteModule()`, exported by
+  `@rasenganjs/router/vite`: removes `loader` and `generatePaths` from a page or layout module, then the imports and
+  top-level declarations that only they used, repeated until nothing changes. Parsed with Vite's `parseSync()`
+  (`vite` is an optional peer dependency of the router); removed code becomes spaces, line breaks kept, so that no
+  source map is needed. A module that lost its `loader` ends with the `__rasenganServerLoader` marker, on a line
+  after the source.
+- `types/`: The types that depend on the application, exported by `@rasenganjs/router`. `register.ts`: the
+  `Register` interface (`pages`, `routeModules`), empty until the application fills it by module augmentation, and
+  what is read from it: `PathOf` (the paths of a pattern, as a template literal type), `NavigateTo`, `LinkTo`,
+  `PageParams`, `LoaderData`. `href.ts`: `href()`, which builds a path from a pattern and its params. The types with
+  an empty `Register` are tested in `src/__tests__/types/`, those of a filled one in `type-tests/`, a project of its
+  own (an augmentation applies to a whole program) that `pnpm typecheck` checks too.
+- `react/`: The React bindings, exported by `@rasenganjs/router/react`, with React Router's names
+  ([Decision 0029](decisions/0029-route-modules-keep-rasengan-conventions.md)). `route.ts`: `ReactRoute` (a route
+  of the engine with `Component`, `ErrorBoundary`, `Pending`, `pendingDelay` and `handle`), `createBrowserRouter()`
+  and `createMemoryRouter()`. `router-provider.tsx`: `RouterProvider`, which renders the state of the engine in a
+  transition (like React Router, `useState` and `startTransition()` rather than `useSyncExternalStore()`, which
+  cannot render in a transition), each route in its parent's `<Outlet />`, each error at its boundary (the root
+  always has one), and `Pending`: at once for the routes of the first page that wait for data, and on a navigation
+  after `DEFAULT_PENDING_DELAY` (300 milliseconds) in place of the first route the navigation changes; `onError`
+  receives each new error of a loader and each error thrown while rendering. `static-router.ts`:
+  `createStaticRouter()`, the router of one rendering on the server, with the matches, data and errors that `pages()`
+  gives. `context.ts`: the React contexts, shared between the copies of the router (section 11). `hooks.tsx`: `useLocation()` (without
+  the base path), `useNavigate()`, `useParams()`, `useSearchParams()`, `useMatch()`, `useMatches()`, `useHref()`,
+  `useResolvedPath()`, `useOutletContext()`, `useNavigation()`, `useLoaderData()`, `useRouteLoaderData()`,
+  `useRouteError()`, `useRevalidator()`, `useBlocker()` and `useBeforeUnload()`. `link.tsx`: `Link` (prefetching
+  through `router.prefetch()`, which renders a `<link rel="prefetch">` for the data request) and `NavLink`.
+  `components.tsx`: `Navigate`, `Outlet`, `Await` (React's `use()` inside the closest `<Suspense>`) and
+  `ScrollRestoration` (`applyScroll()`, with the `alwaysToTop` and `target` props `rasengan` had).
+  `rasengan/`: `createReactRoutes()` (`routes.tsx`), which turns the compiled route tree into the routes of the
+  bindings, and the components it renders: `ErrorBoundary`,
+  `RasenganPageComponent`, `NotFoundPageComponent`, `HydrationFallback` and `MetadataProvider`. Adapted from React Router under its MIT license; the tests in
+  `src/__tests__/react/` run in the `jsdom` environment of Vitest with React's `act()`.
 
 ## 3. The server framework
 
@@ -168,8 +310,8 @@ adapter.
 
 ## 8. The applications and examples
 
-`apps/playground/` holds one small application per feature or runtime (API routes, file-based routing,
-internationalization, WebSockets, Cloudflare, Bun, Node, workerd for the server framework, a full chat
+`apps/playground/` holds one small application per feature or runtime (API routes, file-based routing, the
+router and its server loaders, internationalization, WebSockets, Cloudflare, Bun, Node, workerd for the server framework, a full chat
 application). They depend on the workspace packages, so a change can be tried right away with `pnpm run dev`.
 
 ## 9. Tests and benchmarks
@@ -186,7 +328,8 @@ application). They depend on the workspace packages, so a change can be tried ri
 - **Dependency injection reads constructor parameter names.** It relies on `Function.prototype.toString()`, so
   any tool that renames identifiers breaks it. The server framework's build turns renaming off; another bundler
   would not.
-- **Some packages have no tests**: `mdx`, `sitemap`, `image`, `theme`, `kurama`, `kage-demo`, `cloudflare`,
+- **A page in error has an empty `<title>`**: a loader that throws gives no metadata.
+- **Some packages have no tests**: `mdx`, `sitemap`, `image`, `theme`, `kage-demo`, `cloudflare`,
   `shuriken`.
 - **Database connections on workerd** are kept for the whole life of the isolate, which is wrong for socket
   connections such as PostgreSQL through Hyperdrive (see the [roadmap](roadmap.md)).
@@ -202,9 +345,30 @@ application). They depend on the workspace packages, so a change can be tried ri
   finds the JavaScript runtime (Node.js, Bun, workerd). Do not merge them.
 - **Server-only code stays out of the browser entry point.** API route code, such as `flatApiRoutes()`, is exported
   from `rasengan/server` only, never from `rasengan`.
+- **The removal of server exports follows scopes.** `removeServerExports()` keeps a top-level import when the module
+  still reads it, and a prop, a parameter or a variable of the same name is not a reading of it. A mistake there
+  sends a server module to the browser, or removes code that is used: change it with a test in each direction.
+  An import that was never read (`import React from 'react'`, `import './page.css'`) is left to the bundler.
+- **In development, the entry loads after the React Refresh preamble.** `TemplateLayout` writes
+  `<script type="module" src="/src/index">` right after the preamble, never with `async` and never through React's
+  `bootstrapModules` (which adds `async`): an `async` entry runs before the preamble while a page is still streaming,
+  and the page does not hydrate (`$RefreshSig$ is not defined`). Production loads its entry the same way, from the
+  manifest.
+- **`useId()` depends on every array of children above a component.** The server renders the application inside the
+  whole document and the browser hydrates `#root` alone, so the server writes the position of the root element in
+  `data-rg-position` and `atServerPosition()` reproduces it (`entries/tree-position.tsx`). What surrounds the
+  application inside `#root` must have the same number of children on both sides: `TemplateLayout` on the server,
+  `ErrorOverlayProvider` in the browser. The file follows the format of React's identifiers, which React does not
+  document: `hydrate-document.test.tsx` fails when an upgrade of React changes it.
 - **Virtual modules** are created with `createVirtualModule()` in `server/virtual/`. Their resolved identifiers
   start with `\0`, as Vite expects.
-- **Routes are loaded lazily** through React Router's `lazy()`. Before hydration, `preloadMatches()` loads the routes
+- **The router can be loaded twice in one application.** The application bundle carries its own copy of
+  `@rasenganjs/router` (through `flatRoutes()` in the virtual router module), while `rasengan`, from `node_modules`,
+  loads another. Never compare a router value by identity (`===`, `instanceof`) across that boundary: mark it, as
+  `isDefaultLayout()` does with a `Symbol.for()` key. For the same reason the React contexts of the bindings are kept
+  on `globalThis` under a `Symbol.for()` key: with one context per copy, `<Outlet />` renders nothing on the server.
+  Tests run on one copy and do not show the bug; a real build served by `rasengan-serve` does.
+- **Routes are loaded lazily**, through the `lazy()` of each route. Before hydration, `preloadMatches()` loads the routes
   that match the current address, so the first render does not fall back to a loading state.
 - **Windows paths.** The `vite-plugin-rasengan-fix-c-path` plugin fixes paths that start with a drive letter
   (`C:\`). Keep it in mind when touching path handling.

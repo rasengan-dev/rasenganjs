@@ -27,6 +27,10 @@ To update to the latest `beta` version of Rasengan.js, you just have to run the 
 pnpm add rasengan@beta
 ```
 
+## Upgrade from 2.0 to the next version
+
+The version after `2.0.0` replaces React Router with a router of our own, `@rasenganjs/router`. The components and hooks you import from `rasengan` keep their names. Remove `react-router` from your dependencies, and read <Link to="/docs/getting-started/migrating-from-react-router">Migrating from React Router</Link> if your application imports from it.
+
 ## Upgrade from 1.x to 2.0
 
 **Version `2.0.0`** rewrites Rasengan.js's entire server layer on top of <Link to="/docs/futon/getting-started/introduction">Futon</Link>, a lightweight WinterCG-compatible HTTP engine, replacing Express everywhere: the dev server, production request handling, and every deployment adapter. Read the <Link to="/blog/rasengan-2-stable">2.0 announcement</Link> for the full picture.
@@ -272,7 +276,7 @@ renderApp(App, AppRouter, { reactStrictMode: true });
     label: 'Project Structure',
   }}
   next={{
-    href: '/docs/routing/base-concepts',
-    label: 'Routing - Base Concepts',
+    href: '/docs/getting-started/migrating-from-react-router',
+    label: 'Migrating from React Router',
   }}
 />

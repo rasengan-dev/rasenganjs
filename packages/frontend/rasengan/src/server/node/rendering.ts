@@ -1,7 +1,6 @@
 import ReactDOM from 'react-dom/server';
 import { renderToReadableStream } from 'react-dom/server.edge';
 import { streamResponse } from '@rasenganjs/futon';
-import { isServerMode, ServerMode } from '../runtime/mode.js';
 
 type StreamOptions = {
   statusCode?: number;
@@ -23,6 +22,10 @@ type StreamOptions = {
  * (see `onShellError` parity below), so logging them here too would
  * double-report them.
  *
+ * The timer of that ceiling holds the controller, and through it the whole
+ * finished render: it is cleared as soon as the render ends, or each page
+ * would stay in memory for ten seconds after its response.
+ *
  * @param Component
  * @param options
  * @returns
@@ -33,24 +36,15 @@ export const renderToStream = async (
 ): Promise<Response> => {
   const ABORT_DELAY = 10_000;
 
-  let bootstrap: string[] = [];
-
-  if (
-    isServerMode(process.env.NODE_ENV) &&
-    process.env.NODE_ENV === ServerMode.Development
-  ) {
-    bootstrap.push('/src/index');
-  }
-
   const controller = new AbortController();
-  setTimeout(() => controller.abort(), ABORT_DELAY);
+  const abortTimer = setTimeout(() => controller.abort(), ABORT_DELAY);
+  const clearAbortTimer = () => clearTimeout(abortTimer);
 
   let shellRendered = false;
 
   // A rejection here is the `onShellError` equivalent — thrown before
   // the shell is ready, so it propagates to the caller directly.
   const stream = await renderToReadableStream(Component, {
-    bootstrapModules: bootstrap,
     signal: controller.signal,
     onError(error: unknown) {
       if (shellRendered) {
@@ -58,9 +52,16 @@ export const renderToStream = async (
         controller.abort();
       }
     },
+  }).catch((error) => {
+    clearAbortTimer();
+    throw error;
   });
 
   shellRendered = true;
+
+  // Settles once everything is rendered, or once the render is aborted (the
+  // browser left)
+  stream.allReady.then(clearAbortTimer, clearAbortTimer);
 
   return streamResponse(stream, {
     status: options?.statusCode ?? 200,

@@ -10,7 +10,7 @@ Rasengan.js is a family of packages for building web applications with React, fr
 This repository holds three products, each in its own folder under [`packages/`](packages):
 
 - **The frontend framework** ([`packages/frontend`](packages/frontend)): `rasengan`, a React framework built on
-  Vite and React Router, with server rendering, static generation and file-based routing.
+  Vite and its own router, with server rendering, static generation and file-based routing.
 - **The server framework** ([`packages/server`](packages/server)): `@rasenganjs/server`, a modular backend
   framework with controllers, providers and dependency injection.
 - **The core** ([`packages/core`](packages/core)): Futon, the HTTP layer both frameworks are built on, and the

@@ -1,17 +1,11 @@
 import { hydrateRoot, createRoot } from 'react-dom/client';
 import { StrictMode, FunctionComponent } from 'react';
 import { type AppProps } from '../../core/index.js';
-import { RootComponent } from '../../routing/components/template.js';
-import { RouterComponent } from '../../routing/interfaces.js';
-import {
-  generateRoutes,
-  preloadMatches,
-} from '../../routing/utils/generate-routes.js';
-import { createBrowserRouter, RouterProvider } from 'react-router';
-import {
-  ErrorOverlayProvider,
-  errorStore,
-} from '../../routing/error-overlay/index.js';
+import { RootComponent } from '../template.js';
+import { RouterComponent } from '@rasenganjs/router';
+import { atServerPosition } from '../tree-position.js';
+import { createClientRouter } from './router.js';
+import { ErrorOverlayProvider, errorStore } from '../../error-overlay/index.js';
 
 const isSpaMode = Boolean(window.__RASENGAN_SPA_MODE__);
 
@@ -41,28 +35,17 @@ export default async function renderApp(
   // Resolve app router
   const RasenganRouter = await AppRouter;
 
-  // Generate routes for the browser routing
-  const routes = generateRoutes(RasenganRouter);
-
-  if (!ssrError) {
-    // Preload lazy routes
-    // We have to only preload the routes that are matched for the current URL
-    // The remaining routing will be lazy loaded on the client after routes change
-    await preloadMatches(window.location, routes);
-  }
-
-  // Create router
-  let router = createBrowserRouter(routes, {
-    hydrationData: window.__staticRouterHydrationData,
-  });
-
-  // Generate client router
-  const ClientRouter = () => <RouterProvider router={router} />;
-
   // Detect dev mode
   const devMode =
     typeof import.meta !== 'undefined' &&
     (import.meta as { env?: { DEV?: boolean } }).env?.DEV === true;
+
+  // Start the router from the page of the server
+  const ClientRouter = await createClientRouter(RasenganRouter, {
+    isSpaMode,
+    preload: !ssrError,
+    devMode,
+  });
 
   // Generate app tree
   const appContent = options.reactStrictMode ? (
@@ -100,7 +83,7 @@ export default async function renderApp(
     }).render(appTree);
   } else {
     // SSR markup present, hydrate instead of re-rendering
-    hydrateRoot(root, appTree, {
+    hydrateRoot(root, atServerPosition(root, appTree), {
       onCaughtError: (error) => {
         console.error(error);
       },

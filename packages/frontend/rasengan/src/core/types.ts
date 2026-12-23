@@ -1,5 +1,5 @@
 import React from 'react';
-import { RootComponentProps } from '../routing/types.js';
+import { RootComponentProps } from '@rasenganjs/router';
 
 /**
  * Props for App component

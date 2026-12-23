@@ -1,0 +1,14 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "noEmit": true,
+    "paths": {
+      "@rasenganjs/router": ["../src/index.ts"],
+      "@rasenganjs/router/react": ["../src/react.ts"],
+      "framework": ["./framework.ts"]
+    }
+  },
+  "include": [".", "../src/import-meta.d.ts"],
+  "exclude": []
+}

@@ -9,17 +9,21 @@ import {
   tsxBin,
   type RunningServer,
 } from './helpers';
+// By path: this package does not depend on the router, only its tests read
+// the router's data responses. The fixture build needs this output anyway.
+import { decode } from '../../../router/dist/turbo-stream.js';
 
 let server: RunningServer;
 let baseUrl: string;
 
-/** Markup inside `<div id="root">`, before the router hydration script. */
+/** Markup inside `<div id="root">`, before the hydration scripts. */
 function renderedRoot(html: string): string {
-  const start = html.indexOf('<div id="root">');
-  const end = html.indexOf('<script>window.__staticRouterHydrationData');
+  const [tag = ''] = /<div id="root"[^>]*>/.exec(html) ?? [];
+  const start = tag ? html.indexOf(tag) : -1;
+  const end = html.indexOf('<script>window.__rasenganHydration');
   expect(start).toBeGreaterThan(-1);
   expect(end).toBeGreaterThan(start);
-  return html.slice(start + '<div id="root">'.length, end);
+  return html.slice(start + tag.length, end);
 }
 
 beforeAll(async () => {
@@ -44,8 +48,9 @@ describe('rasengan-serve, SSR build', () => {
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toContain('text/html');
 
-    // A build that bundled its own react-router copy rendered only the
-    // hydration script here, with an empty root and no error.
+    // The build and the server may hold two copies of the router: if they did
+    // not share their contexts, <Outlet /> would render an empty root here,
+    // with no error.
     const root = renderedRoot(await res.text());
     expect(root).toContain('Fixture layout');
     expect(root).toContain('<h1>Fixture home page</h1>');
@@ -73,26 +78,37 @@ describe('rasengan-serve, SSR build', () => {
     );
   });
 
-  it('answers .data requests with the loader JSON', async () => {
+  it('answers .data requests with the loader data in turbo-stream', async () => {
     const res = await fetch(`${baseUrl}/data.data`);
 
     expect(res.status).toBe(200);
-    expect(res.headers.get('content-type')).toContain('application/json');
-    expect(await res.json()).toMatchObject({
-      props: { message: 'loaded on the server' },
-      meta: { title: 'Fixture data' },
+    expect(res.headers.get('content-type')).toContain('text/x-script');
+    expect(res.headers.get('x-rasengan-data')).toBe('yes');
+
+    const { value, done } = await decode(res.body!);
+    await done;
+    // One entry per route of the branch, by route identifier.
+    expect(value).toMatchObject({
+      data: {
+        data: {
+          props: { message: 'loaded on the server' },
+          meta: { title: 'Fixture data' },
+        },
+      },
     });
   });
 
-  it('answers Accept: application/json requests with the loader JSON', async () => {
+  it('answers Accept: application/json requests with the page', async () => {
     const res = await fetch(`${baseUrl}/data`, {
       headers: { Accept: 'application/json' },
     });
 
+    // Only the .data suffix makes a data request, not the Accept header.
     expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({
-      props: { message: 'loaded on the server' },
-    });
+    expect(res.headers.get('content-type')).toContain('text/html');
+    expect(renderedRoot(await res.text())).toContain(
+      '<p id="loader-message">loaded on the server</p>'
+    );
   });
 
   it('applies config redirects to their exact source only', async () => {

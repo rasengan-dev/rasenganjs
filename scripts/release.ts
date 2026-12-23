@@ -71,6 +71,7 @@ release({
     'rasengan-io',
     'rasengan-ws',
     'rasengan-sitemap',
+    'rasengan-router',
     'rasengan-validators',
     'rasengan-drizzle',
     'rasengan-queue',

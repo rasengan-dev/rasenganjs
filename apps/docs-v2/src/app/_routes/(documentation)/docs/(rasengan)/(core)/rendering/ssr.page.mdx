@@ -34,14 +34,14 @@ export default defineConfig({
 ```
 
 <br />
-Rasengan.js allows you to use SSR with the `loader` function inside your page
-component. This function runs on the `server` and fetches data before rendering
-the page.
+Rasengan.js fetches the data of a page with a `loader`. In file-based routing, a
+page or a layout file exports it with `defineLoader()`: it runs on the `server`
+(or at build time when the page is prerendered) and never reaches the browser.
 
-### Example: Fetching Data with loader
+### Example: Fetching Data with a loader
 
-```tsx title="profile.page.tsx" {31-35} showLineNumbers copy
-import { PageComponent } from 'rasengan';
+```tsx title="src/app/_routes/posts/index.page.tsx" {9-15} showLineNumbers copy
+import { defineLoader, type PageProps } from 'rasengan';
 
 type Post = {
   id: string;
@@ -49,7 +49,16 @@ type Post = {
   content: string;
 };
 
-const Posts: PageComponent<{ posts: Post[] }> = ({ posts }) => {
+// Runs on the server before rendering the page
+export const loader = defineLoader(async () => {
+  const posts: Post[] = await fetch(`https://api.example.com/posts`).then(
+    (res) => res.json()
+  );
+
+  return { props: { posts } }; // The returned object contains `props`
+});
+
+export default function Posts({ posts }: PageProps<typeof loader>) {
   return (
     <div>
       {posts.map((post) => (
@@ -60,69 +69,75 @@ const Posts: PageComponent<{ posts: Post[] }> = ({ posts }) => {
       ))}
     </div>
   );
-};
-
-Posts.path = '/posts';
-Posts.metadata = {
-  title: 'Posts',
-  description: 'Explore our posts',
-};
-
-// Fetch posts data on the server before rendering the page
-Posts.loader = async () => {
-  const posts = await fetch(`https://api.example.com/posts`).then((res) =>
-    res.json()
-  );
-
-  return { props: { posts } }; // Ensure the returned object contains `props`
-};
-
-export default Posts;
+}
 ```
+
+The loader is removed from the client bundle, together with the imports only it
+uses: it can read a database or a secret without sending that code to the
+browser. `PageProps<typeof loader>` gives the props the page receives. The data
+keeps its types on the way to the browser: a `Date`, a `Map` or a `Set` stays
+what it is, and a promise settles in the browser when it settles on the server.
+
+The loader receives `{ params, request, context }`: the params of the path, the
+request of the page, and the Futon context of the request (absent at build
+time).
 
 ### How It Works
 
-1. **Request Handling** – When a user visits `/profile/123`, Rasengan.js executes the `loader` function before rendering the page.
-2. **Data Fetching** – The `loader` function retrieves user data from an API using the `params.id` from the URL.
-3. **Server-Side Rendering** – The page is rendered on the server using the fetched data.
-4. **HTML Delivery** – The fully rendered HTML is sent to the client.
-5. **Hydration** – Once received, React attaches event listeners and makes the page interactive.
+1. **Request Handling**: when a user opens `/posts`, Rasengan.js runs the `loader` of the page, and of its layouts, on the server.
+2. **Server-Side Rendering**: the page is rendered on the server with the data.
+3. **HTML Delivery**: the HTML is streamed to the browser, with the data of the loaders.
+4. **Hydration**: React attaches event listeners and makes the page interactive.
+5. **Client navigation**: when the user follows a link to another page, the browser sends one request for the data of the new page, `<path>.data`, and the loaders run on the server again. A redirect or an error thrown by a loader behaves as on the first page: the browser follows the redirect, or renders the nearest error boundary.
+
+<Note title="The data request is public" type="warning">
+  Anyone can send the data request of a page (`/posts.data`) and receive what
+  its loader returns, as with an API route. A loader that returns private data
+  checks the authentication of the request itself, from `request` or `context`.
+</Note>
 
 ## Dynamic Routes with SSR
 
-The `loader` function is especially useful for dynamic routes. You can use URL parameters to fetch the necessary data.
+The `loader` is especially useful for dynamic routes. It reads the parameters of the URL to fetch the data it needs, and can throw `notFound()` when the content does not exist.
 
-```tsx title="profile.page.tsx" {19-23} showLineNumbers copy
-import { PageComponent } from 'rasengan';
+```tsx title="src/app/_routes/profile/[id].page.tsx" {3-11} showLineNumbers copy
+import { defineLoader, notFound, type PageProps } from 'rasengan';
 
-const Profile: PageComponent<{ user: { name: string; email: string } }> = ({
-  user,
-}) => {
+export const loader = defineLoader(async ({ params }) => {
+  const response = await fetch(`https://api.example.com/users/${params.id}`);
+  if (response.status === 404) throw notFound();
+
+  const user: { name: string; email: string } = await response.json();
+
+  return { props: { user } };
+});
+
+export default function Profile({ user }: PageProps<typeof loader>) {
   return (
     <div>
       <h1>{user.name}</h1>
       <p>{user.email}</p>
     </div>
   );
-};
-
-Profile.path = '/profile/:id';
-Profile.metadata = {
-  title: 'User Profile',
-  description: 'View user details',
-};
-
-// Fetch user data on the server before rendering the page
-Profile.loader = async ({ params }) => {
-  const user = await fetch(`https://api.example.com/users/${params.id}`).then(
-    (res) => res.json()
-  );
-
-  return { props: { user } }; // Ensure the returned object contains `props`
-};
-
-export default Profile;
+}
 ```
+
+## `Page.loader` (deprecated in file-based routing)
+
+Before server loaders, a page set its loader as a property of the component:
+
+```tsx
+Profile.loader = async ({ params }) => {
+  // ...
+};
+```
+
+That loader runs on the server for the first page, and **in the browser** on
+client navigation, so its code and what it imports reach the browser. In
+file-based routing it still works, with a warning in development: move it to
+`export const loader = defineLoader(...)`. A file that declares both fails the
+build. In configuration-based routing (`defineRouter()`), `Page.loader` remains
+the way to declare a loader.
 
 ## When to Use SSR
 

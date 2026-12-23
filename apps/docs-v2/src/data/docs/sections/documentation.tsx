@@ -36,6 +36,13 @@ export const documentationNavigation: NavigationItem[] = [
       },
       {
         id: randomId(),
+        name: 'Migrating from React Router',
+        link: '/docs/getting-started/migrating-from-react-router',
+        level: 2,
+        isNew: true,
+      },
+      {
+        id: randomId(),
         name: 'llms.txt',
         link: '/llms.txt',
         level: 2,

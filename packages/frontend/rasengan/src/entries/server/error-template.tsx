@@ -1,5 +1,5 @@
 import React, { type FunctionComponent } from 'react';
-import type { TemplateProps } from '../../routing/types.js';
+import type { TemplateProps } from '@rasenganjs/router';
 import { TemplateLayout } from './index.js';
 import { renderToString } from '../../server/node/rendering.js';
 

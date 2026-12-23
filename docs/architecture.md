@@ -4,14 +4,14 @@
 > that makes it wrong. The reasons behind each choice live in the [decisions](decisions/README.md) and the
 > [proposals](proposals/README.md).
 >
-> Last updated: 2026-12-18.
+> Last updated: 2026-12-22.
 
 ## 1. Overview
 
 Rasengan.js is a family of packages for building web applications with React, published from one pnpm monorepo.
 It has two frameworks that share one foundation:
 
-- **The frontend framework** (`rasengan`): a React framework on top of Vite and React Router. It renders pages on
+- **The frontend framework** (`rasengan`): a React framework on top of Vite and its own router. It renders pages on
   the server, generates static pages at build time, or serves a single-page application, depending on the
   configuration. Pages come from files (file-based routing) or from code (configuration-based routing).
 - **The server framework** (`@rasenganjs/server`): a backend framework made of modules, controllers and providers,
@@ -60,13 +60,32 @@ framework declare it as a peer dependency, so an application never ends up with 
   build environments (client, server rendering, static generation), exposes virtual modules (the configuration,
   the file-based router, the file-based API routes, the build information), and runs the build steps after Vite
   finishes: writing `config.json`, generating static pages, and calling the deployment adapter.
-- **A routing library** (`rasengan`). It turns a `RouterComponent` (written by hand with `defineRouter()`, or built
-  from files by `flatRoutes()`) into React Router routes, with layouts, loaders, metadata, error boundaries, a
-  not-found page and lazy loading.
+- **A routing library** (`rasengan`, on `@rasenganjs/router`). The router compiles a `RouterComponent` (written by
+  hand with `defineRouter()`, or built from files by `flatRoutes()`) into its route tree, where each route has a
+  stable route identifier. The router's React bindings render that tree, with layouts, loaders, metadata, error
+  boundaries, a not-found page and lazy loading (section 3). `rasengan` re-exports the router's public interface, so
+  an application imports everything from `rasengan`.
 - **A server** (`rasengan/server`). `createRequestHandler()` turns a request into a rendered page, a loader's data,
-  or a redirect. In development, the server is a Futon application behind Node's own HTTP server, so that Vite's
-  development middleware keeps receiving real Node requests. In production, the handler is mounted by a deployment
-  adapter or by `@rasenganjs/serve`.
+  or a redirect.
+
+**Where loaders run** ([Decision 0029]). It depends on how a loader is declared:
+
+| Declaration                                                       | Runs                                           | In the client bundle |
+| ----------------------------------------------------------------- | ---------------------------------------------- | -------------------- |
+| `export const loader` (file-based routing, with `defineLoader()`) | the server, or the build for static generation | no                   |
+| `Page.loader = ...` (deprecated in file-based routing)            | the server and the browser                     | yes                  |
+| `Page.loader` in configuration-based routing                      | the server and the browser                     | yes                  |
+
+In the client environment, the Vite plugin of `rasengan` calls `removeServerExports()` from
+`@rasenganjs/router/vite` on every page and layout module: it removes `loader` and `generatePaths`, then the imports
+and top-level declarations that only they used, so that a server module stays out of the browser (see the limits
+in [code-tour.md, section 11](code-tour.md#11-things-to-know-before-changing-the-code)). A module that
+both exports `loader` and sets `Page.loader` fails the build. On the server, `readRouteModule()` reads the `loader`
+export first, then `Page.loader`, and `pages()` gives loaders the Futon context as `context`. A module that lost
+its `loader` export ends with `export const __rasenganServerLoader = true;`, after the source so that no position
+moves: on client navigation the browser asks the server for the data of that route (section 3.3). In development, the server is a Futon application behind Node's own HTTP server, so that Vite's
+development middleware keeps receiving real Node requests. In production, the handler is mounted by a deployment
+adapter or by `@rasenganjs/serve`.
 
 Since version 2, the frontend framework no longer depends on Express. Rendering uses React's Web stream renderer
 (`renderToReadableStream`) and always produces a `Response`. The same code can therefore run on Node.js, Bun and
@@ -77,6 +96,28 @@ against Futon's `Context`. They are served by the same server as the pages.
 
 `@rasenganjs/mdx` adds MDX pages: a Vite plugin that compiles `.mdx` and `.md` files, and components to render them
 (table of contents, code blocks, headings with anchors).
+
+`@rasenganjs/router` (`packages/frontend/router`, version 0.1.0) is the router of the frontend framework. It
+replaced React Router ([RFC-0018](proposals/RFC-0018-Rasengan-Router.md),
+[Decision 0025](decisions/0025-rasengan-owns-its-router.md)) and holds all the routing code. It depends on Futon (for
+its server entry point) and on React as a peer dependency; `rasengan` depends on it, never the reverse. Its entry
+points:
+
+- `.`: the route model (`RouterComponent` and the types of pages, layouts and loaders), route building
+  (`defineRouter()`, `flatRoutes()`), the compilation of a router into its route tree (`compileRouter()`,
+  `listPaths()`), the page matcher (`createMatcher()`), the running of loaders (`loadRouteData()`), the `redirect()`
+  and `notFound()` helpers, and the types of paths, links and loader data through the `Register` interface, which
+  the application fills.
+- `./server`: `pages()`, the handler of page requests, which `rasengan` installs in development and in production with
+  a render function of its own.
+- `./client`: `hydrate()`, the reading of the hydration data, the data strategy, and the browser engine without
+  React: the history and `createRouter()`, which loads data through the data strategy, revalidates, follows redirects
+  with the server's rules, restores the scroll and blocks navigations.
+- `./react`: the React bindings over that engine: `RouterProvider`, the components and the hooks with React Router's
+  names, `Pending`, and `createReactRoutes()`, which turns the compiled route tree into their routes.
+- `./turbo-stream`: turbo-stream, vendored from React Router, with the plugins of the data protocol (route error
+  responses, sanitized errors, a time limit on pending promises).
+- `./vite`: the removal of server loaders from the client build.
 
 ### 2.2 The server framework
 
@@ -166,26 +207,109 @@ variable, so its adapter always runs.
 Request
   → runtime adapter (development: Node HTTP server, with Vite middleware first)
   → Futon application
-      → routing guard: a path that matches no route gets the not-found response
-      → data request (".data" suffix or "Accept: application/json")? → run the loaders, answer JSON
-      → redirect from the configuration or from a loader? → answer the redirect
-      → otherwise: React Router's static handler runs the page and layout loaders,
-        TemplateLayout builds the document, renderToReadableStream streams it
-  → Response
+      → redirect from the configuration? → answer the redirect (a middleware before pages)
+      → otherwise pages(), from @rasenganjs/router:
+          → data request ("<path>.data", or "<path>/_.data" for a path that ends in "/")? → see below
+          → match the path with the router's matcher (no match: a plain 404)
+          → run the loaders of the branch in parallel
+          → a redirect from a loader (thrown redirect() or "redirect" key)? → answer it
+          → an error? → kept for the nearest error boundary, with its status (notFound(): 404,
+            any other error: 500, sanitized in production)
+          → merge the headers of the routes, from the root to the leaf
+          → render: renderPage() gives the result to createStaticRouter() and RouterProvider, of
+            @rasenganjs/router/react,
+            TemplateLayout builds the document, renderToReadableStream streams it, with the
+            hydration data of pages() in inline scripts after the root element
+            (rendering throws: a second render at the error boundary, then a plain 500)
+  → Response, with "X-Rasengan-Data: yes"
 ```
+
+The development server and `createRequestHandler()` (production, through `@rasenganjs/serve` and the deployment
+adapters) install the same two steps: one implementation of page and data requests ([RFC-0018], tickets 06 and 07).
+
+**Data requests** ([Decision 0027]). `pages()` answers them with the same matching and loaders, without rendering:
+
+- The `_routes` query parameter lists the route identifiers whose loaders run, separated by commas; without it,
+  every loader of the branch runs. Loaders see the URL of the page, without `.data` and without `_routes`.
+- The body is a turbo-stream (`Content-Type: text/x-script`) that maps each route that ran to `{ data }` or
+  `{ error }`, the error where it was thrown. A promise in the data is written on its own line when it settles.
+  The status is the first error's, 404 for the not-found route, 200 otherwise.
+- A redirect answers **202**, never a 3xx (`fetch` would follow it), with `{ redirect, status, replace, reload }` in
+  the body and no `Location` header. `reload` is true for another origin.
+- Errors are sanitized in production, including those of promises that reject after the response started.
+- Anyone can send a data request: a loader checks authentication itself, like an API route.
+
+The browser sends them on client navigation (section 3.3).
+
+[Decision 0027]: decisions/0027-page-data-travels-in-turbo-stream.md
+[Decision 0029]: decisions/0029-route-modules-keep-rasengan-conventions.md
+[RFC-0018]: proposals/RFC-0018-Rasengan-Router.md
 
 ### 3.2 A static site generated at build time
 
 When `prerender` is set, the build adds a static generation environment. After it, `preRenderApp()` loads that
-build, lists every route path (calling `generatePaths()` for dynamic segments), renders each one to an HTML file
-under `static/`, and writes a `404.html` page.
+build and renders each page through the router, as the server would ([RFC-0018], ticket 10):
+
+```
+preRenderApp()
+  → copy dist/client into static/
+  → listPaths(compileRouter(router)): every concrete path; a dynamic page gives its values with
+    generatePaths(), several params at once; an optional segment without a value is left out
+  → keep the paths that can be files (a path that still holds a dynamic segment is reported and
+    skipped), then those of prerender.routes when it is given
+  → for each path: pages().prerender(path), the loaders run once and give
+      → the document: static/<path>/index.html (a redirecting loader writes no HTML)
+      → the data response: static/<path>.data and static/<path>/_.data (static/_.data for "/")
+  → the root not-found route: static/404.html
+```
+
+`pages()` renders the page with the same render function as in production, and marks its hydration data as static
+(`window.__rasenganHydration.static`). The browser reads the mark with `isStaticBuild()` and gives the data strategy
+`static: true`, as it does for a single-page application (section 3.3). A static file server answers instead of
+the router: a `.data` file served without `X-Rasengan-Data` is read as the data of the page (a redirect body
+included, served with 200), and a missing one, or the HTML of a fallback page, becomes a route error response.
+Writing the files stays in `rasengan`; incremental regeneration is not supported.
 
 ### 3.3 A page hydrated in the browser
 
-`renderApp()` resolves the router, turns it into React Router routes, loads the modules of the matched routes
-ahead of time, and creates a browser router with the data the server put in the page. With server rendering it
-hydrates the existing markup; as a single-page application it renders from scratch. `MetadataProvider` updates
-the document head on each navigation.
+The server writes the hydration data (the data and the errors of the loaders) as a turbo-stream, in inline scripts
+placed after the root element, outside what React hydrates: the first script creates a stream on
+`window.__rasenganHydration`, each following script adds one chunk as React's streaming render reaches it, the last
+one closes the stream. So a promise returned by a loader settles in the browser when it settles on the server.
+`createHydrationScripts()` in `@rasenganjs/router/server` builds these scripts; their text escapes `<`, `>`, `&`,
+U+2028 and U+2029, and every script takes the nonce when one is given.
+
+`renderApp()` resolves the router and gives it to `hydrate()` from `@rasenganjs/router/client`, which makes the routes
+of the bindings from the compiled route tree (`createReactRoutes()`), loads the modules of the matched routes ahead of
+time, decodes the hydration data with `readHydrationData()` (resolved as soon as the first chunk arrives), and creates
+the browser router with it; pages generated at build time carry the same hydration data. `RouterProvider` renders
+that router. With server rendering React hydrates the existing markup, from the position in React's tree that the
+server wrote on the root element (`data-rg-position`), so that `useId()` gives the same identifiers on both sides; as
+a single-page application it renders from scratch. `MetadataProvider` updates the document head on each navigation.
+In development, `RouterProvider` gives the errors of routes to the error overlay (`onError`).
+
+**Client navigation** ([Decision 0027]). The browser engine runs navigations; `hydrate()` gives it
+`createDataStrategy()` as its `dataStrategy`, which decides how the loaders of the routes to load run:
+
+- When the lazy module of a page or layout loads, `createReactRoutes()` marks its loader with `markServerLoader()` if the
+  module carries the server loader marker (`readRouteModule()` gives it as `serverLoader`). The strategy waits until
+  every route to load has its module, then sends **one** `GET <path>.data` for the marked routes, with
+  `_routes=<identifiers>` unless every route of the branch loads from the server, and decodes the turbo-stream.
+- Each marked route receives its `{ data }`, or throws its `{ error }`: the nearest error boundary renders a
+  `RouteErrorResponse` with its status.
+- A 202 becomes a redirect `Response` that the engine follows, with its headers for a document reload (another
+  origin) and for a replacement of the history entry.
+- A response without `X-Rasengan-Data` (an error page of a proxy or a content delivery network) becomes a route
+  error response with its status, and its text as data.
+- On a static site (a generated page, or a single-page application), the request asks for the whole `.data` file,
+  without `_routes`, and accepts it without `X-Rasengan-Data` (section 3.2).
+- The other routes run their loader in the browser: an isomorphic `Page.loader`, every route of
+  configuration-based routing, the not-found route. A navigation where no route loads from the server sends no
+  request.
+
+`RouteErrorResponse` is recognized across copies of the router (a mark shared through `Symbol.for`): the
+development server loads route modules through Vite and `pages()` through Node, so a `notFound()` thrown by a page
+comes from another copy of the class than the one `pages()` checks.
 
 ### 3.4 A request handled by a server application
 

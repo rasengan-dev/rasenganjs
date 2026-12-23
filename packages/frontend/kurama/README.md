@@ -65,6 +65,27 @@ function Counter() {
 
 ---
 
+## 🎯 Selectors
+
+Pass a selector to the hook to subscribe the component to a part of the state only.
+
+```tsx
+// One value
+const count = useCounter((state) => state.count);
+
+// Several values
+const { increment, decrement } = useCounter((state) => ({
+  increment: state.increment,
+  decrement: state.decrement,
+}));
+```
+
+The component renders again only when the selected value changes. When the selector returns an array or a plain object, its entries are compared one by one (shallow comparison), so it can return a new object at each call.
+
+Never change a nested value in place: return a new array or a new object from `set()`, otherwise the selector does not see the change.
+
+---
+
 ## 💾 Persistent Store Example
 
 ```tsx

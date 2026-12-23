@@ -44,6 +44,9 @@
     "deploy:beta": "pnpm run deploy --tag beta",
     "typecheck": "tsc --noEmit"
   },
+  "dependencies": {
+    "@rasenganjs/router": "workspace:^"
+  },
   "peerDependencies": {
     "rasengan": "workspace:^"
   },

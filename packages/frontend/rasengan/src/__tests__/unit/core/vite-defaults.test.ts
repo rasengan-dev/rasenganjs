@@ -64,12 +64,10 @@ describe('createDefaultViteConfig', () => {
     expect(external).not.toContain('fs');
   });
 
-  // An app without its own react-router dependency used to get a second,
-  // bundled copy in its SSR chunks: <Outlet /> then read a context the
-  // server never provided and production rendered an empty #root.
-  // Keeping these external makes such an app fail loudly instead.
+  // Two copies of React in the server build break the hooks: the application's
+  // chunks and rasengan's own server code must import the same one.
   it.each(['ssr', 'ssg'] as const)(
-    'externalizes react, react-dom and react-router for the %s environment',
+    'externalizes react and react-dom for the %s environment',
     (env) => {
       const root = makeRoot();
       const cfg = createDefaultViteConfig(root, '/pkg', 'production', {});
@@ -82,20 +80,18 @@ describe('createDefaultViteConfig', () => {
         'react-dom',
         'react-dom/server',
         'react-dom/server.edge',
-        'react-router',
       ]) {
         expect(external).toContain(id);
       }
     }
   );
 
-  it('never externalizes react or react-router for the client build', () => {
+  it('never externalizes react for the client build', () => {
     const root = makeRoot();
     const cfg = createDefaultViteConfig(root, '/pkg', 'production', {});
     const external = (cfg.build!.rolldownOptions as any).external as string[];
 
     expect(external).not.toContain('react');
-    expect(external).not.toContain('react-router');
   });
 
   it('sets resolve.conditions for bun/workerd but not for node', () => {

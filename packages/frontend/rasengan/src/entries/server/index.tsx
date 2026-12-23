@@ -4,15 +4,15 @@ import {
   HeadComponent,
   RootComponent,
   ScriptComponent,
-} from '../../routing/components/template.js';
+} from '../template.js';
 import { AppProps } from '../../core/types.js';
 import {
   Metadata,
   MetadataWithoutTitleAndDescription,
   TemplateProps,
-} from '../../routing/types.js';
+} from '@rasenganjs/router';
 import { isServerMode, ServerMode } from '../../server/runtime/mode.js';
-import { ErrorBoundaryFallback } from '../../routing/error-overlay/ErrorBoundaryFallback.js';
+import { ErrorBoundaryFallback } from '../../error-overlay/ErrorBoundaryFallback.js';
 
 export const TemplateLayout = ({
   StaticRouterComponent,
@@ -21,6 +21,7 @@ export const TemplateLayout = ({
   App,
   Template,
   isSpaMode = false,
+  hydrationScripts,
 }: {
   StaticRouterComponent?: React.ReactNode;
   metadata?: {
@@ -31,6 +32,8 @@ export const TemplateLayout = ({
   App?: FunctionComponent<AppProps>;
   Template: FunctionComponent<TemplateProps>;
   isSpaMode?: boolean;
+  /** The hydration data of the page in inline scripts, given by the router. */
+  hydrationScripts?: React.ReactNode;
 }) => {
   // inject vite refresh script to avoid "React refresh preamble was not loaded"
   let viteScripts = <React.Fragment></React.Fragment>;
@@ -48,6 +51,12 @@ export const TemplateLayout = ({
       window.__vite_plugin_react_preamble_installed__ = true
     `;
 
+    // The entry comes after the refresh preamble, as a plain module script:
+    // module scripts run in document order once the document is parsed, so
+    // the preamble always runs first. An `async` entry (React's
+    // `bootstrapModules`) could run before it while a page is still
+    // streaming, and fail on `$RefreshSig$`. Production loads its entry the
+    // same way, from the manifest.
     viteScripts = (
       <React.Fragment>
         <script type="module" src="/@vite/client" />
@@ -55,30 +64,29 @@ export const TemplateLayout = ({
           type="module"
           dangerouslySetInnerHTML={{ __html: refreshScript }}
         />
+        {!isSpaMode && <script type="module" src="/src/index" />}
       </React.Fragment>
     );
   }
 
+  // A classic script: it runs while the document is parsed, before the module
+  // scripts, the application's entry included, which reads it
   if (isSpaMode) {
     otherScripts = (
       <React.Fragment>
         <script
-          type="module"
           dangerouslySetInnerHTML={{
             __html: `window.__RASENGAN_SPA_MODE__=true;`,
           }}
         />
 
-        {!assets && (
-          <script type="module" src="/src/index" async={true}></script>
-        )}
+        {!assets && <script type="module" src="/src/index"></script>}
       </React.Fragment>
     );
   } else {
     otherScripts = (
       <React.Fragment>
         <script
-          type="module"
           dangerouslySetInnerHTML={{
             __html: `window.__RASENGAN_SPA_MODE__=false;`,
           }}
@@ -99,13 +107,19 @@ export const TemplateLayout = ({
       Body={({ children }) => (
         <BodyComponent
           asChild={App ? true : false}
+          hydrationScripts={hydrationScripts}
           AppContent={
             App && (
-              <ErrorBoundaryFallback>
-                <App Component={(props) => <RootComponent {...props} />}>
-                  {StaticRouterComponent}
-                </App>
-              </ErrorBoundaryFallback>
+              // Two children, as in `ErrorOverlayProvider` in the browser:
+              // `useId()` depends on their number
+              <>
+                <ErrorBoundaryFallback>
+                  <App Component={(props) => <RootComponent {...props} />}>
+                    {StaticRouterComponent}
+                  </App>
+                </ErrorBoundaryFallback>
+                {null}
+              </>
             )
           }
         >

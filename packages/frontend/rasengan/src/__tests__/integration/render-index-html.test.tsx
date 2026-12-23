@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { renderIndexHTML } from '../../server/build/rendering.js';
 import type { AppConfig } from '../../core/config/type.js';
-import type { TemplateProps } from '../../routing/types.js';
+import type { TemplateProps } from '@rasenganjs/router';
 
 // renderIndexHTML resolves its manifest path via resolveBuildOptions({})'s
 // hardcoded defaults (a bare "./dist", not joined with rootPath), so the

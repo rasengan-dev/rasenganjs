@@ -8,8 +8,9 @@
 
 ## Where we are
 
-- **Frontend framework**: Version 2.0.0 released: Express replaced by Futon, Vite 8, React Router 8, rendering to
-  Web streams, a runtime chosen at build time (RFC-0007). File-based API routes (RFC-0008).
+- **Frontend framework**: Version 2.0.0 released: Express replaced by Futon, Vite 8, rendering to
+  Web streams, a runtime chosen at build time (RFC-0007). File-based API routes (RFC-0008). React Router replaced by
+  `@rasenganjs/router` (RFC-0018), not released yet.
 - **Server framework**: Version 1.0.0 released: modules with scoped dependency injection (RFC-0003), module plugins,
   WebSocket routes (RFC-0001), file uploads (RFC-0002), value provider lifecycle (RFC-0012).
 - **Futon and the runtime platform**: Futon 1.0.0 and runtime 1.0.1 released: Node.js, Bun and workerd adapters,
@@ -71,8 +72,8 @@
 - **Q9.** Do we keep `apps/docs`, the documentation site of version 1?
   - Why it matters: it is still built in the workspace and still depends on version 1.
   - Comes from: This documentation.
-- **Q10.** Can React Server Components be added behind `sageMode.rsc` with Vite and React Router as they are,
-  without changing Futon?
+- **Q10.** Can React Server Components be added behind `sageMode.rsc` on `@rasenganjs/router`, without
+  changing Futon?
   - Why it matters: the version 2 scope excludes them, and the answer decides whether a proposal is worth writing.
   - Comes from: [experiment Q10](experiments/q10-react-server-components.md), which answers yes for Node.js.
 - **Q12.** How does the documentation site keep the 2.x documentation reachable once version 3 replaces it: a

@@ -6,7 +6,7 @@ import type {
   Metadata,
   MetadataWithoutTitleAndDescription,
   TemplateProps,
-} from '../../routing/types.js';
+} from '@rasenganjs/router';
 import { TemplateLayout } from './index.js';
 import { BuildOptions } from '../../server/build/index.js';
 import { join, posix } from 'path/posix';
@@ -23,6 +23,12 @@ export type RenderStreamFunction = (
     buildOptions?: BuildOptions;
     statusCode?: number;
     responseHeaders?: Record<string, string>;
+    /**
+     * The hydration data of the page in inline scripts, written by the router
+     * (RFC-0018, ticket 07): rendered after the root element, outside what the
+     * browser hydrates.
+     */
+    hydrationScripts?: React.ReactNode;
     /**
      * Pre-loaded App/Template, bypassing this function's own
      * `loadModuleSSR` calls entirely — for runtimes with no
@@ -59,7 +65,7 @@ export const render: RenderStreamFunction = async (
   options,
   stream = true
 ) => {
-  const { metadata, assets, buildOptions, modules } = options;
+  const { metadata, assets, buildOptions, modules, hydrationScripts } = options;
 
   // Root path
   const rootPath = process.cwd();
@@ -105,6 +111,7 @@ export const render: RenderStreamFunction = async (
         assets={assets}
         App={App}
         Template={Template}
+        hydrationScripts={hydrationScripts}
       />,
       {
         statusCode: options.statusCode,
@@ -119,6 +126,7 @@ export const render: RenderStreamFunction = async (
         assets={assets}
         App={App}
         Template={Template}
+        hydrationScripts={hydrationScripts}
       />
     );
 

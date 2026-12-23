@@ -92,6 +92,25 @@ const useCounter = createStore<State>((set) => ({
 }));
 ```
 
+### Selectors
+
+Pass a selector to the hook to subscribe the component to a part of the state only.
+
+```tsx title="Counter.tsx"
+// One value
+const count = useCounter((state) => state.count);
+
+// Several values
+const { increment, decrement } = useCounter((state) => ({
+  increment: state.increment,
+  decrement: state.decrement,
+}));
+```
+
+The component renders again only when the selected value changes. When the selector returns an array or a plain object, its entries are compared one by one (shallow comparison), so it can return a new object at each call.
+
+Never change a nested value in place: return a new array or a new object from `set()`, otherwise the selector does not see the change.
+
 ### Middleware
 
 `@rasenganjs/kurama` provides a middleware system to extend store behavior. It allows you to add custom logic to your store, such as logging, persisting.
@@ -211,13 +230,22 @@ Join the Rasengan.js community to get support, ask questions, and share your pro
     to="https://github.com/rasengan-dev/rasenganjs/discussions"
     target="_blank"
     rel="noopener noreferrer"
-  >GitHub Discussions</Link> : Ask questions and share ideas.
-- <Link to="https://x.com/rasenganjs" target="_blank" rel="noopener noreferrer">X (Twitter)</Link> : Stay updated with the latest news.
+  >
+    GitHub Discussions
+  </Link>
+  : Ask questions and share ideas.
+- <Link to="https://x.com/rasenganjs" target="_blank" rel="noopener noreferrer">
+    X (Twitter)
+  </Link>
+  : Stay updated with the latest news.
 - <Link
     to="https://www.linkedin.com/company/rasenganjs/"
     target="_blank"
     rel="noopener noreferrer"
-  >Linkedin</Link> : Follow the company page.
+  >
+    Linkedin
+  </Link>
+  : Follow the company page.
 
 Let's build something amazing with Rasengan.js! 🚀
 

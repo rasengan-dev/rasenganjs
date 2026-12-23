@@ -8,6 +8,7 @@ import { renderIndexHTML } from '../../server/build/rendering.js';
 import { createVirtualModule } from '../../server/virtual/index.js';
 import { pathToFileURL } from 'url';
 import { preRenderApp } from '../../server/node/pre-render.js';
+import { isRouteModule, removeServerExports } from '@rasenganjs/router/vite';
 
 function loadRasenganGlobal(): Plugin {
   return {
@@ -108,6 +109,26 @@ function flatRoutesPlugin(): Plugin {
           export default Router;
         `;
       }
+    },
+  };
+}
+
+/**
+ * Keeps server code out of the browser (RFC-0018, ticket 08): in the client
+ * environment only, page and layout modules lose their `loader` and
+ * `generatePaths` exports, with the imports only they used. The server and
+ * static generation environments keep them.
+ */
+function removeServerExportsPlugin(): Plugin {
+  return {
+    name: 'vite-plugin-rasengan-remove-server-exports',
+    applyToEnvironment(environment) {
+      return environment.name === 'client';
+    },
+    transform(code, id) {
+      if (!isRouteModule(id)) return null;
+      const result = removeServerExports(code, id);
+      return result ? { code: result.code, map: null } : null;
     },
   };
 }
@@ -483,4 +504,5 @@ export const plugins: Plugin[] = [
   loadRasenganGlobal(),
   flatRoutesPlugin(),
   flatApiRoutesPlugin(),
+  removeServerExportsPlugin(),
 ];

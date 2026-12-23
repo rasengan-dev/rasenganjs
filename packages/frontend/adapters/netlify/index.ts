@@ -191,7 +191,6 @@ const generateSSRHandler = async (config: OptimizedAppConfig) => {
 import path from 'node:path';
 import {
   createRequestHandler,
-  createMatchRoutesGuard,
   createApiRouterMiddleware,
   resolveBuildOptions,
 } from 'rasengan/server';
@@ -240,10 +239,10 @@ app.use(
   createApiRouterMiddleware({ build: buildOptions, prefix: ${apiPrefix} })
 );
 
+// Answers 404 itself for a path that matches no page
 const requestHandler = createRequestHandler({ build: buildOptions });
-const matchRoutesGuard = createMatchRoutesGuard({ build: buildOptions });
 
-app.fallback((ctx) => matchRoutesGuard(ctx, () => requestHandler(ctx)));
+app.fallback(requestHandler);
 
 app.onError((error) => {
   console.error(error);

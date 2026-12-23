@@ -1,0 +1,113 @@
+---
+metadata:
+  title: Migrating from React Router | Getting Started | Rasengan.js
+  description: Rasengan.js now has its own router. Learn how to move an application that imported from react-router.
+toc: true
+---
+
+<span className="text-[12px] font-mono-regular text-foreground/60">
+  GETTING STARTED
+</span>
+
+# Migrating from React Router
+
+After version `2.0.0`, Rasengan.js no longer uses React Router. Pages are matched, loaded and rendered by its own router, `@rasenganjs/router`, on the server and in the browser.
+
+If your application only imports from `rasengan`, there is little to do: the components and hooks keep their names, and your pages, layouts and routers do not change. Remove the dependency, then check the <Link to="/docs/getting-started/migrating-from-react-router#removed-exports">removed exports</Link>.
+
+## Remove the dependency
+
+Version `2.0.0` asked you to install `react-router` in your project. It is no longer needed.
+
+```bash title="Terminal"
+pnpm remove react-router
+```
+
+## Move your imports
+
+Import from `rasengan` everything you imported from `react-router`. A hook or a link that still comes from `react-router` does not see the router of Rasengan.js, and fails.
+
+Before
+
+```tsx title="src/components/Back.tsx" {1}
+import { useNavigate } from 'react-router';
+```
+
+After
+
+```tsx title="src/components/Back.tsx" {1}
+import { useNavigate } from 'rasengan';
+```
+
+These names are available from `rasengan`:
+
+- **Components**: `Link`, `NavLink`, `Navigate`, `Outlet`, `Await`, `ScrollRestoration`.
+- **Location and navigation**: `useLocation`, `useNavigate`, `useNavigation`, `useParams`, `useSearchParams`, `useMatch`, `useMatches`, `useHref`, `useResolvedPath`, `useOutletContext`, `useBlocker`, `useBeforeUnload`.
+- **Data and errors**: `useLoaderData`, `useRouteLoaderData`, `useRevalidator`, `useRouteError`, `isRouteErrorResponse`.
+- **Functions**: `redirect`, `notFound`, `href`, `matchPath`, `generatePath`.
+
+## Removed exports
+
+| Removed                                 | Use instead                                                                                        |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `useFetcher`                            | A `loader` to read data, an API route to change it, then `useRevalidator().revalidate()`.          |
+| `useRoutes`, `createRoutesFromChildren` | Pages in `src/app/_routes/`, or `defineRouter()`.                                                  |
+| `matchRoutes`                           | `useMatches()` for the routes of the current page, `matchPath()` to compare a path with a pattern. |
+| `generateRoutes`                        | `compileRouter()` from `@rasenganjs/router`, which gives the route tree of a router.               |
+
+React Router's `Form`, `useSubmit`, `useActionData` and `action` have no equivalent either. `useNavigation().state` is therefore `idle` or `loading`, never `submitting`.
+
+### Replace a fetcher
+
+Before
+
+```tsx title="src/components/LikeButton.tsx" /useFetcher/
+import { useFetcher } from 'rasengan';
+
+export default function LikeButton({ id }: { id: string }) {
+  const fetcher = useFetcher();
+
+  return (
+    <button onClick={() => fetcher.load(`/posts/${id}/like`)}>Like</button>
+  );
+}
+```
+
+After
+
+```tsx title="src/components/LikeButton.tsx" /useRevalidator/ /revalidate/
+import { useRevalidator } from 'rasengan';
+
+export default function LikeButton({ id }: { id: string }) {
+  const { revalidate } = useRevalidator();
+
+  const like = async () => {
+    await fetch(`/api/posts/${id}/like`, { method: 'POST' });
+    await revalidate();
+  };
+
+  return <button onClick={like}>Like</button>;
+}
+```
+
+`revalidate()` runs the loaders of the current page again. See <Link to="/docs/routing/api-routes">API Routes</Link> to write the route it calls.
+
+## Check your loaders
+
+- **An error thrown by a loader is no longer ignored.** It renders the nearest error boundary, with status `500`. Throw `notFound()` for a page that does not exist, or `redirect()` to send the user elsewhere.
+- **In file-based routing, declare loaders with `export const loader`.** They run on the server only, on client navigation too. `Page.loader` still works, and is deprecated. See <Link to="/docs/rendering/ssr">Server-Side Rendering</Link>.
+
+## Check your libraries
+
+A library that reads React Router's context does not work with the router of Rasengan.js. This is the case of components that render React Router's `<Link>` themselves, of breadcrumbs, and of analytics that listen to its location. Give them a link component or a path from `rasengan`, when they accept one, or replace them.
+
+<Pagination
+  prev={{
+    href: '/docs/getting-started/upgrading',
+    label: 'Upgrading',
+  }}
+  next={{
+    href: '/docs/routing/base-concepts',
+    label: 'Routing - Base Concepts',
+  }}
+/>

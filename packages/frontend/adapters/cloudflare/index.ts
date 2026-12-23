@@ -178,7 +178,6 @@ import config from '${relImport(entryPath, configJsonPath)}';
 import manifest from '${relImport(entryPath, manifestJsonPath)}';
 import {
   createRequestHandler,
-  createMatchRoutesGuard,
   createApiRouterMiddleware,
 } from 'rasengan/server';
 import { Futon } from '${relImport(entryPath, futonEntry)}';
@@ -247,13 +246,10 @@ app_.use(
   })
 );
 
+// Answers 404 itself for a path that matches no page
 const requestHandler = createRequestHandler({ build, modules });
-const matchRoutesGuard = createMatchRoutesGuard({
-  build,
-  modules: { appRouter: resolvedAppRouter },
-});
 
-app_.fallback((ctx) => matchRoutesGuard(ctx, () => requestHandler(ctx)));
+app_.fallback(requestHandler);
 app_.onError((error) => {
   console.error(error);
   return new Response('Internal Server Error', { status: 500 });
@@ -272,7 +268,7 @@ export default { fetch: adapter.fetchHandler };
 /* -------------------------------------------------------------------------- */
 
 /**
- * `createRequestHandler`/`createMatchRoutesGuard`/`createApiRouterMiddleware`/
+ * `createRequestHandler`/`createApiRouterMiddleware`/
  * `render()` all have a `modules`-provided branch (always taken here) and a
  * fallback branch doing `import(/* @vite-ignore *\/ resolvePath(...))` with a
  * runtime-computed specifier (RFC-0009 §Detailed Design 1). That fallback

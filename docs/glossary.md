@@ -4,14 +4,14 @@
 > changes meaning or replaces another, it is corrected here first. In parentheses: the name in the code, when it
 > differs.
 >
-> Last updated: 2026-12-19.
+> Last updated: 2026-12-22.
 
 ## The project
 
 **Rasengan.js**: the whole family of packages, and the name of the project. When it needs to be told apart from
 the rest, the frontend framework is called "the frontend framework" or `rasengan`.
 
-**Frontend framework** (`rasengan`): the React framework built on Vite and React Router.
+**Frontend framework** (`rasengan`): the React framework built on Vite and its own router, `@rasenganjs/router`.
 
 **Server framework** (`@rasenganjs/server`, folder `rasengan-server`): the backend framework made of modules,
 controllers and providers. Also called Rasengan Server.
@@ -35,7 +35,8 @@ written with `defineConfig()`.
 
 - **server rendering** (`ssr: true`, the default): each request renders the page on the server, then the browser
   hydrates it;
-- **static generation** (`prerender`): every page is rendered once, at build time, into an HTML file;
+- **static generation** (`prerender`): every page is rendered once, at build time, into an HTML file, with a
+  `.data` file of its loaders' data that client navigation fetches without a server;
 - **single-page application** (`ssr: false`): the server sends one empty shell, the browser renders everything.
 
 **Hydration**: attaching React to markup that the server already rendered, instead of rendering it again.
@@ -51,15 +52,54 @@ segment.
 **Configuration-based routing** (`config-based` in the templates): routes written in code with `defineRouter()` and
 `defineRoutesGroup()`.
 
+**Route tree** (`CompiledRoute`): what `compileRouter()` makes of a router: one route per layout, page and
+not-found route, nested as they render. The matcher reads it.
+
+**Route identifier**: the stable name of a route of the route tree
+([Decision 0026](decisions/0026-pages-have-their-own-matcher.md)). File-based routing: the file path under `_routes/`
+without its extension (`users/[id]`, `users/layout`). Configuration-based routing: the full path of a page
+(`/users/:id`) unless the page sets `id`, and the folder of a layout followed by `layout` (`users/layout`, or `layout`
+at the root). A not-found route takes the folder of its layout followed by `*`. A second route with the same
+identifier gets `#2`.
+
 **Page** (`PageComponent`): a React component bound to a path, with optional `loader`, `metadata` and
 `generatePaths`.
 
 **Layout** (`LayoutComponent`): a component that wraps the pages below it in the route tree.
 
-**Loader**: a function that runs on the server before a page renders. It returns props, a redirect or metadata.
+**Loader**: a function that gives a page or a layout its props and metadata before it renders. It returns
+`{ props, meta }`, can throw `redirect()` or `notFound()`, and any other error it throws renders the nearest error
+boundary, with status 500. Two kinds:
 
-**Data request**: a request for a loader's data instead of the page, recognized by a `.data` suffix on the path or
-an `Accept: application/json` header.
+- **Server loader**: `export const loader = defineLoader(...)` in a page or layout file. Runs on the server, or at
+  build time, receives `{ params, request, context }` (`context`: the Futon context), and is removed from the client
+  bundle with what only it imports. On client navigation the browser fetches its data with a data request. `PageProps<typeof loader>` gives the props the component receives.
+- **Isomorphic loader**: `Page.loader = ...`. Runs on the server for the first page and in the browser on client
+  navigation, so its code reaches the browser. Deprecated in file-based routing (a warning in development), still
+  the way of configuration-based routing.
+
+**Page handler** (`pages()`, from `@rasenganjs/router/server`): the Futon handler of page requests, in development
+and in production. It matches the path, runs the loaders, answers redirects and errors, merges the headers, then
+calls the render function `rasengan` gives it.
+
+**Data request**: a request for the data of a page's loaders instead of the page: `<path>.data`, or
+`<path>/_.data` for a path that ends in `/`, with an optional `_routes` parameter that names the loaders to run.
+`pages()` answers it in turbo-stream; a redirect answers 202 with its target in the body
+([Decision 0027](decisions/0027-page-data-travels-in-turbo-stream.md)). The browser sends one per client navigation,
+for the routes whose loader runs on the server, through the data strategy.
+
+**Data strategy** (`createDataStrategy()`, from `@rasenganjs/router/client`): the function the browser
+engine calls to load the routes of a navigation. It sends the data request of a navigation and gives each route its data or its
+error; the routes without a server loader run their loader in the browser.
+
+**turbo-stream**: the format of page data, in data responses and in hydration data
+([Decision 0027](decisions/0027-page-data-travels-in-turbo-stream.md)). Unlike JSON it keeps `Date`, `Map`, `Set`,
+`BigInt`, errors and promises, and streams each promise on its own line when it settles. Vendored in
+`@rasenganjs/router/turbo-stream`.
+
+**Route error response** (`RouteErrorResponse`): an HTTP error that a loader throws on purpose, with a status, a
+status text and data. It reaches the browser as the same class; any other error is replaced by "Unexpected Server
+Error" in production.
 
 **Metadata**: the title, description, Open Graph and Twitter fields, links and meta tags of a page or a layout.
 
@@ -75,7 +115,11 @@ an `Accept: application/json` header.
 **Build environment**: one of the three Vite builds a frontend build runs: client, server rendering, static
 generation.
 
-**Sage mode** (`sageMode`): the setting that turns on the React Compiler.
+**Sage mode** (`sageMode`): the settings that turn on what is not the default yet: the React Compiler
+(`reactCompiler`).
+
+**Browser engine** (`createRouter()`, from `@rasenganjs/router/client`): the part of the router that runs in the
+browser, without React: history, navigations, loading, redirects, scroll.
 
 ## The server framework
 

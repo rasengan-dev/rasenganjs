@@ -9,8 +9,7 @@
   "dependencies": {
     "rasengan": "workspace:*",
     "react": "^19.2.7",
-    "react-dom": "^19.2.7",
-    "react-router": "^8.3.0"
+    "react-dom": "^19.2.7"
   },
   "devDependencies": {
     "vite": "^8.2.1"

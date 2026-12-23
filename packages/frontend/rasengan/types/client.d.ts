@@ -32,11 +32,11 @@ declare module '*.js?raw' {
  * virtual-rasengan-router.d.ts
  */
 declare module 'virtual:rasengan/router' {
-  import { RouterComponent } from '../lib/esm/routing/interfaces.js';
+  import { RouterComponent } from '@rasenganjs/router';
 
   // Define the type you expect Router to have.
-  // Assuming flatRoutes returns a component
-  const Router: RouterComponent;
+  // `flatRoutes()` is asynchronous: `renderApp()` takes the promise
+  const Router: Promise<RouterComponent>;
 
   export default Router;
 }
@@ -48,7 +48,6 @@ declare module 'virtual:rasengan/router' {
 // }
 
 interface Window {
-  __staticRouterHydrationData: any;
   __RASENGAN_SPA_MODE__: boolean;
   __RASENGAN_SSR_ERROR__?: { message: string; stack?: string; name: string };
 }

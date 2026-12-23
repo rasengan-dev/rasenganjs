@@ -43,9 +43,14 @@ program
   .command('build')
   .description('Build the project')
   .action(async () => {
-    execa('node', ['node_modules/rasengan/dist/scripts/build-command'], {
-      stdio: 'inherit',
-    });
+    // Waits for the build and exits with its code, so that a failed build
+    // fails the command (and continuous integration)
+    const { exitCode } = await execa(
+      'node',
+      ['node_modules/rasengan/dist/scripts/build-command'],
+      { stdio: 'inherit', reject: false }
+    );
+    process.exit(exitCode ?? 1);
   });
 
 program.parse(process.argv);

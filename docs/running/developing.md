@@ -3,7 +3,7 @@
 > **Living document.** How to install the repository, build it, test it and try a change. Updated in the same commit
 > as any change to a command, a port, a variable or a service to start.
 >
-> Last updated: 2026-12-19.
+> Last updated: 2026-12-22.
 
 ## Requirements
 
@@ -110,6 +110,9 @@ folder picks it up. A package without tests runs `vitest run --passWithNoTests`.
 Each folder under `apps/playground/` is a small application for one feature or one runtime:
 
 - `file-based-routing`: Pages, layouts and loaders from files, the main test bed of the frontend framework.
+- `rasengan-router-demo`: The router and the server loaders: `Pending`, streamed promises, nested layouts, redirects,
+  revalidation, blockers and error boundaries, with a recorder that shows each navigation. Its `README.md` lists what
+  to try and what to expect.
 - `api-routes-demo`: API routes under `src/app/_api/`.
 - `rasengan-i18n-demo`: Internationalization.
 - `rasengan-cloudflare-demo`: The Cloudflare deployment adapter.
@@ -134,6 +137,9 @@ pnpm run serve
 ```
 
 The `serve` script of each frontend playground runs `rasengan-serve` on the build folder.
+
+Restart the development server after rebuilding `rasengan` or `@rasenganjs/router`: Vite restarts by itself when their
+`dist/` changes, and pages may then wait 60 seconds and fail.
 
 Always check a rendering change in a production build, not only in development: the two go through different code
 (Vite's server module runner in development, a real bundle in production).
