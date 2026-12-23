@@ -7,7 +7,7 @@ One ticket, one commit. Update a ticket's line when it starts and when it ends.
 
 | Ticket | Title                                                        | Depends on     | State |
 | ------ | ------------------------------------------------------------ | -------------- | ----- |
-| [01]   | Reproduce the gaps with tests                                | None           | To do |
+| [01]   | Reproduce the gaps with tests                                | None           | Done  |
 | [02]   | `defineClientLoader()` and the `clientLoader` export         | 01             | To do |
 | [03]   | Client loaders in navigations, and `serverLoader()`          | 02             | To do |
 | [04]   | Client loaders on hydration                                  | 03             | To do |

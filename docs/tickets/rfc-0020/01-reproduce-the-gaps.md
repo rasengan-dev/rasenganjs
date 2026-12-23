@@ -45,6 +45,29 @@ mark. The tests describe behavior, not the code that will produce it.
 
 None.
 
+## Differences from the plan
+
+Recorded when the ticket was done, for follow-up.
+
+- **All the tests are in `@rasenganjs/router`.** No item needed `rasengan`: the option that `rasengan` sets from its
+  configuration (ticket 05) is tested there, with the plugin.
+- **No test on the deprecation warning in configuration-based routing.** `readRouteModule()` only warns for
+  file-based modules; a `Page.loader` of configuration-based routing never warns today. Ticket 08 keeps it so for a
+  marked loader.
+- **One test passes from the start**, and is not marked: a client loader without `hydrate` does not run on the first
+  load. It guards ticket 04.
+
+Where the tests are, and why each fails today (checked by running them without `it.fails`):
+
+- `src/__tests__/vite/remove-server-exports.test.ts`, "in a single-page application": `removeServerExports()` has
+  no `serverLoaders` option and does not throw. Ticket 05.
+- `src/__tests__/vite/server-modules.test.ts`: `isServerModule()` and `stubServerModule()` do not exist. Ticket 07.
+- `src/__tests__/react/client-loaders.test.tsx`:
+  - on navigation, the page renders without the data of its `clientLoader` (ticket 03);
+  - `serverLoader()`: the page shows the server data, not what the client loader made of it (ticket 03);
+  - `hydrate = true`: the client loader does not run after hydration (ticket 04);
+  - configuration-based routing: the marked `Page.loader` runs in the browser and throws (ticket 08).
+
 ## Commit
 
 `test(router): reproduce the loader gaps of RFC-0020`

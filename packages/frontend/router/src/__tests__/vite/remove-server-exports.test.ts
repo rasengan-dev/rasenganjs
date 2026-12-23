@@ -294,3 +294,37 @@ export default function Page() { return null; }`;
     );
   });
 });
+
+// RFC-0020, ticket 05 (Decision 0036): with no server, a server loader is a
+// build error, not an error at run time. Fails until ticket 05.
+describe('removeServerExports(), in a single-page application', () => {
+  // The option does not exist yet: called through a looser type
+  const removeRefusing = removeServerExports as (
+    code: string,
+    id: string,
+    options: { serverLoaders: 'allowed' | 'refused' }
+  ) => { code: string } | null;
+
+  it.fails('refuses a module that exports loader, and says what to do', () => {
+    const code = `export const loader = async () => ({ props: {} });
+export default function Page() { return null; }`;
+    let message = '';
+    try {
+      removeRefusing(code, id, { serverLoaders: 'refused' });
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    expect(message).toContain('users/[id].page.tsx');
+    expect(message).toContain('clientLoader');
+    expect(message).toContain('ssr');
+    expect(message).toContain('prerender');
+  });
+
+  it('still removes generatePaths alone', () => {
+    const code = `export const generatePaths = async () => ({ paths: [] });
+export default function Page() { return null; }`;
+    expect(
+      removeRefusing(code, id, { serverLoaders: 'refused' })!.code
+    ).not.toContain('generatePaths');
+  });
+});
