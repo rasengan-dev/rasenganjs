@@ -121,6 +121,12 @@ generation.
 **Browser engine** (`createRouter()`, from `@rasenganjs/router/client`): the part of the router that runs in the
 browser, without React: history, navigations, loading, redirects, scroll.
 
+**Devtools** (`@rasenganjs/devtools`): the developer tools shown over the page in development: a floating button, a
+panel and an error popup (RFC-0019, in progress).
+
+**Bridge** (`DevtoolsBridge`): the object on `globalThis`, under `Symbol.for('rasengan.devtools')`, where `rasengan`
+records errors and events for the devtools to show. It carries a version number.
+
 ## The server framework
 
 **Module** (`defineModule()`, `ModuleConfig`): a group of controllers and providers, with a path prefix, middleware,

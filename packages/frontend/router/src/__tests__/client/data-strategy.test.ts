@@ -284,6 +284,85 @@ describe('createDataStrategy()', () => {
   });
 });
 
+describe('createDataStrategy() observed (RFC-0019, ticket 13)', () => {
+  it('reports the data request it read, once, decoded', async () => {
+    const fetch = vi.fn(async () =>
+      dataResponse({ page: { data: { title: 'Kaede' } } })
+    );
+    const observe = vi.fn();
+    const strategy = createDataStrategy({ fetch, observe });
+    await strategy({
+      request: request('/squad/Kaede'),
+      matches: fakeMatches([
+        { id: 'root', load: false },
+        { id: 'page', server: true },
+      ]),
+    });
+
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(observe).toHaveBeenCalledTimes(1);
+    const event = observe.mock.calls[0]![0];
+    expect(event).toMatchObject({
+      type: 'data-request',
+      url: 'https://app.test/squad/Kaede.data?_routes=page',
+      status: 200,
+      outcome: 'data',
+      value: { page: { data: { title: 'Kaede' } } },
+    });
+    expect(event.headers).toContainEqual([
+      DATA_MARKER_HEADER.toLowerCase(),
+      'yes',
+    ]);
+    expect(event.time).toBeTypeOf('number');
+    expect(event.duration).toBeGreaterThanOrEqual(0);
+  });
+
+  it('reports a redirect, and an answer that is not from the router', async () => {
+    const observe = vi.fn();
+    await createDataStrategy({
+      fetch: async () => dataResponse({ redirect: '/gate', status: 302 }, 202),
+      observe,
+    })({
+      request: request('/vault'),
+      matches: fakeMatches([{ id: 'page', server: true }]),
+    });
+    await createDataStrategy({
+      fetch: async () => new Response('<html>', { status: 502 }),
+      observe,
+    })({
+      request: request('/vault'),
+      matches: fakeMatches([{ id: 'page', server: true }]),
+    });
+
+    expect(
+      observe.mock.calls.map(([event]) => [event.outcome, event.status])
+    ).toEqual([
+      ['redirect', 202],
+      ['error', 502],
+    ]);
+    expect(observe.mock.calls[0]![0].value).toMatchObject({
+      redirect: '/gate',
+    });
+    expect(observe.mock.calls[1]![0].value).toBe('<html>');
+  });
+
+  it('keeps an observer that throws away from the navigation', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const results = await createDataStrategy({
+      fetch: async () => dataResponse({ page: { data: 1 } }),
+      observe: () => {
+        throw new Error('broken observer');
+      },
+    })({
+      request: request('/x'),
+      matches: fakeMatches([{ id: 'page', server: true }]),
+    });
+    expect(results.page).toEqual({ type: 'data', result: 1 });
+    expect(error).toHaveBeenCalled();
+    error.mockRestore();
+  });
+});
+
 describe('createDataStrategy() against pages()', () => {
   function makeRouter(Page: PageComponent): RouterComponent {
     const Layout: LayoutComponent = () => null;

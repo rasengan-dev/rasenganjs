@@ -1,8 +1,13 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { plugins } from '../../../core/plugins/index.js';
+import {
+  devtoolsModuleCode,
+  devtoolsPlugin,
+  plugins,
+  serverUpdatePlugin,
+} from '../../../core/plugins/index.js';
 
 // Only `plugins` (loadRasenganGlobal, flatRoutesPlugin,
 // flatApiRoutesPlugin — see core/plugins/index.ts's own `plugins[]`
@@ -117,5 +122,156 @@ describe('flatApiRoutesPlugin', () => {
       'virtual:rasengan/api-router'
     );
     expect(resolved).toBe('\0virtual:rasengan/api-router');
+  });
+});
+
+// RFC-0019, ticket 03
+describe('devtoolsPlugin', () => {
+  const plugin = devtoolsPlugin();
+
+  it('applies to the development server only', () => {
+    expect(plugin.apply).toBe('serve');
+  });
+
+  it('optimizes the devtools from the start, found from rasengan', () => {
+    const config: any = (plugin.config as Function)();
+    expect(config.optimizeDeps.include).toEqual([
+      'rasengan > @rasenganjs/devtools',
+    ]);
+  });
+
+  it('resolves its own virtual module id', () => {
+    const resolved = (plugin.resolveId as Function)(
+      'virtual:rasengan/devtools'
+    );
+    expect(resolved).toBe('\0virtual:rasengan/devtools');
+  });
+
+  it('resolves the devtools from the folder of rasengan', async () => {
+    const resolve = vi.fn(async () => ({ id: '/devtools.js' }));
+    const resolved = await (plugin.resolveId as Function).call(
+      { resolve },
+      '@rasenganjs/devtools',
+      '\0virtual:rasengan/devtools'
+    );
+
+    expect(resolved).toEqual({ id: '/devtools.js' });
+    const [, importer] = resolve.mock.calls[0] as unknown as [string, string];
+    expect(importer).toMatch(/core[\\/]plugins[\\/]index\.ts$/);
+  });
+
+  it('installs the bridge before it loads the interface', () => {
+    const code = devtoolsModuleCode(
+      '/rasengan/dist/devtools/install.js',
+      '2.0.0'
+    );
+
+    const install = code.indexOf('installBridge({ hot: import.meta.hot');
+    const load = code.indexOf('import("@rasenganjs/devtools")');
+    expect(code).toContain("addEventListener('DOMContentLoaded'");
+    expect(code).toContain(
+      'import { installBridge } from "/rasengan/dist/devtools/install.js"'
+    );
+    expect(code).toContain('version: "2.0.0"');
+    expect(install).toBeGreaterThan(-1);
+    expect(load).toBeGreaterThan(install);
+    expect(code).toContain('mountDevtools(bridge, { panel: true })');
+  });
+
+  it('reads the devtools setting of rasengan.config.js', async () => {
+    const load = async (config: string | undefined) => {
+      const folder = mkdtempSync(join(tmpdir(), 'rasengan-config-'));
+      if (config) {
+        // What `defineConfig()` gives: a promise of the function
+        writeFileSync(
+          join(folder, 'rasengan.config.js'),
+          `export default Promise.resolve(async () => (${config}));`
+        );
+      }
+      const cwd = vi.spyOn(process, 'cwd').mockReturnValue(folder);
+      try {
+        return (await (plugin.load as Function)(
+          '\0virtual:rasengan/devtools'
+        )) as string;
+      } finally {
+        cwd.mockRestore();
+        rmSync(folder, { recursive: true, force: true });
+      }
+    };
+
+    expect(await load('{ devtools: false }')).toContain('{ panel: false }');
+    expect(await load('{}')).toContain('{ panel: true }');
+    // No file: on
+    expect(await load(undefined)).toContain('{ panel: true }');
+  });
+
+  it('keeps the popup without the panel', () => {
+    const code = devtoolsModuleCode(
+      '/rasengan/dist/devtools/install.js',
+      '2.0.0',
+      false
+    );
+    // The bridge and the interface still load, for the popup
+    expect(code).toContain('installBridge({ hot: import.meta.hot');
+    expect(code).toContain('import("@rasenganjs/devtools")');
+    expect(code).toContain('mountDevtools(bridge, { panel: false })');
+  });
+});
+
+describe('serverUpdatePlugin', () => {
+  const plugin = serverUpdatePlugin();
+  const hook = plugin.hotUpdate as (this: any, options: any) => any;
+  const inEnvironment =
+    (name: string) =>
+    (options: any): any =>
+      hook.call({ environment: { name } }, options);
+  const hotUpdate = inEnvironment('ssr');
+  const serverWith = () => {
+    const send = vi.fn();
+    return { send, server: { environments: { client: { hot: { send } } } } };
+  };
+
+  it('applies to the server environment of the development server', () => {
+    expect(plugin.apply).toBe('serve');
+    const applies = plugin.applyToEnvironment as (env: any) => boolean;
+    expect(applies({ name: 'ssr' })).toBe(true);
+    expect(applies({ name: 'client' })).toBe(true);
+  });
+
+  it('tells the browser when a module of the server changes', () => {
+    const { send, server } = serverWith();
+    hotUpdate({ file: '/src/server/desk.ts', modules: [{}], server });
+    expect(send).toHaveBeenCalledWith({
+      type: 'custom',
+      event: 'rasengan:server-update',
+      data: { file: '/src/server/desk.ts' },
+    });
+  });
+
+  it('says nothing for a file the server never imported', () => {
+    const { send, server } = serverWith();
+    hotUpdate({ file: '/src/styles.css', modules: [], server });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('keeps the browser from reloading for a source the overlay read', () => {
+    const { send, server } = serverWith();
+    const raw = { url: '/src/server/desk.ts?raw', importers: new Set() };
+    const watched = { url: '/src/server/desk.ts', importers: new Set([raw]) };
+    const imported = {
+      url: '/src/styles.css?raw',
+      importers: new Set([{ url: '/src/main.tsx', importers: new Set() }]),
+    };
+    expect(
+      inEnvironment('client')({
+        file: 'x',
+        modules: [raw, watched, imported],
+        server,
+      })
+    ).toEqual([imported]);
+    expect(
+      inEnvironment('client')({ file: 'x', modules: [imported], server })
+    ).toBeUndefined();
+    expect(send).not.toHaveBeenCalled();
   });
 });

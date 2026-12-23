@@ -17,7 +17,7 @@ describe('ErrorBoundaryFallback', () => {
   // (getDerivedStateFromError / componentDidCatch) for errors thrown while
   // rendering descendants — a thrown error just propagates out of the
   // render call instead of being caught, unlike the client renderer or the
-  // streaming server APIs. That makes the componentDidCatch->errorStore
+  // streaming server APIs. That makes the componentDidCatch->bridge
   // wiring and the dev-vs-production render branch unreachable from a
   // renderToStaticMarkup-based test; both are only exercised by the browser
   // at runtime, not covered here for that reason.

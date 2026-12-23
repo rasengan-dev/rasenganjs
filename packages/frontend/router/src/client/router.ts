@@ -199,6 +199,156 @@ export interface RouterState<Route extends RouteTreeNode = ClientRoute> {
   blockers: Map<string, Blocker>;
 }
 
+/** How a navigation started. */
+export type NavigationTrigger = 'link' | 'history' | 'revalidate';
+
+/**
+ * A navigation or a revalidation that ended (RFC-0019, section 4). Not the
+ * first load of the page, which the server rendered.
+ */
+export interface RouterNavigationEvent {
+  readonly type: 'navigation';
+  /** When it started, in milliseconds since 1970. */
+  readonly time: number;
+  /** In milliseconds. */
+  readonly duration: number;
+  /** The path it left, with its search and hash. */
+  readonly from: string;
+  /** The path it went to, with its search and hash. */
+  readonly to: string;
+  /**
+   * `link`: `navigate()`, a link or a form; `history`: back or forward;
+   * `revalidate`: `revalidate()`. A redirect keeps the trigger of the
+   * navigation that asked for it.
+   */
+  readonly trigger: NavigationTrigger;
+  /**
+   * `interrupted`: another navigation started before it ended; `redirected`:
+   * a loader answered a redirect, and the navigation that follows it has its
+   * own event.
+   */
+  readonly outcome: 'committed' | 'interrupted' | 'redirected';
+  /**
+   * The lazy module of each route it loaded, in the order they ended, with
+   * when, in milliseconds from its start (RFC-0019, ticket 13). Absent when it
+   * loaded none: already loaded, by an earlier navigation or a prefetch.
+   */
+  readonly modules?: readonly RouterModuleSpan[];
+}
+
+/** The lazy module of a route, loaded by a navigation. */
+export interface RouterModuleSpan {
+  readonly routeId: string;
+  /** In milliseconds from the start of the navigation. */
+  readonly start: number;
+  readonly duration: number;
+}
+
+/**
+ * What the loader of one route did in a navigation. Sent before the event of
+ * the navigation, when it commits or redirects; an interrupted navigation
+ * sends none.
+ */
+export interface RouterLoaderEvent {
+  readonly type: 'loader';
+  /** When it started, in milliseconds since 1970: the navigation's, for a loader of the server. */
+  readonly time: number;
+  readonly routeId: string;
+  readonly runsOn: 'server' | 'browser';
+  /**
+   * In milliseconds, for a loader that ran in the browser. The time on the
+   * server is in the `Server-Timing` header of the data response.
+   */
+  readonly duration?: number;
+  /** `kept`: the loader did not run, its data comes from the previous page. */
+  readonly outcome: 'data' | 'error' | 'redirect' | 'kept';
+}
+
+/**
+ * `router.prefetch()` found data to ask for: the URL of the data request the
+ * navigation would send (RFC-0019, ticket 13). The modules are loaded, the
+ * data request is the business of whoever renders the prefetch.
+ */
+export interface RouterPrefetchEvent {
+  readonly type: 'prefetch';
+  readonly time: number;
+  /** The path it prefetches, with its search and hash. */
+  readonly to: string;
+  /** The data request, `<path>.data?_routes=...`. */
+  readonly url: string;
+}
+
+/**
+ * The data request of a navigation, answered and decoded (RFC-0019, ticket
+ * 13): what the data strategy read, so that nobody asks the server twice.
+ * Sent before the events of the loaders of its navigation.
+ */
+export interface RouterDataRequestEvent {
+  readonly type: 'data-request';
+  /** When it was sent, in milliseconds since 1970. */
+  readonly time: number;
+  /** In milliseconds, until its first line was decoded. */
+  readonly duration: number;
+  readonly url: string;
+  readonly status: number;
+  readonly statusText: string;
+  readonly headers: readonly (readonly [string, string])[];
+  /**
+   * `data`: the routes and their data or error; `redirect`: the redirect the
+   * server answered; `error`: not an answer of the router (a proxy, a
+   * fallback page), whose text is the value.
+   */
+  readonly outcome: 'data' | 'redirect' | 'error';
+  /** The decoded answer. Promises it holds settle later, as they stream. */
+  readonly value: unknown;
+}
+
+/**
+ * The page of a navigation rendered (RFC-0019, ticket 13): from the new state
+ * of the engine to the commit of React. Sent by `<RouterProvider>`.
+ */
+export interface RouterRenderEvent {
+  readonly type: 'render';
+  /** When the engine gave the new state, in milliseconds since 1970. */
+  readonly time: number;
+  /** In milliseconds. */
+  readonly duration: number;
+  /** The path rendered, with its search and hash. */
+  readonly location: string;
+}
+
+/**
+ * The `Pending` of a route showed, its navigation still running (RFC-0019,
+ * ticket 13). Sent by `<RouterProvider>`.
+ */
+export interface RouterPendingEvent {
+  readonly type: 'pending';
+  readonly time: number;
+  readonly routeId: string;
+  /** The delay it waited, in milliseconds. */
+  readonly delay: number;
+  /** The path the navigation goes to. */
+  readonly location: string;
+}
+
+export type RouterEvent =
+  | RouterNavigationEvent
+  | RouterLoaderEvent
+  | RouterPrefetchEvent
+  | RouterDataRequestEvent
+  | RouterRenderEvent
+  | RouterPendingEvent;
+
+/** Follows what the engine does. What it throws never reaches the engine. */
+/** The lazy module of a route, from `performance.now()`. */
+interface ModuleSpan {
+  routeId: string;
+  start: number;
+  end: number;
+}
+
+export type RouterObserver = (event: RouterEvent) => void;
+
 export interface RouterInit<Route extends ClientRoute = ClientRoute> {
   /** The route tree. The engine works on a copy: the routes given are not changed. */
   routes: Route[];
@@ -223,6 +373,11 @@ export interface RouterInit<Route extends ClientRoute = ClientRoute> {
    * route, and again once the lazy parts of a route are loaded.
    */
   mapRouteProperties?: (route: Route) => Partial<Route>;
+  /**
+   * Called for each navigation and each loader (Decision 0033): for tools
+   * such as the devtools. Without it, nothing is measured.
+   */
+  observe?: RouterObserver;
 }
 
 /** What `router.prefetch()` takes. */
@@ -407,6 +562,57 @@ export function createRouter<Route extends ClientRoute>(
   const subscribers = new Set<RouterSubscriber<Route>>();
   const lazyLoads = new Map<string, Promise<void>>();
 
+  const { observe } = init;
+  /** Gives an event to the observer; what it throws stays there. */
+  function report(event: RouterEvent) {
+    if (!observe) return;
+    try {
+      observe(event);
+    } catch (error) {
+      console.error('[rasengan] The observer of the router threw:', error);
+    }
+  }
+
+  /**
+   * The events of the loaders of a navigation that ended: each route with a
+   * loader, whether it ran or kept its data.
+   */
+  function reportLoaders(
+    dsMatches: EngineMatch<Route>[],
+    results: Record<string, DataStrategyResult>,
+    timings: LoaderTimings | null,
+    time: number,
+    /** The first load: a loader that did not run was run by the server. */
+    initial: boolean
+  ) {
+    if (!observe) return;
+    for (const m of dsMatches) {
+      const loader = m.route.loader;
+      if (!loader) continue;
+      const id = m.route.id;
+      if (initial && !(id in results)) continue;
+      const timing = timings?.get(id);
+      // Called here: it ran in the browser, marked or not
+      const runsOn = timing || !isServerLoader(loader) ? 'browser' : 'server';
+      const result = results[id];
+      report({
+        type: 'loader',
+        time: timing?.time ?? time,
+        routeId: id,
+        runsOn,
+        duration: runsOn === 'browser' ? timing?.duration : undefined,
+        // A redirect a loader throws comes as an error
+        outcome: !result
+          ? 'kept'
+          : isRedirectResponse(result.result)
+            ? 'redirect'
+            : result.type === 'error'
+              ? 'error'
+              : 'data',
+      });
+    }
+  }
+
   function match(location: Path): RouteMatch<Route>[] | null {
     return matcher.match(location.pathname, basename);
   }
@@ -511,6 +717,8 @@ export function createRouter<Route extends ClientRoute>(
   // The navigation in progress, committed by completeNavigation()
   let pendingAction: HistoryAction = 'POP';
   let pendingPreventScrollReset = false;
+  // How the navigation in progress started, kept when a revalidation restarts it
+  let pendingTrigger: NavigationTrigger = 'link';
   // Aborts the navigation in progress: the last navigation wins
   let pendingNavigationController: AbortController | null = null;
   // Settles the promise of a back or forward navigation
@@ -626,6 +834,8 @@ export function createRouter<Route extends ClientRoute>(
     replace?: boolean;
     initialHydration?: boolean;
     uninterruptedRevalidation?: boolean;
+    /** For the observer. By default, `history` for `POP`, `link` otherwise. */
+    trigger?: NavigationTrigger;
   }
 
   async function startNavigation(
@@ -643,6 +853,40 @@ export function createRouter<Route extends ClientRoute>(
     saveScrollPosition(state.location, state.matches);
     pendingPreventScrollReset = options.preventScrollReset === true;
 
+    // For the observer. The first load is not a navigation: only the loaders
+    // it runs are reported, those the server ran being in the page
+    const trigger: NavigationTrigger =
+      options.trigger ?? (historyAction === 'POP' ? 'history' : 'link');
+    pendingTrigger = trigger;
+    const observed = observe !== undefined;
+    const initial = options.initialHydration === true;
+    const time = Date.now();
+    const start = observed ? performance.now() : 0;
+    const from = observed ? createPath(state.location) : '';
+    // When the lazy modules of the navigation load, measured by its matches
+    const modules: ModuleSpan[] | null = observed ? [] : null;
+    const ended = (outcome: RouterNavigationEvent['outcome']) => {
+      if (!observed || initial) return;
+      report({
+        type: 'navigation',
+        time,
+        duration: performance.now() - start,
+        from,
+        to: createPath(location),
+        trigger,
+        outcome,
+        ...(modules && modules.length > 0
+          ? {
+              modules: modules.map((span) => ({
+                routeId: span.routeId,
+                start: span.start - start,
+                duration: span.end - span.start,
+              })),
+            }
+          : {}),
+      });
+    };
+
     const matches =
       options.initialHydration && state.matches.length > 0
         ? state.matches
@@ -656,6 +900,7 @@ export function createRouter<Route extends ClientRoute>(
       isHashChangeOnly(state.location, location)
     ) {
       completeNavigation(location, { matches });
+      ended('committed');
       return;
     }
 
@@ -666,6 +911,7 @@ export function createRouter<Route extends ClientRoute>(
         loaderData: {},
         errors: result.errors,
       });
+      ended('committed');
       return;
     }
 
@@ -682,19 +928,27 @@ export function createRouter<Route extends ClientRoute>(
         Promise.all(matches.map((m) => loadLazy(m.route))).then(() => true),
         controller.signal
       );
-      if (!loaded) return;
+      if (!loaded) {
+        ended('interrupted');
+        return;
+      }
     }
 
+    const timings: LoaderTimings | null = observed ? new Map() : null;
     const dsMatches = getMatchesToLoad(
       request,
       location,
       matches,
-      options.initialHydration === true
+      options.initialHydration === true,
+      timings,
+      modules
     );
 
     if (!dsMatches.some((m) => m.shouldLoad)) {
       pendingNavigationController = null;
       completeNavigation(location, { matches, loaderData: {}, errors: null });
+      if (observed) reportLoaders(dsMatches, {}, timings, time, initial);
+      ended('committed');
       return;
     }
 
@@ -709,7 +963,10 @@ export function createRouter<Route extends ClientRoute>(
       callDataStrategy(request, dsMatches),
       controller.signal
     );
-    if (controller.signal.aborted || !results) return;
+    if (controller.signal.aborted || !results) {
+      ended('interrupted');
+      return;
+    }
 
     const redirect = findRedirect(results, matches);
     if (redirect) {
@@ -721,7 +978,12 @@ export function createRouter<Route extends ClientRoute>(
         results[redirect.routeId] = { type: 'error', result: error };
       }
       if (target) {
-        await startRedirectNavigation(target, redirect, options);
+        if (observed) reportLoaders(dsMatches, results, timings, time, initial);
+        ended('redirected');
+        await startRedirectNavigation(target, redirect, {
+          ...options,
+          trigger,
+        });
         return;
       }
     }
@@ -739,6 +1001,8 @@ export function createRouter<Route extends ClientRoute>(
       loaderData: processed.loaderData,
       errors,
     });
+    if (observed) reportLoaders(dsMatches, results, timings, time, initial);
+    ended('committed');
   }
 
   // The routes of a navigation, each told whether its loader runs
@@ -746,7 +1010,9 @@ export function createRouter<Route extends ClientRoute>(
     request: Request,
     location: Location,
     matches: RouteMatch<Route>[],
-    initialHydration: boolean
+    initialHydration: boolean,
+    timings: LoaderTimings | null = null,
+    modules: ModuleSpan[] | null = null
   ): EngineMatch<Route>[] {
     const currentUrl = history.createURL(state.location);
     const nextUrl = history.createURL(location);
@@ -780,7 +1046,14 @@ export function createRouter<Route extends ClientRoute>(
       }
 
       if (forced !== null) {
-        return createEngineMatch(request, routeMatch, forced, null);
+        return createEngineMatch(
+          request,
+          routeMatch,
+          forced,
+          null,
+          timings,
+          modules
+        );
       }
 
       let defaultShouldRevalidate = false;
@@ -806,7 +1079,9 @@ export function createRouter<Route extends ClientRoute>(
         request,
         routeMatch,
         shouldRevalidateLoader(routeMatch, args),
-        args
+        args,
+        timings,
+        modules
       );
     });
   }
@@ -815,7 +1090,9 @@ export function createRouter<Route extends ClientRoute>(
     request: Request,
     routeMatch: RouteMatch<Route>,
     shouldLoad: boolean,
-    shouldRevalidateArgs: ShouldRevalidateFunctionArgs | null
+    shouldRevalidateArgs: ShouldRevalidateFunctionArgs | null,
+    timings: LoaderTimings | null = null,
+    modules: ModuleSpan[] | null = null
   ): EngineMatch<Route> {
     return {
       ...routeMatch,
@@ -834,7 +1111,13 @@ export function createRouter<Route extends ClientRoute>(
         // Loaders run synchronously when nothing is lazy, as React Router's
         if (routeMatch.route.lazy) {
           try {
+            const loadStart = modules ? performance.now() : 0;
             await loadLazy(routeMatch.route);
+            modules?.push({
+              routeId: routeMatch.route.id,
+              start: loadStart,
+              end: performance.now(),
+            });
           } catch (error) {
             return { type: 'error', result: error };
           }
@@ -843,13 +1126,33 @@ export function createRouter<Route extends ClientRoute>(
         // A route without a loader has no data
         if (!loader) return { type: 'data', result: undefined };
 
-        const handler = () => loader({ request, params: routeMatch.params });
+        // Measured for the observer from the call of the loader: a loader the
+        // data strategy asks the server for is never called here
+        let time = 0;
+        let begin: number | undefined;
+        const handler = () => {
+          if (timings) {
+            time = Date.now();
+            begin = performance.now();
+          }
+          return loader({ request, params: routeMatch.params });
+        };
+        const measured = () => {
+          if (timings && begin !== undefined) {
+            timings.set(routeMatch.route.id, {
+              time,
+              duration: performance.now() - begin,
+            });
+          }
+        };
         try {
           const result = await (handlerOverride
             ? handlerOverride(handler)
             : handler());
+          measured();
           return { type: 'data', result };
         } catch (error) {
+          measured();
           return { type: 'error', result: error };
         }
       },
@@ -932,6 +1235,7 @@ export function createRouter<Route extends ClientRoute>(
         preventScrollReset:
           options.preventScrollReset || pendingPreventScrollReset,
         replace: options.replace,
+        trigger: options.trigger,
       }
     );
   }
@@ -1140,11 +1444,14 @@ export function createRouter<Route extends ClientRoute>(
       // Reload the current location without touching the history
       void startNavigation(state.historyAction, state.location, {
         uninterruptedRevalidation: true,
+        trigger: 'revalidate',
       });
     } else {
       // Restart the navigation in progress, which reloads on its way
       void startNavigation(pendingAction, state.navigation.location, {
         preventScrollReset: pendingPreventScrollReset,
+        // The navigation goes on: it keeps how it started
+        trigger: pendingTrigger,
       });
     }
     return promise;
@@ -1193,10 +1500,17 @@ export function createRouter<Route extends ClientRoute>(
 
     // As the data strategy asks: no `_routes` when every route loads from the server
     const everyRoute = serverRoutes.length === matches.length;
-    return dataRequestUrl(
+    const url = dataRequestUrl(
       history.createURL(location),
       everyRoute ? null : serverRoutes
     ).toString();
+    report({
+      type: 'prefetch',
+      time: Date.now(),
+      to: createPath(location),
+      url,
+    });
+    return url;
   }
 
   function dispose() {
@@ -1264,6 +1578,9 @@ export function createRouter<Route extends ClientRoute>(
     dispose,
   };
 }
+
+/** When each loader the browser called started, and how long it ran. */
+type LoaderTimings = Map<string, { time: number; duration: number }>;
 
 /** A matched route as the data strategy receives it. */
 interface EngineMatch<Route extends ClientRoute>

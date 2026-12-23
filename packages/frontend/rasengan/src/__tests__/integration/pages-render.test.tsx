@@ -188,13 +188,28 @@ describe('pages() rendered by rasengan', () => {
 });
 
 describe('branchMetadata', () => {
-  it('takes the leaf as the page and the root as the layout', () => {
+  it('gives each tag the value of the route closest to the page, every layout included', () => {
+    const icon = (href: string) => ({ links: [{ rel: 'icon', href }] });
     expect(
-      branchMetadata(['layout', 'page'], {
-        layout: { meta: { links: [] } },
-        page: { meta: { title: 'Page' } },
+      branchMetadata(['layout', 'squad/layout', 'page'], {
+        layout: { meta: icon('/root.ico') },
+        // A layout between the root and the page counts too
+        'squad/layout': {
+          meta: {
+            ...icon('/squad.ico'),
+            openGraph: { url: '', image: '/squad.png' },
+          },
+        },
+        page: { meta: { title: 'Page', openGraph: { url: '', image: '' } } },
       })
-    ).toEqual({ page: { title: 'Page' }, layout: { links: [] } });
+    ).toEqual({
+      page: {
+        title: 'Page',
+        openGraph: { image: '/squad.png' },
+        links: [{ rel: 'icon', href: '/squad.ico' }],
+      },
+      layout: {},
+    });
   });
 
   it('gives empty metadata to a route without data', () => {

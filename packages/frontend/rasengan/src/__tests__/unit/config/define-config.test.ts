@@ -38,6 +38,16 @@ describe('defineConfig', () => {
     expect(config.ssr).toBe(true);
   });
 
+  it('turns the devtools on unless the config turns them off', async () => {
+    expect((await (await defineConfig({}))()).devtools).toBe(true);
+    expect((await (await defineConfig({ devtools: false }))()).devtools).toBe(
+      false
+    );
+    expect((await (await defineConfig({ devtools: true }))()).devtools).toBe(
+      true
+    );
+  });
+
   it('defaults prerender to false when unset', async () => {
     const handler = await defineConfig({});
     const config = await handler();

@@ -206,6 +206,13 @@ The `loader` function must return an object with a `meta` property. The `meta` p
 
 You can decide to mix `static` and `dynamic` metadata, but the dynamic metadata has the highest priority.
 
+## Layouts and pages
+
+Every layout of a page can set metadata too, except the title and the description, which belong to the page. When
+several of them set the same tag, the one closest to the page wins: the page over its layouts, a nested layout over
+the root layout. A tag is written once, the same way on the first load and after a navigation. Links are told apart
+by their `rel`: one `icon`, one `canonical`.
+
 ## API
 
 ### Metadata.title and Metadata.description [#title_description]

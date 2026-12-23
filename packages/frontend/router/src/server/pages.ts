@@ -116,6 +116,13 @@ export interface PagesOptions {
     error: unknown,
     request: Request
   ) => Response | Promise<Response>;
+  /**
+   * Measures each loader and writes its duration in the `Server-Timing`
+   * header of documents and data responses, as
+   * `loader;desc="<route identifier>";dur=<milliseconds>` (RFC-0019,
+   * section 4). Off by default; the development server turns it on.
+   */
+  timing?: boolean;
 }
 
 /**
@@ -254,6 +261,12 @@ async function loadRoute(route: CompiledRoute): Promise<LoadedRoute> {
 
   return { component, loader: parts.loader, headers: parts.headers };
 }
+
+/**
+ * One route of the branch: what its module gives, the outcome of its loader,
+ * and how long the loader ran, in milliseconds, when it is measured.
+ */
+type RouteRun = [LoadedRoute, LoaderOutcome, number?];
 
 /** The outcome of one route's loader. */
 type LoaderOutcome =
@@ -422,7 +435,7 @@ function withMarker(response: Response): Response {
 interface Evaluated {
   url: URL;
   matches: PageMatch[];
-  outcomes: [LoadedRoute, LoaderOutcome][];
+  outcomes: RouteRun[];
   redirect: CheckedRedirect | null;
 }
 
@@ -452,6 +465,15 @@ interface CheckedRedirect {
  * redirect answers 202 with `{ redirect, status, replace, reload }`. Every
  * response carries `X-Rasengan-Data: yes`.
  */
+/**
+ * One entry of `Server-Timing` for a loader. The identifier of the route is
+ * percent-encoded: `desc` is a quoted string, which brackets, quotes and
+ * characters outside Latin would break.
+ */
+export function loaderTiming(routeId: string, duration: number): string {
+  return `loader;desc="${encodeURIComponent(routeId)}";dur=${duration.toFixed(1)}`;
+}
+
 export function pages(options: PagesOptions): PagesHandler {
   const {
     build,
@@ -460,6 +482,7 @@ export function pages(options: PagesOptions): PagesHandler {
     onError = (error) => console.error(error),
     onRedirect,
     renderFallback = () => plainResponse(500, SANITIZED_MESSAGE),
+    timing = false,
   } = options;
 
   const handlePage = async function handlePage(
@@ -528,9 +551,9 @@ export function pages(options: PagesOptions): PagesHandler {
     request: Request,
     context: Context,
     routes: Set<string> | null = null
-  ): Promise<[LoadedRoute, LoaderOutcome][]> {
+  ): Promise<RouteRun[]> {
     return Promise.all(
-      matches.map(async (match): Promise<[LoadedRoute, LoaderOutcome]> => {
+      matches.map(async (match): Promise<RouteRun> => {
         if (routes && !routes.has(match.route.id)) {
           return [{}, { type: 'skipped' }];
         }
@@ -540,7 +563,14 @@ export function pages(options: PagesOptions): PagesHandler {
         } catch (error) {
           return [{}, { type: 'error', error }];
         }
-        return [loaded, await runLoader(match, loaded, request, context)];
+        // Only the loader: the time to load the module of the route is left
+        // out, as are the not-found route and routes without a loader
+        if (!timing || !loaded.loader || match.route.type === 'not-found') {
+          return [loaded, await runLoader(match, loaded, request, context)];
+        }
+        const start = performance.now();
+        const outcome = await runLoader(match, loaded, request, context);
+        return [loaded, outcome, performance.now() - start];
       })
     );
   }
@@ -550,7 +580,7 @@ export function pages(options: PagesOptions): PagesHandler {
    * error of its route.
    */
   function firstRedirect(
-    outcomes: [LoadedRoute, LoaderOutcome][],
+    outcomes: RouteRun[],
     matches: PageMatch[],
     url: URL
   ): CheckedRedirect | null {
@@ -581,7 +611,7 @@ export function pages(options: PagesOptions): PagesHandler {
 
   /** The `headers` of the routes, merged from the root to the leaf. */
   function mergeHeaders(
-    outcomes: [LoadedRoute, LoaderOutcome][],
+    outcomes: RouteRun[],
     matches: PageMatch[],
     loaderData: Record<string, unknown>,
     request: Request
@@ -603,6 +633,26 @@ export function pages(options: PagesOptions): PagesHandler {
       } catch (error) {
         onError(error, request);
       }
+    }
+    return headers;
+  }
+
+  /**
+   * Adds the duration of each measured loader to `Server-Timing`, after what
+   * the routes or the redirect already put there.
+   */
+  function addTiming(
+    headers: Headers,
+    outcomes: RouteRun[],
+    matches: PageMatch[]
+  ): Headers {
+    for (let i = 0; i < matches.length; i++) {
+      const duration = outcomes[i][2];
+      if (duration === undefined) continue;
+      headers.append(
+        'Server-Timing',
+        loaderTiming(matches[i].route.id, duration)
+      );
     }
     return headers;
   }
@@ -675,7 +725,11 @@ export function pages(options: PagesOptions): PagesHandler {
   ): Response {
     // A redirect is never a 3xx: `fetch` would follow it by itself
     if (redirect) {
-      const headers = new Headers(redirect.headers);
+      const headers = addTiming(
+        new Headers(redirect.headers),
+        outcomes,
+        matches
+      );
       headers.delete('Location');
       const reload =
         schemePattern.test(redirect.location) &&
@@ -715,7 +769,11 @@ export function pages(options: PagesOptions): PagesHandler {
       }
     }
 
-    const headers = mergeHeaders(outcomes, matches, loaderData, request);
+    const headers = addTiming(
+      mergeHeaders(outcomes, matches, loaderData, request),
+      outcomes,
+      matches
+    );
     return dataResponse(body, status, headers, request);
   }
 
@@ -743,7 +801,11 @@ export function pages(options: PagesOptions): PagesHandler {
     staticBuild: boolean
   ): Promise<Response> {
     if (redirect) {
-      const headers = new Headers(redirect.headers);
+      const headers = addTiming(
+        new Headers(redirect.headers),
+        outcomes,
+        matches
+      );
       headers.set('Location', redirect.location);
       return new Response(null, { status: redirect.status, headers });
     }
@@ -779,7 +841,11 @@ export function pages(options: PagesOptions): PagesHandler {
       }
     }
 
-    const headers = mergeHeaders(outcomes, matches, loaderData, request);
+    const headers = addTiming(
+      mergeHeaders(outcomes, matches, loaderData, request),
+      outcomes,
+      matches
+    );
     headers.set('Content-Type', 'text/html; charset=utf-8');
 
     // The hydration data follows the data and errors of each render

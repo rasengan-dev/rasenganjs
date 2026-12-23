@@ -63,8 +63,7 @@
   "scripts": {
     "build:compile": "tsdown",
     "build:clean": "rimraf ./dist",
-    "build:copy-assets": "mkdir -p dist/error-overlay && cp src/error-overlay/error-overlay.css dist/error-overlay/",
-    "build": "pnpm run build:clean && pnpm run build:compile && pnpm run build:copy-assets",
+    "build": "pnpm run build:clean && pnpm run build:compile",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
@@ -74,6 +73,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@rasenganjs/devtools": "workspace:^",
     "@rasenganjs/futon": "workspace:^",
     "@rasenganjs/router": "workspace:*",
     "@rasenganjs/runtime": "workspace:^",

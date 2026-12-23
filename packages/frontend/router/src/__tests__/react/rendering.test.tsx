@@ -22,6 +22,7 @@ import {
   useRouteLoaderData,
   type ReactRoute,
 } from '../../react.js';
+import type { RouterEvent } from '../../client/router.js';
 import { act, createDeferred, flush, renderRoutes } from './render.js';
 
 afterEach(() => {
@@ -345,7 +346,7 @@ describe('error boundaries', () => {
     expect(t.text()).toContain('Server');
   });
 
-  it('leaves the error to the reporter in development', () => {
+  it('reports the error and shows its message in development', () => {
     const onError = vi.fn();
     const t = renderRoutes(
       [
@@ -364,7 +365,7 @@ describe('error boundaries', () => {
       },
       { onError }
     );
-    expect(t.text()).toBe('');
+    expect(t.text()).toBe('Server');
     expect(onError).toHaveBeenCalledWith(new Error('Server'), {
       location: expect.objectContaining({ pathname: '/' }),
       routeId: 'root',
@@ -428,6 +429,46 @@ describe('error boundaries', () => {
     expect(t.text()).toBe('Boundary:Bad');
     await act(() => t.router.navigate('/'));
     expect(t.text()).toBe('Home');
+  });
+
+  it('says when a boundary commits without an error', async () => {
+    let broken = true;
+    const Page = () => {
+      if (broken) throw new Error('Render');
+      return <p>Page</p>;
+    };
+    const onRouteRendered = vi.fn();
+    const t = renderRoutes(
+      [
+        {
+          id: 'root',
+          path: '/',
+          Component: () => <Outlet />,
+          children: [
+            { id: 'home', index: true, Component: () => <p>Home</p> },
+            {
+              id: 'page',
+              path: 'page',
+              ErrorBoundary: Boundary,
+              Component: Page,
+            },
+          ],
+        },
+      ],
+      { initialEntries: ['/page'] },
+      { onError: () => {}, onRouteRendered }
+    );
+    expect(t.text()).toBe('Boundary:Render');
+    // The root rendered, the boundary of the page caught the error
+    expect(onRouteRendered).toHaveBeenCalledWith('root');
+    expect(onRouteRendered).not.toHaveBeenCalledWith('page');
+
+    broken = false;
+    await act(() => t.router.navigate('/'));
+    onRouteRendered.mockClear();
+    await act(() => t.router.navigate('/page'));
+    expect(t.text()).toBe('Page');
+    expect(onRouteRendered).toHaveBeenCalledWith('page');
   });
 });
 
@@ -505,6 +546,36 @@ describe('Pending', () => {
     act(() => void t.router.navigate('/slow'));
     act(() => vi.advanceTimersByTime(0));
     expect(t.text()).toBe('RootLoading slow');
+  });
+
+  it('reports when Pending showed, then when the page rendered (RFC-0019, ticket 13)', async () => {
+    vi.useFakeTimers();
+    const deferred = createDeferred();
+    const events: RouterEvent[] = [];
+    const t = renderRoutes(
+      pendingRoutes(() => deferred.promise),
+      {},
+      { observe: (event) => events.push(event) }
+    );
+    act(() => void t.router.navigate('/slow?tab=1'));
+    act(() => vi.advanceTimersByTime(DEFAULT_PENDING_DELAY));
+    expect(events).toEqual([
+      expect.objectContaining({
+        type: 'pending',
+        routeId: 'slow',
+        delay: DEFAULT_PENDING_DELAY,
+        location: '/slow?tab=1',
+      }),
+    ]);
+
+    deferred.resolve('DONE');
+    await flush();
+    expect(t.text()).toBe('RootSlow:DONE');
+    expect(events.map((event) => event.type)).toEqual(['pending', 'render']);
+    const render = events[1] as Extract<RouterEvent, { type: 'render' }>;
+    expect(render.location).toBe('/slow?tab=1');
+    expect(render.duration).toBeGreaterThanOrEqual(0);
+    expect(render.time).toBeTypeOf('number');
   });
 
   it('uses the delay of the provider', async () => {

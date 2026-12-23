@@ -59,6 +59,9 @@ proposal says the same thing.
 - [RFC-0018]: A router of our own (`@rasenganjs/router`) to replace React Router.
   Implemented, not released (2026-12-22). Decisions: [Decision 0025], [Decision 0026], [Decision 0027],
   [Decision 0028], [Decision 0029].
+- [RFC-0019]: Developer tools in the browser (`@rasenganjs/devtools`).
+  Accepted, not implemented (2026-12-22). Decisions: [Decision 0030], [Decision 0031], [Decision 0032],
+  [Decision 0033].
 
 [RFC-0001]: RFC-0001-Runtime-Agnostic-WebSocket-Architecture.md
 [RFC-0002]: RFC-0002-File-Upload-Middleware.md
@@ -78,6 +81,7 @@ proposal says the same thing.
 [RFC-0016]: RFC-0016-Queue-Instance-Level-Worker-Opt-Out.md
 [RFC-0017]: RFC-0017-Queue-Capacity-Gated-Reservation-And-Lease-Renewal.md
 [RFC-0018]: RFC-0018-Rasengan-Router.md
+[RFC-0019]: RFC-0019-Devtools.md
 [Decision 0001]: ../decisions/0001-futon-stays-http-only.md
 [Decision 0002]: ../decisions/0002-file-uploads-in-futon.md
 [Decision 0003]: ../decisions/0003-modules-are-encapsulation-boundaries.md
@@ -101,6 +105,10 @@ proposal says the same thing.
 [Decision 0027]: ../decisions/0027-page-data-travels-in-turbo-stream.md
 [Decision 0028]: ../decisions/0028-no-fetchers-in-the-first-router.md
 [Decision 0029]: ../decisions/0029-route-modules-keep-rasengan-conventions.md
+[Decision 0030]: ../decisions/0030-rasengan-records-devtools-show.md
+[Decision 0031]: ../decisions/0031-devtools-load-on-their-own-in-development.md
+[Decision 0032]: ../decisions/0032-only-blocking-errors-open-the-popup.md
+[Decision 0033]: ../decisions/0033-the-router-reports-what-it-does.md
 
 ## Template
 

@@ -28,8 +28,4 @@ export default defineConfig({
   // Emit .js (the names package.json exports and the internal call sites
   // above use) instead of tsdown's .mjs default on Node.
   fixedExtension: false,
-  // Keep `import './error-overlay.css'` as written in the output: the app's
-  // Vite build processes it, and build:copy-assets copies the file next to
-  // the compiled module.
-  deps: { neverBundle: [/\.css$/] },
 });

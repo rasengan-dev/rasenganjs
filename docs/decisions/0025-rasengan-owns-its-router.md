@@ -1,11 +1,11 @@
 # Decision 0025: Rasengan owns its router, and all routing code lives in `@rasenganjs/router`
 
-|            |                                                      |
-| ---------- | ---------------------------------------------------- |
-| State      | Accepted                                             |
-| Date       | 2026-12-21                                           |
-| Replaces   | None                                                 |
-| Comes from | [RFC-0018](../proposals/RFC-0018-Rasengan-Router.md) |
+|            |                                                                                                |
+| ---------- | ---------------------------------------------------------------------------------------------- |
+| State      | Accepted, the error overlay changed by [Decision 0030](0030-rasengan-records-devtools-show.md) |
+| Date       | 2026-12-21                                                                                     |
+| Replaces   | None                                                                                           |
+| Comes from | [RFC-0018](../proposals/RFC-0018-Rasengan-Router.md)                                           |
 
 ## Context
 

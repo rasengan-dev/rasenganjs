@@ -1,8 +1,7 @@
 // Moved from `rasengan` (routing/components/index.tsx) by RFC-0018, ticket 13.
-import { useContext } from 'react';
 import { isRouteErrorResponse } from '../../model/route-error-response.js';
-import { RouterContext } from '../context.js';
 import { useRouteError } from '../hooks.js';
+import { NotFoundPageComponent } from './pages.js';
 
 /** Whether the application runs in development: Vite's `import.meta.env`, or `NODE_ENV` on the server. */
 export function isDevelopment(): boolean {
@@ -49,13 +48,13 @@ export function toError(error: unknown): Error {
 
 /**
  * The error boundary of the root route, for routes without one of their own.
- * In production it shows "Application Error". In development it shows
- * nothing when the router reports errors (`onError`, which `rasengan` gives
- * its error overlay), and the error itself otherwise.
+ * In production it shows "Application Error". In development it shows a short
+ * message, the not-found page for a 404 (`notFound()`), the same on the server
+ * and in the browser: `rasengan` gives the error itself to its devtools
+ * (RFC-0019, section 7).
  */
 export function ErrorBoundary() {
   const error = useRouteError();
-  const reported = Boolean(useContext(RouterContext)?.onError);
 
   if (!isDevelopment()) {
     return (
@@ -82,13 +81,13 @@ export function ErrorBoundary() {
     );
   }
 
-  if (reported) return null;
+  if (isRouteErrorResponse(error) && error.status === 404) {
+    return <NotFoundPageComponent />;
+  }
 
-  const { message, stack } = toError(error);
   return (
     <section role="alert" style={{ padding: 16, fontFamily: 'monospace' }}>
-      <p style={{ fontSize: '18px' }}>{message}</p>
-      {stack ? <pre style={{ whiteSpace: 'pre-wrap' }}>{stack}</pre> : null}
+      <p style={{ fontSize: '18px' }}>{toError(error).message}</p>
     </section>
   );
 }

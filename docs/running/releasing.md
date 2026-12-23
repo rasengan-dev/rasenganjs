@@ -29,6 +29,7 @@ whole repository: "version 2" means `rasengan` 2.x.
 | `rasengan-queue@<version>`      | `@rasenganjs/queue`      | `packages/server/queue`                 |
 | `rasengan-sitemap@<version>`    | `@rasenganjs/sitemap`    | `packages/frontend/sitemap`             |
 | `rasengan-router@<version>`     | `@rasenganjs/router`     | `packages/frontend/router`              |
+| `rasengan-devtools@<version>`   | `@rasenganjs/devtools`   | `packages/frontend/devtools`            |
 | `rasengan-serve@<version>`      | `@rasenganjs/serve`      | `packages/frontend/adapters/serve`      |
 | `rasengan-vercel@<version>`     | `@rasenganjs/vercel`     | `packages/frontend/adapters/vercel`     |
 | `rasengan-netlify@<version>`    | `@rasenganjs/netlify`    | `packages/frontend/adapters/netlify`    |
@@ -72,18 +73,19 @@ Level 1
   @rasenganjs/router       needs futon
 
 Level 2
-  rasengan                 needs futon, runtime, router
+  @rasenganjs/devtools     needs router
   @rasenganjs/serve        needs futon, runtime
   @rasenganjs/server       needs futon, runtime (validators only as a peer dependency)
 
 Level 3
-  @rasenganjs/sitemap      needs rasengan
+  rasengan                 needs futon, runtime, router, devtools
   @rasenganjs/drizzle      needs futon, server
   @rasenganjs/openapi      needs futon, server, validators
   @rasenganjs/queue        needs server
   @rasenganjs/ws           needs server, runtime
 
 Level 4
+  @rasenganjs/sitemap      needs rasengan
   @rasenganjs/io           needs runtime, server, ws
 
 Last

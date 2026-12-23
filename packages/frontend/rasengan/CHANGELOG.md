@@ -2,6 +2,21 @@
 
 ### Changes
 
+- **rasengan:** the server reads the metadata of every layout of a page, not only the root layout, and writes each tag
+  once, the route closest to the page winning, as the browser does after a navigation.
+- **rasengan:** in development, `RouterProvider` reports to the devtools when a `Pending` shows and how long a page
+  takes to render, and the data strategy reports each data request it read (RFC-0019, ticket 13).
+- **rasengan:** the `devtools` setting of `rasengan.config.js`, on by default. With `false`, the floating button and
+  the panel are gone, and the popup still opens for blocking errors. A test builds a playground in the three rendering
+  modes and checks that production has no code of the devtools and no `Server-Timing` header (RFC-0019, ticket 12).
+- **rasengan:** in development, page and data responses carry the duration of each loader in `Server-Timing`
+  (RFC-0019, ticket 08).
+- **rasengan:** in development, the router reports each navigation and each loader to the devtools (RFC-0019,
+  ticket 09).
+- **rasengan:** in development, errors show in the popup of `@rasenganjs/devtools`, which opens only for an error that
+  leaves the page without content, and the error overlay of `rasengan` is removed (`ErrorOverlay`,
+  `ErrorOverlayProvider`, `error-overlay.css`). `ErrorBoundaryFallback` stays, and gives what it catches to the
+  devtools (RFC-0019, ticket 07).
 - **rasengan:** pages are matched, loaded and rendered by `@rasenganjs/router`, which replaces React Router, on the
   server and in the browser (RFC-0018, ticket 16). The names of the components and hooks do not change.
 - **rasengan:** `Await`, `useMatches()`, `useHref()`, `useOutletContext()`, `useRevalidator()`, `useBlocker()` and

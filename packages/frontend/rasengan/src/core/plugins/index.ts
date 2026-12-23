@@ -1,4 +1,4 @@
-import { ResolvedConfig, type Plugin } from 'vite';
+import { normalizePath, ResolvedConfig, type Plugin } from 'vite';
 import path, { resolve } from 'path';
 import fs from 'fs';
 import { loadModuleSSR } from '../config/utils/load-modules.js';
@@ -6,9 +6,14 @@ import { AppConfig, AppConfigFunctionAsync } from '../config/type.js';
 import { detectDeploymentPlatform, resolveBuildOptions } from '../../server.js';
 import { renderIndexHTML } from '../../server/build/rendering.js';
 import { createVirtualModule } from '../../server/virtual/index.js';
-import { pathToFileURL } from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
 import { preRenderApp } from '../../server/node/pre-render.js';
 import { isRouteModule, removeServerExports } from '@rasenganjs/router/vite';
+import {
+  findDevModuleRunner,
+  invalidateFile,
+} from '../../server/dev/module-runner.js';
+import { SERVER_UPDATE_EVENT } from '../../devtools/install.js';
 
 function loadRasenganGlobal(): Plugin {
   return {
@@ -129,6 +134,187 @@ function removeServerExportsPlugin(): Plugin {
       if (!isRouteModule(id)) return null;
       const result = removeServerExports(code, id);
       return result ? { code: result.code, map: null } : null;
+    },
+  };
+}
+
+/** The package of the devtools interface, a dependency of `rasengan`. */
+const DEVTOOLS_PACKAGE = '@rasenganjs/devtools';
+
+/**
+ * The devtools in development (RFC-0019, section 2, [Decision 0031]): the
+ * virtual module `virtual:rasengan/devtools`, which `TemplateLayout` loads
+ * before the entry of the application. It installs the bridge, then loads the
+ * interface without waiting for it. A build never resolves it.
+ */
+export function devtoolsPlugin(): Plugin {
+  const { id: virtualModuleId, resolvedId } = createVirtualModule('devtools');
+
+  // A file of `rasengan`: the application may not depend on the devtools
+  // itself, and with pnpm they are only found from the folder of `rasengan`
+  const rasenganFile = fileURLToPath(import.meta.url);
+  const installFile = normalizePath(
+    fileURLToPath(new URL('../../devtools/install.js', import.meta.url))
+  );
+
+  return {
+    name: 'vite-plugin-rasengan-devtools',
+    apply: 'serve',
+
+    config() {
+      // Optimized from the start: discovered on the first visit, the
+      // dependency would make Vite reload the page
+      return {
+        optimizeDeps: { include: [`rasengan > ${DEVTOOLS_PACKAGE}`] },
+      };
+    },
+
+    resolveId(id, importer) {
+      if (id === virtualModuleId) return resolvedId;
+      if (id === DEVTOOLS_PACKAGE && importer === resolvedId) {
+        return this.resolve(id, rasenganFile, { skipSelf: true });
+      }
+    },
+
+    async load(id) {
+      if (id !== resolvedId) return;
+      return devtoolsModuleCode(
+        installFile,
+        readRasenganVersion(),
+        await readDevtoolsSetting()
+      );
+    },
+  };
+}
+
+/**
+ * The `devtools` setting of `rasengan.config.js` (RFC-0019, section 11), read
+ * on its own as the router of `_api/` reads its prefix: on when the file is
+ * missing or cannot be read.
+ */
+async function readDevtoolsSetting(): Promise<boolean> {
+  const configPath = resolve(process.cwd(), 'rasengan.config.js');
+  if (!fs.existsSync(configPath)) return true;
+  try {
+    // `defineConfig()` gives a promise of the function
+    const handler: AppConfigFunctionAsync = await (
+      await loadModuleSSR(configPath)
+    ).default;
+    return (await handler()).devtools !== false;
+  } catch {
+    // The configuration fails elsewhere, with its own message
+    return true;
+  }
+}
+
+/**
+ * The code of `virtual:rasengan/devtools`. Without the panel (`devtools:
+ * false`), the bridge and the interface still load: the popup opens for an
+ * error that leaves the page without content.
+ */
+export function devtoolsModuleCode(
+  installFile: string,
+  version: string,
+  panel = true
+) {
+  return `
+import { installBridge } from ${JSON.stringify(installFile)};
+
+installBridge({ hot: import.meta.hot, version: ${JSON.stringify(version)} });
+
+// Once the module scripts of the document have run, the refresh preamble of
+// React included: the interface never delays the application
+function loadInterface() {
+  import(${JSON.stringify(DEVTOOLS_PACKAGE)})
+    .then(({ getBridge, mountDevtools }) => {
+      const bridge = getBridge();
+      if (bridge) mountDevtools(bridge, { panel: ${panel} });
+    })
+    .catch((error) => {
+      console.error('[rasengan] The devtools could not load:', error);
+    });
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', loadInterface, { once: true });
+} else {
+  loadInterface();
+}
+`;
+}
+
+/** The version of this copy of `rasengan`, or an empty string. */
+function readRasenganVersion(): string {
+  try {
+    const file = fileURLToPath(
+      new URL('../../../package.json', import.meta.url)
+    );
+    return JSON.parse(fs.readFileSync(file, 'utf-8')).version ?? '';
+  } catch {
+    return '';
+  }
+}
+
+/** What `withoutOverlaySources()` reads of a module of the graph of Vite. */
+interface GraphModule {
+  url: string;
+  importers: Set<GraphModule>;
+}
+
+/**
+ * The modules of a hot update, without those the error overlay put in the
+ * graph of the browser: it reads the source of a stack frame as `?raw`, which
+ * nothing imports, and which watches the file itself. For a module of the
+ * server, Vite would otherwise reload the page.
+ */
+export function withoutOverlaySources<Module extends GraphModule>(
+  modules: Module[]
+): Module[] {
+  const dropped = new Set<GraphModule>();
+  for (const module of modules) {
+    if (module.url.endsWith('?raw') && module.importers.size === 0) {
+      dropped.add(module);
+    }
+  }
+  if (dropped.size === 0) return modules;
+  return modules.filter(
+    (module) =>
+      !dropped.has(module) &&
+      !(
+        module.importers.size > 0 &&
+        [...module.importers].every((importer) => dropped.has(importer))
+      )
+  );
+}
+
+/**
+ * Tells the browser when a module of the server changes (RFC-0019, section 8):
+ * Vite does not, for a file only a loader imports. The bridge of the devtools
+ * then loads again the routes of its `loader` errors. The runner of the
+ * requests drops the old modules first, so that the browser never asks for
+ * data before the new code is there.
+ */
+export function serverUpdatePlugin(): Plugin {
+  return {
+    name: 'vite-plugin-rasengan-server-update',
+    apply: 'serve',
+    applyToEnvironment(environment) {
+      return environment.name === 'ssr' || environment.name === 'client';
+    },
+    hotUpdate({ file, modules, server }) {
+      if (this.environment.name === 'client') {
+        const kept = withoutOverlaySources(modules);
+        return kept.length === modules.length ? undefined : kept;
+      }
+
+      if (modules.length === 0) return;
+      const runner = findDevModuleRunner(server);
+      if (runner) invalidateFile(runner, normalizePath(file));
+      server.environments.client.hot.send({
+        type: 'custom',
+        event: SERVER_UPDATE_EVENT,
+        data: { file },
+      });
     },
   };
 }
@@ -505,4 +691,6 @@ export const plugins: Plugin[] = [
   flatRoutesPlugin(),
   flatApiRoutesPlugin(),
   removeServerExportsPlugin(),
+  devtoolsPlugin(),
+  serverUpdatePlugin(),
 ];

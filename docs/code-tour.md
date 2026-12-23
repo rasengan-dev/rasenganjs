@@ -19,6 +19,7 @@ rasenganjs/
 │   ├── frontend/                   the frontend framework and what extends it
 │   │   ├── ✅ rasengan              the frontend framework: Vite plugin, server rendering, command line
 │   │   ├── 🚧 router                the router of the frontend framework (@rasenganjs/router)
+│   │   ├── 🚧 devtools              developer tools in the browser (@rasenganjs/devtools), no interface yet
 │   │   ├── ✅ mdx                   MDX pages and their components (@rasenganjs/mdx)
 │   │   ├── 🚧 sitemap               sitemap generation after a frontend build
 │   │   ├── ✅ i18n                  internationalization
@@ -76,22 +77,32 @@ packages: it changes neither the npm name nor the release tag (see [releasing](r
   `rasengan build` waits for it and exits with its code.
 - `core/config/`: `defineConfig()`, the `AppConfig` type, module loading for server rendering, and
   `vite/defaults.ts`, which builds the full Vite configuration with its three environments.
-- `core/plugins/index.ts`: The Vite plugins: configuration, file-based router, file-based API routes, the removal
-  of server exports from route modules in the client environment (`removeServerExports()` of the router), build
-  information, Windows path fix, and the main `rasengan()` plugin that runs after the build.
+- `core/plugins/index.ts`: The Vite plugins: configuration, file-based router, file-based API routes, the removal of
+  server exports from route modules in the client environment (`removeServerExports()` of the router), the virtual
+  module `virtual:rasengan/devtools` of the development server (`devtoolsPlugin()`), the `rasengan:server-update` event
+  (`serverUpdatePlugin()`), build information, Windows path fix, and the main `rasengan()` plugin that runs after the
+  build.
+- `devtools/`: The bridge of the devtools (RFC-0019). `bridge.ts`: `createBridge()`, the error log and the event log,
+  `isBlocking()`, and `withBridge()`, the only way the application calls the bridge. `install.ts`: `installBridge()`,
+  which puts the bridge on `globalThis` and listens for the errors of the page and the updates of Vite. The bridge
+  removes an error once it is fixed (RFC-0019, section 8). Both run in the browser before the application, served as
+  they are from `dist/`: they import nothing at run time.
 - `core/dynamic/`: `dynamicLoad()` and `lazyLoadPage()` for code splitting.
-- `error-overlay/`: The error overlay shown in development. Its style sheet is copied to `dist/` by the build script.
+- `error-overlay/`: `ErrorBoundaryFallback`, the error boundary around the whole application. In development it gives
+  what it catches to the bridge, as a `render` error; in production it shows "Application Error". The popup that shows
+  errors is in `@rasenganjs/devtools`.
 - `entries/template.tsx`: The components of the document template (`HeadComponent`, `BodyComponent`,
   `ScriptComponent`) and `RootComponent`, which renders the router.
 - `entries/tree-position.tsx`: Keeps the `useId()` of the server in the browser. `RootElement` writes the position of
   the root element in React's tree, `atServerPosition()` hydrates the application from that position.
 - `entries/client/`: `render.tsx`: `renderApp()`, hydration or first render in the browser. `router.tsx`:
-  `createClientRouter()`, which starts the router with `hydrate()` and gives its errors to the error overlay.
+  `createClientRouter()`, which starts the router with `hydrate()` and gives its errors to the bridge.
 - `entries/server/`: `TemplateLayout` (the full HTML document), `render()` (streaming or static), the error page.
 - `server/dev/`: The development server: Node HTTP server, Vite middleware, Futon application. `server.ts` installs
   `pages()` from `@rasenganjs/router/server` as the fallback, with the router and the render entry imported through
-  Vite's module runner on each request; `pages()` answers page and data requests. `handlers.tsx` keeps the shell
-  of a single-page application.
+  Vite's module runner on each request; `pages()` answers page and data requests. `handlers.tsx` keeps the shell of a
+  single-page application. `module-runner.ts`: the module runner shared by the requests, and `invalidateFile()`, which
+  drops a changed file and its importers from it.
 - `server/node/`: Production: `createRequestHandler()`, which runs the redirects of the configuration, then
   `pages()`; the API router middleware, static generation (`pre-render.tsx`: each path through
   `pages().prerender()`, written as `index.html` and `.data` files, with `concretePaths()` and `dataFiles()` from
@@ -127,7 +138,8 @@ packages: it changes neither the npm name nor the release tag (see [releasing](r
 - `model/default-layout.ts`: `DefaultLayout`, the layout of a router that declares none, and `isDefaultLayout()`.
   It renders nothing: `createReactRoutes()` renders the child route in its place.
 - `building/`: `defineRouter()`, `defineRoutesGroup()`, `defineStaticPaths()`, `flatRoutes()` (pages from files,
-  with `normalizeSegment()` and `getPathSegments()`, which API routes use too) and `generateMetadata()`.
+  with `normalizeSegment()` and `getPathSegments()`, which API routes use too), `generateMetadata()`, and
+  `resolveMetadata()` (one value by tag for a branch, the route closest to the page winning, with the routes it hides).
   `compile-router.ts`: `compileRouter()` turns a `RouterComponent` into the route tree (`CompiledRoute`), each route
   with its route identifier, its component or module, its metadata, its loader, and the `loaderComponent` of its
   router as its default `Pending` (`pending`). `list-paths.ts`: `listPaths()`,
@@ -226,7 +238,8 @@ packages: it changes neither the npm name nor the release tag (see [releasing](r
   cannot render in a transition), each route in its parent's `<Outlet />`, each error at its boundary (the root
   always has one), and `Pending`: at once for the routes of the first page that wait for data, and on a navigation
   after `DEFAULT_PENDING_DELAY` (300 milliseconds) in place of the first route the navigation changes; `onError`
-  receives each new error of a loader and each error thrown while rendering. `static-router.ts`:
+  receives each new error of a loader and each error thrown while rendering, and `onRouteRendered` the route of each
+  error boundary that commits without an error. `static-router.ts`:
   `createStaticRouter()`, the router of one rendering on the server, with the matches, data and errors that `pages()`
   gives. `context.ts`: the React contexts, shared between the copies of the router (section 11). `hooks.tsx`: `useLocation()` (without
   the base path), `useNavigate()`, `useParams()`, `useSearchParams()`, `useMatch()`, `useMatches()`, `useHref()`,
@@ -239,6 +252,36 @@ packages: it changes neither the npm name nor the release tag (see [releasing](r
   bindings, and the components it renders: `ErrorBoundary`,
   `RasenganPageComponent`, `NotFoundPageComponent`, `HydrationFallback` and `MetadataProvider`. Adapted from React Router under its MIT license; the tests in
   `src/__tests__/react/` run in the `jsdom` environment of Vitest with React's `act()`.
+
+`packages/frontend/devtools/src/` (`@rasenganjs/devtools`) holds the interface of the developer tools
+([RFC-0019](proposals/RFC-0019-Devtools.md), [Decision 0030](decisions/0030-rasengan-records-devtools-show.md)).
+The virtual module of `rasengan` loads it in development. It never imports `rasengan`:
+
+- `bridge.ts`: The contract of the bridge that `rasengan` implements (`rasengan/src/devtools/`): `DevtoolsBridge`
+  with its error log, its event log and the application, `BRIDGE_KEY`, `BRIDGE_VERSION`, and `getBridge()`, which
+  refuses a version it does not know. Raise `BRIDGE_VERSION` when the shape changes, in both packages.
+- `mount.tsx`: `mountDevtools()`. It adds a `<rasengan-devtools>` element at the end of `<body>`, with a Shadow DOM
+  and a React root of its own (`identifierPrefix: 'rasengan-devtools-'`), puts the element back when the application
+  replaces `<body>`, and keeps a failure of the interface in the console.
+- `ui/`: the interface. `styles.ts` (the styles of the Shadow DOM as a string, the colors of both themes as custom
+  properties, and the `style` attribute of the host, in `!important`, which the styles of the application cannot
+  beat), `components.tsx` (the logo and the components shared by the button, the popup and the panel, `Code` and `CodeBlock`
+  among them), `highlight.ts` (the colors of code: a tokenizer for JavaScript, TypeScript, JSX and JSON, shared by the
+  popup and the panel),
+  `FloatingButton.tsx`, `ErrorPopup.tsx` (the popup of blocking errors, a modal `<dialog>`) and `popup-state.ts` (when
+  it opens and closes), `ErrorView.tsx` (what the popup and the Errors tab show of one error, and its actions),
+  `Panel.tsx` (the panel: docking, height, tabs, header), `RouteTab.tsx` (the route tree, the field that tests a URL,
+  the matched branch and the route selected), `route-state.ts` (where each loader of the branch ran and how long it
+  took, from the events of the bridge and the data requests), `timings.ts` (`Server-Timing` on the document, and on the
+  data requests, which a `PerformanceObserver` keeps as they come), `DataViewer.tsx` (the data of a loader, as text,
+  one level at a time), `ErrorsTab.tsx`, `PreferencesTab.tsx`, `shortcut.ts` (the
+  shortcut that opens the panel, ignored in a field), `error-details.ts` (the kind of an error, the `Response` a loader threw, the text "Copy for an
+  agent" gives), `stack.ts` (the frames of a stack, which are the framework's, the source maps of the modules of the
+  browser, the code around a frame read with `?raw`, `/__open-in-editor`), `Devtools.tsx` (the root component and its
+  error boundary), `store.ts` (the hooks that read the bridge and the router) and `preferences.ts` (the preferences in `localStorage`, under
+  `rasengan:devtools`, with the defaults when the storage is blocked or holds something else, and the button hidden in
+  this tab in `sessionStorage`). The tests of the
+  interface run in the `jsdom` environment of Vitest.
 
 ## 3. The server framework
 
@@ -349,19 +392,26 @@ application). They depend on the workspace packages, so a change can be tried ri
   still reads it, and a prop, a parameter or a variable of the same name is not a reading of it. A mistake there
   sends a server module to the browser, or removes code that is used: change it with a test in each direction.
   An import that was never read (`import React from 'react'`, `import './page.css'`) is left to the bundler.
-- **In development, the entry loads after the React Refresh preamble.** `TemplateLayout` writes
-  `<script type="module" src="/src/index">` right after the preamble, never with `async` and never through React's
+- **In development, the devtools load first, the entry after the React Refresh preamble.** The script of
+  `virtual:rasengan/devtools` comes before the client of Vite, which it imports: moved after it, the bridge misses the
+  error Vite sends while the page loads. The virtual module loads the interface once the document is parsed, so that
+  it never runs before the preamble. `TemplateLayout` writes `<script type="module" src="/src/index">` right after
+  the preamble, never with `async` and never through React's
   `bootstrapModules` (which adds `async`): an `async` entry runs before the preamble while a page is still streaming,
   and the page does not hydrate (`$RefreshSig$ is not defined`). Production loads its entry the same way, from the
   manifest.
 - **`useId()` depends on every array of children above a component.** The server renders the application inside the
   whole document and the browser hydrates `#root` alone, so the server writes the position of the root element in
   `data-rg-position` and `atServerPosition()` reproduces it (`entries/tree-position.tsx`). What surrounds the
-  application inside `#root` must have the same number of children on both sides: `TemplateLayout` on the server,
-  `ErrorOverlayProvider` in the browser. The file follows the format of React's identifiers, which React does not
+  application inside `#root` must have the same number of children on both sides: one, `ErrorBoundaryFallback`, in
+  `TemplateLayout` on the server and in `render.tsx` in the browser. The devtools render in a root of their own. The file follows the format of React's identifiers, which React does not
   document: `hydrate-document.test.tsx` fails when an upgrade of React changes it.
 - **Virtual modules** are created with `createVirtualModule()` in `server/virtual/`. Their resolved identifiers
-  start with `\0`, as Vite expects.
+  start with `\0`, as Vite expects. A bare import in a virtual module is resolved from the root of the application,
+  where pnpm does not show the dependencies of `rasengan`: `devtoolsPlugin()` resolves `@rasenganjs/devtools` from a
+  file of `rasengan`, and asks Vite to optimize it as `rasengan > @rasenganjs/devtools`.
+- **The application never calls the bridge of the devtools directly.** It goes through `withBridge()`
+  (`devtools/bridge.ts`), which does nothing in production and keeps a failure of the devtools in the console.
 - **The router can be loaded twice in one application.** The application bundle carries its own copy of
   `@rasenganjs/router` (through `flatRoutes()` in the virtual router module), while `rasengan`, from `node_modules`,
   loads another. Never compare a router value by identity (`===`, `instanceof`) across that boundary: mark it, as

@@ -1,5 +1,8 @@
+// The error boundary around the whole application: an error thrown outside
+// the routes, in the `App` component for example. In development it goes to
+// the devtools, which show it in their popup (RFC-0019, section 7).
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { errorStore } from './error-store.js';
+import { withBridge } from '../devtools/bridge.js';
 
 interface Props {
   children: ReactNode;
@@ -20,7 +23,11 @@ export class ErrorBoundaryFallback extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
-    errorStore.addError(error, 'react', info.componentStack);
+    withBridge((bridge) =>
+      bridge.report(error, 'render', {
+        componentStack: info.componentStack ?? undefined,
+      })
+    );
   }
 
   render(): ReactNode {

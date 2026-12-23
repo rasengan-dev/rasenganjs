@@ -119,6 +119,16 @@ points:
   responses, sanitized errors, a time limit on pending promises).
 - `./vite`: the removal of server loaders from the client build.
 
+`@rasenganjs/devtools` (`packages/frontend/devtools`, version 0.1.0) shows the developer tools in the browser, in
+development only ([RFC-0019](proposals/RFC-0019-Devtools.md),
+[Decision 0030](decisions/0030-rasengan-records-devtools-show.md)). It depends on `@rasenganjs/router`, and on React
+as a peer dependency; `rasengan` depends on it. It never imports `rasengan`: it reads the bridge, an object on
+`globalThis` whose type (`DevtoolsBridge`) it exports. `rasengan` installs the bridge in development and loads the
+package (section 3.3). It shows a floating button, a panel and, for a blocking error, a popup over the page. The
+`devtools` setting of `rasengan.config.js` (on by default) removes the button and the panel; the popup stays, so that
+an application never fails in silence. `rasengan` has no
+error overlay of its own any more: `ErrorBoundaryFallback`, around the application, gives the bridge what it catches.
+
 ### 2.2 The server framework
 
 `@rasenganjs/server` builds a Futon application out of modules:
@@ -216,6 +226,7 @@ Request
           → an error? → kept for the nearest error boundary, with its status (notFound(): 404,
             any other error: 500, sanitized in production)
           → merge the headers of the routes, from the root to the leaf
+          → development only: add the duration of each loader to "Server-Timing"
           → render: renderPage() gives the result to createStaticRouter() and RouterProvider, of
             @rasenganjs/router/react,
             TemplateLayout builds the document, renderToReadableStream streams it, with the
@@ -239,10 +250,19 @@ adapters) install the same two steps: one implementation of page and data reques
 - Errors are sanitized in production, including those of promises that reject after the response started.
 - Anyone can send a data request: a loader checks authentication itself, like an API route.
 
+**Loader durations** ([Decision 0033]). With its `timing` option, which the development server turns on and
+production leaves off, `pages()` measures each loader, without the time to load its module, and adds one entry per
+loader to the `Server-Timing` header of documents and data responses, redirects included:
+`loader;desc="<route identifier, percent-encoded>";dur=<milliseconds>`. The entries follow a `Server-Timing` the
+routes set. The not-found route, routes without a loader and routes that `_routes` leaves out have none, and a
+promise that streams after the response started is not measured. The devtools read them (RFC-0019, ticket 11), and
+so does the network tab of the browser.
+
 The browser sends them on client navigation (section 3.3).
 
 [Decision 0027]: decisions/0027-page-data-travels-in-turbo-stream.md
 [Decision 0029]: decisions/0029-route-modules-keep-rasengan-conventions.md
+[Decision 0033]: decisions/0033-the-router-reports-what-it-does.md
 [RFC-0018]: proposals/RFC-0018-Rasengan-Router.md
 
 ### 3.2 A static site generated at build time
@@ -286,7 +306,72 @@ the browser router with it; pages generated at build time carry the same hydrati
 that router. With server rendering React hydrates the existing markup, from the position in React's tree that the
 server wrote on the root element (`data-rg-position`), so that `useId()` gives the same identifiers on both sides; as
 a single-page application it renders from scratch. `MetadataProvider` updates the document head on each navigation.
-In development, `RouterProvider` gives the errors of routes to the error overlay (`onError`).
+The server (`branchMetadata()`) and `MetadataProvider` build the head with the same function, `resolveMetadata()`:
+every route of the branch, and for each tag the value of the route closest to the page.
+In development, `RouterProvider` gives the errors of routes to the bridge of the devtools (`onError`): an error with
+`errorInfo`, thrown while rendering, is a `render` error, any other one a `loader` error, a thrown `Response` included.
+`notFound()`, recognized with `isRouteErrorResponse()` and status 404 before `toError()`, is recorded as an event, not
+as an error. The default error boundary of the router shows a short message in development, the not-found page for a
+404, the same on the server and in the browser; in production it shows "Application Error".
+
+**The devtools in development** ([Decision 0031](decisions/0031-devtools-load-on-their-own-in-development.md)). The
+first script of the document is `/@id/virtual:rasengan/devtools`, then come the client of Vite, the React Refresh
+preamble and `/src/index`; the error page of the server and the shell of a single-page application have the same order.
+The virtual module, given by `devtoolsPlugin()` to the development server only, imports the client of Vite, so that both
+run in one step: between two module scripts the browser may already handle the error Vite sends when a module cannot be
+transformed. It installs the **bridge** on `globalThis` under `Symbol.for('rasengan.devtools')`, with its listeners:
+`error` in the capture phase (a script that fails to load is a `startup` error), `unhandledrejection`, and `vite:error`
+through its own `import.meta.hot` (a `build` error). An uncaught error or a rejected promise is a `startup` error while
+`bridge.app` is not set, a `runtime` error afterwards. Each error has its source, and `isBlocking()` says whether it
+leaves the person without the page (RFC-0019, section 7): every source but `runtime` and `hydration`. The bridge keeps
+an error log, where the same source, message and first stack frame make one entry that counts its occurrences, and the
+last 200 events. Once the document is parsed, the module imports `@rasenganjs/devtools`, found from the folder of
+`rasengan` and optimized by Vite from the start, and mounts it with `{ panel }`, from the `devtools` setting that
+`devtoolsPlugin()` reads in `rasengan.config.js`. `renderApp()` then records hydration errors (`onRecoverableError`), the
+error of a page the server could not render (a `server` error, set by a classic script of the error page, its JSON
+escaped as the hydration data is), and, after `hydrate()`, the router and its compiled routes (`bridge.app`). The
+bridge is also the `observe` function of `hydrate()` ([Decision 0033]): the engine reports each navigation (from, to,
+`link`, `history` or `revalidate`, then `committed`, `interrupted` or `redirected`) and the loader of each route of
+it (server or browser, the duration of a loader of the browser, `data`, `error`, `redirect` or `kept`) into the event
+log. The first load reports only the loaders it runs. For the Timeline tab (RFC-0019, ticket 13) the engine also
+reports when the lazy module of each route of a navigation loaded (`modules`, on the navigation event) and each prefetch that has
+data to ask for (`prefetch`); the data strategy reports the data request it read, decoded, with its status and its
+headers (`data-request`), so that the devtools never send it again; and `RouterProvider`, given the same `observe`
+function, reports when a `Pending` showed (`pending`) and how long React took to commit a new page (`render`). A type
+of event is added without a new version of the bridge: the devtools ignore a type they do not know. Every call
+from the application to the bridge goes through `withBridge()`: without a bridge it does nothing, and a failure of the
+bridge stays in the console.
+
+**The popup** ([Decision 0032]). The devtools render in a Shadow DOM of their own, at the end of `<body>`, with a
+second React root, outside the tree of the application: the application renders one child in `#root`, on the server
+and in the browser. A new blocking error opens a modal `<dialog>` on that error. Closing it keeps the errors, and the
+blocking errors that were on screen no longer open it, however many times they happen again. It closes by itself when
+the last error it shows leaves. Until the panel exists, a click on the floating button opens it again, on every error
+when none is blocking. For each error it shows its kind, its route, its message, the code around the first frame of
+the application and the stack, the frames of the framework folded. A stack of the browser gives places in the modules
+Vite transformed: the devtools follow the source map inlined in the module back to the source, then read the source
+with `?raw`. A `Response` a loader threw has the router's stack: the popup shows the response the router keeps in
+`state.errors` instead, with the file of the route. "Open file" calls `/__open-in-editor` of the Vite development
+server, "Try again" revalidates the route of a loader error and the routes below it.
+
+**When an error leaves** (RFC-0019, section 8). A `build` error leaves on `vite:afterUpdate`. Once `bridge.app` is
+set, the bridge follows the state of the router: when a navigation or a revalidation ends, a `loader` error leaves
+once the route of its error boundary has no error, and a `loader` or `render` error leaves once that route is no
+longer matched. `RouterProvider` calls `onRouteRendered(routeId)` each time the error boundary of a route commits
+without an error, Fast Refresh included, which mounts again a boundary that had caught one: the `render` errors of
+that route leave. A page that failed to start (a `build` or `startup` error, no `bridge.app`) is reloaded by the
+bridge on `vite:beforeUpdate`, since Vite reloads it only when its own overlay is on screen. `startup`, `server`,
+`runtime` and `hydration` errors leave when the document reloads.
+
+**`rasengan:server-update`.** Vite does not tell the browser when a file that only the server imports changes. The
+`hotUpdate` hook of `serverUpdatePlugin()`, for the `ssr` environment, first drops from the module runner of the
+requests the modules of that file and every module that imports them (`invalidateFile()` in
+`server/dev/module-runner.ts`), then sends `rasengan:server-update` with the file to the browser. Vite drops them
+too, but through the channel of the runner, at a time nothing can wait for: done in the hook, it is done before the
+event leaves. With a `loader` error in the log, the bridge then revalidates the route of its error boundary and the
+routes below it (`retryLoaders()`); without one, nothing is loaded. In the `client` environment, the same plugin
+leaves out of a hot update the `?raw` modules nothing imports, which the popup of the devtools creates when it reads
+the source of a stack frame, and the files only they watch: for a file of the server, Vite would reload the page.
 
 **Client navigation** ([Decision 0027]). The browser engine runs navigations; `hydrate()` gives it
 `createDataStrategy()` as its `dataStrategy`, which decides how the loaders of the routes to load run:
@@ -365,3 +450,4 @@ The [roadmap](roadmap.md) is the source of truth. In short:
   (RFC-0014).
 - Turning the lazy request object of the Node adapter on by default (RFC-0005).
 - Request-scoped and transient providers in the server framework, deferred by RFC-0003.
+  [Decision 0032]: decisions/0032-only-blocking-errors-open-the-popup.md

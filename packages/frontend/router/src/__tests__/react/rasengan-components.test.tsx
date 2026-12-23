@@ -18,7 +18,7 @@ import {
   useLoaderData,
   type ReactRoute,
 } from '../../react.js';
-import { RouteErrorResponse } from '../../index.js';
+import { notFound, RouteErrorResponse } from '../../index.js';
 import type { HydrationData } from '../../hydration/global.js';
 import { act, renderRoutes } from './render.js';
 
@@ -137,18 +137,27 @@ describe('ErrorBoundary', () => {
     expect(html).not.toContain('never rendered');
   });
 
-  it('shows the error in development when nothing reports it', () => {
+  it('shows a short message in development', () => {
     const html = renderRoute(failing, '/', errors);
     expect(html).toContain('boom');
     expect(html).not.toContain('Application Error');
   });
 
-  it('renders nothing in development when the router reports errors', () => {
+  it('shows the same message when the router reports errors', () => {
     const router = createMemoryRouter(failing, { hydrationData: errors });
     const html = renderToStaticMarkup(
       <RouterProvider router={router} onError={() => {}} />
     );
-    expect(html).toBe('');
+    expect(html).toContain('boom');
+  });
+
+  it('shows the not-found page in development for notFound()', () => {
+    const html = renderRoute(failing, '/', {
+      loaderData: {},
+      errors: { root: notFound() },
+    });
+    expect(html).toContain('Page not found');
+    expect(html).not.toContain('Not Found');
   });
 
   it('writes the message of a route error response', () => {
@@ -234,6 +243,72 @@ describe('MetadataProvider', () => {
         .querySelector('meta[property="keywords"]')
         ?.getAttribute('content')
     ).toBe('about');
+  });
+
+  it('writes one tag by name, the closest to the page, and replaces the links', async () => {
+    const meta = (image: string, icon: string) => ({
+      meta: {
+        openGraph: { url: '', image },
+        links: [{ rel: 'icon', href: icon }],
+      },
+    });
+    const t = renderRoutes(
+      [
+        {
+          id: 'root',
+          path: '/',
+          loader: () => meta('/root.png', '/root.ico'),
+          Component: () => (
+            <MetadataProvider>
+              <Outlet />
+            </MetadataProvider>
+          ),
+          children: [
+            {
+              id: 'home',
+              index: true,
+              loader: () => null,
+              Component: () => null,
+            },
+            {
+              id: 'squad',
+              path: 'squad',
+              loader: () => meta('/squad.png', '/squad.ico'),
+              Component: () => <Outlet />,
+              children: [
+                {
+                  id: 'member',
+                  path: ':name',
+                  // Sets nothing: the image of its layout stays
+                  loader: () => ({ meta: { title: 'Kaede' } }),
+                  Component: () => null,
+                },
+              ],
+            },
+          ],
+        },
+      ],
+      {
+        hydrationData: {
+          loaderData: { root: meta('/root.png', '/root.ico'), home: null },
+          errors: null,
+        },
+      }
+    );
+    const all = (selector: string, attribute: string) =>
+      [...document.head.querySelectorAll(selector)].map((tag) =>
+        tag.getAttribute(attribute)
+      );
+
+    await act(() => t.router.navigate('/squad/Kaede'));
+    await act(() => t.router.navigate('/'));
+    await act(() => t.router.navigate('/squad/Kaede'));
+
+    expect(all('meta[property="og:image"]', 'content')).toEqual(['/squad.png']);
+    // One link, not one more by navigation
+    expect(all('link[rel="icon"]', 'href')).toEqual(['/squad.ico']);
+    expect(document.title).toBe('Kaede');
+    t.unmount();
   });
 
   it('does not throw when the route has no loader data at all', () => {
