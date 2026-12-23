@@ -3,7 +3,7 @@
 > **Living document.** How a merged change becomes a published npm package. Updated in the same commit as any change
 > to the release scripts, the workflows or the package list.
 >
-> Last updated: 2026-12-21.
+> Last updated: 2026-12-23.
 
 ## The packages and their tags
 
@@ -105,10 +105,45 @@ The order inside a level does not matter. Re-derive these levels from the `works
 repository, name package versions, and a new user would otherwise get a project pointing at versions that are not
 published yet.
 
+## Branches
+
+[Decision 0034](../decisions/0034-main-is-the-next-major-version.md) explains these choices.
+
+- **`main`**: the next major version of `rasengan` (version 3) and the development of every other package. Releases
+  `rasengan` 3.x (alpha, beta, then stable) and every other package.
+- **`v2`**: maintenance of `rasengan` 2.x, meaning fixes and features that break nothing. Releases `rasengan` 2.x
+  only.
+- **`v1`**: the first version, no longer maintained. Releases nothing.
+- **Work branches** (`feat/*`, `fix/*`, `chore/*`): merged through a pull request. Release nothing.
+
+`v2` was cut from `main` on 2026-12-23, before the router of RFC-0018 replaced React Router.
+
+- **Only `rasengan` is released from `v2`.** Futon, the runtime platform, the server framework, the router, the
+  devtools, the ecosystem packages, the adapters and `create-rasengan` are released from `main` only. Each of them
+  has its own version, and releasing one from two branches would publish two competing lines of the same package.
+  An adapter that `rasengan` 2.x truly needs fixed is the exception: write it in the release commit.
+- **A fix that concerns both versions lands on `main` first**, then is copied to `v2` with
+  `git cherry-pick -x <commit>` in a pull request that targets `v2`. The `-x` option writes the original commit in
+  the message, so both branches show where the fix came from. A fix that only concerns 2.x goes straight to `v2`.
+- **Release `rasengan` 2.x from `v2`**: `git switch v2` (which creates a local `v2` that tracks `origin/v2`), then
+  follow "Releasing step by step" below. The release script pushes the tag, then runs a plain `git push`, so the
+  release commit lands on the branch that the current one tracks: check it with `git status -sb` first. Before
+  3.0.0 is stable, a 2.x version becomes `latest`; after it, `previous` (see "Versions").
+- **The changelog of `rasengan` on `main` does not list the 2.x versions released from `v2`.** Their entries live in
+  the `CHANGELOG.md` of `v2`.
+- **Protect `v2` on GitHub** with the same rules as `main`, including the "CI result" check.
+
 ## Versions
 
-- A version containing `beta` or `alpha` is published under that npm distribution tag; any other version becomes
-  `latest`.
+- A version containing `beta` or `alpha` is published under that npm distribution tag.
+- A version lower than the package's `latest` on npm is published under the `previous` distribution tag, so a
+  maintenance release (for example `rasengan` 2.0.5 once 3.0.0 is out) never moves `latest` back. Users install it
+  with `npm i rasengan@previous` or with an explicit range (`rasengan@^2`).
+- Any other version becomes `latest`.
+
+These rules come from `@vitejs/release-scripts`, which `scripts/publishCI.ts` calls: the repository does not choose
+the distribution tag itself.
+
 - Alpha tags get no GitHub release, but are still published.
 - Going stable does not have to include every package. For `rasengan` 2.0.0, `rasengan`, `futon`, `runtime`,
   `server`, `serve`, `vercel`, `netlify` and `create-rasengan` went stable, and the ecosystem packages stayed in

@@ -54,6 +54,7 @@ Do not write one for a choice that is easy to undo and affects one file.
   2026-12-21.
 - [Decision 0028]: The first version of the router has no fetchers and no actions. Accepted, 2026-12-21.
 - [Decision 0029]: Route modules keep Rasengan's conventions, and hooks keep their names. Accepted, 2026-12-21.
+- [Decision 0034]: `main` holds the next major version, `v2` maintains the current one. Accepted, 2026-12-23.
 
 [Decision 0001]: 0001-futon-stays-http-only.md
 [Decision 0002]: 0002-file-uploads-in-futon.md
@@ -84,6 +85,7 @@ Do not write one for a choice that is easy to undo and affects one file.
 [Decision 0027]: 0027-page-data-travels-in-turbo-stream.md
 [Decision 0028]: 0028-no-fetchers-in-the-first-router.md
 [Decision 0029]: 0029-route-modules-keep-rasengan-conventions.md
+[Decision 0034]: 0034-main-is-the-next-major-version.md
 
 ## Template
 

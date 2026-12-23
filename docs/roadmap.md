@@ -4,7 +4,7 @@
 > list of open questions**. A question that gets answered is removed from here and becomes a
 > [decision](decisions/README.md).
 >
-> Last updated: 2026-12-22.
+> Last updated: 2026-12-23.
 
 ## Where we are
 
@@ -31,10 +31,9 @@
    the worker for one queue), which is not implemented.
 3. **Finish the Drizzle package** (RFC-0014, phases 5 and 6): documentation, examples, publication. Then a test
    against a real PostgreSQL database.
-4. **Release the new router.** `rasengan` renders with `@rasenganjs/router` instead of React Router (RFC-0018,
-   implemented). It has breaking changes for applications, listed in the changelogs: `rasengan` needs a new major
-   version. `clientLoader`, validated search parameters, React Server Components and fetchers come after it, each in a
-   proposal of its own.
+4. **Version 3 of the frontend framework.** The router of RFC-0018 (pull request #199) and the devtools of RFC-0019
+   (pull request #201) go into `rasengan` 3.0.0, released first as alphas and betas from `main`. Version 2 is
+   maintained on the `v2` branch ([Decision 0034](decisions/0034-main-is-the-next-major-version.md)).
 
 ## Open questions
 
@@ -76,5 +75,9 @@
 - **Q10.** Can React Server Components be added behind `sageMode.rsc` on `@rasenganjs/router`, without
   changing Futon?
   - Why it matters: the version 2 scope excludes them, and the answer decides whether a proposal is worth writing.
-  - Comes from: [experiment Q10](experiments/q10-react-server-components.md), which answers yes for Node.js,
-    with React Router's own support, now gone with it.
+  - Comes from: [experiment Q10](experiments/q10-react-server-components.md), which answers yes for Node.js.
+- **Q12.** How does the documentation site keep the 2.x documentation reachable once version 3 replaces it: a
+  `/v2` path on the same site, or a separate deployment built from the `v2` branch?
+  - Why it matters: users who stay on version 2 must still find its documentation, and the upgrade guide links to
+    it.
+  - Comes from: Decision 0034.
