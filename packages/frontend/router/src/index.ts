@@ -33,9 +33,11 @@ export {
 export { redirect, notFound, isRedirectResponse } from './model/responses.js';
 export type { RedirectStatus } from './model/responses.js';
 
-// Server loaders
-export { defineLoader } from './model/loader.js';
+// Server loaders, and client loaders (RFC-0020)
+export { defineLoader, defineClientLoader } from './model/loader.js';
 export type {
+  ClientLoader,
+  ClientLoaderArgs,
   Loader,
   LoaderArgs,
   LoaderResult,

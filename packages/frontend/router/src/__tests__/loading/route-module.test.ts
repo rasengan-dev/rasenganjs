@@ -99,3 +99,38 @@ describe('readRouteModule()', () => {
     expect(parts.headers).toBe(headers);
   });
 });
+
+// RFC-0020, ticket 02 (Decision 0035)
+describe('readRouteModule(), the client loader', () => {
+  it('reads the clientLoader export', () => {
+    const clientLoader = async () => ({ props: {} });
+    expect(
+      readRouteModule({ default: component(), clientLoader }).clientLoader
+    ).toBe(clientLoader);
+  });
+
+  it('falls back to Page.clientLoader', () => {
+    const clientLoader = async () => ({ props: {} });
+    expect(
+      readRouteModule({ default: component({ clientLoader }) }).clientLoader
+    ).toBe(clientLoader);
+  });
+
+  it('keeps hydrate on the function', () => {
+    const clientLoader = Object.assign(async () => ({ props: {} }), {
+      hydrate: true,
+    });
+    expect(
+      readRouteModule({ default: component(), clientLoader }).clientLoader
+        ?.hydrate
+    ).toBe(true);
+  });
+
+  it('is absent when the module has none, and leaves the loader alone', () => {
+    const loader = async () => ({ props: {} });
+    const parts = readRouteModule({ default: component(), loader });
+    expect(parts.clientLoader).toBeUndefined();
+    expect(parts.loader).toBe(loader);
+    expect(parts.serverLoader).toBe(true);
+  });
+});

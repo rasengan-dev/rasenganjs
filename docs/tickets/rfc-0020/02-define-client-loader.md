@@ -43,6 +43,24 @@ from a route module. Nothing runs it yet.
 
 - `docs/glossary.md`: "Client loader".
 
+## Differences from the plan
+
+Recorded when the ticket was done, for follow-up.
+
+- **The type tests are in `src/__tests__/loading/loader-types.test.ts`**, next to those of `defineLoader()`, not in
+  `router/type-tests/`: `tsc --noEmit` checks them there, and `type-tests/` holds the tests that need a registered
+  `Register`.
+- **The public types are `ClientLoader` and `ClientLoaderArgs`.** The engine already has a `ClientLoaderFunction`
+  (the loader of a route in the browser, exported from `@rasenganjs/router/client`); the new names follow `Loader`
+  and `LoaderArgs`.
+- **`AnyClientLoader`** (not exported from the package) is the type the router reads from a module or a component,
+  before it knows its types. `LayoutComponent` and `PageComponent` gain `clientLoader?: AnyClientLoader`, for
+  ticket 08.
+- **With a server loader, the client loader must also return the keys that become `undefined`** through
+  turbo-stream (a function in the props): returning the result of `serverLoader()`, or spreading it, gives them.
+- **A module with both a `clientLoader` export and `<Component>.clientLoader`** uses the export, without an error.
+  Unlike two loaders, neither is deprecated, so the export simply wins.
+
 ## Commit
 
 `feat(router): declare client loaders`

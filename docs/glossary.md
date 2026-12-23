@@ -69,11 +69,16 @@ identifier gets `#2`.
 
 **Loader**: a function that gives a page or a layout its props and metadata before it renders. It returns
 `{ props, meta }`, can throw `redirect()` or `notFound()`, and any other error it throws renders the nearest error
-boundary, with status 500. Two kinds:
+boundary, with status 500. Three kinds:
 
 - **Server loader**: `export const loader = defineLoader(...)` in a page or layout file. Runs on the server, or at
   build time, receives `{ params, request, context }` (`context`: the Futon context), and is removed from the client
   bundle with what only it imports. On client navigation the browser fetches its data with a data request. `PageProps<typeof loader>` gives the props the component receives.
+- **Client loader**: `export const clientLoader = defineClientLoader(...)` in a page or layout file, or
+  `Page.clientLoader` in configuration-based routing. Runs in the browser, in every rendering mode, and receives
+  `{ params, request }`, plus `serverLoader()` when the module also has a server loader. It returns the same shape
+  as a loader. `clientLoader.hydrate = true` runs it right after hydration
+  ([Decision 0035](decisions/0035-client-loaders-run-in-the-browser.md)).
 - **Isomorphic loader**: `Page.loader = ...`. Runs on the server for the first page and in the browser on client
   navigation, so its code reaches the browser. Deprecated in file-based routing (a warning in development), still
   the way of configuration-based routing.
