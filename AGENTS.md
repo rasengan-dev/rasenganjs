@@ -21,6 +21,7 @@ the source of truth**: read the document that covers your task before changing t
 | Know how the documentation is organized, when to update it    | [docs/README.md]                                 |
 | See the system as it is today: layers, flows, build, data     | [docs/architecture.md]                           |
 | Find a file, a package or a folder                            | [docs/code-tour.md]                              |
+| Follow an important flow step by step, by package             | [docs/flows/]                                    |
 | Know the pitfalls before changing the code                    | [docs/code-tour.md, section 11]                  |
 | Know the rules that must never be broken                      | [docs/invariants.md]                             |
 | Understand a word                                             | [docs/glossary.md]                               |
@@ -35,6 +36,7 @@ the source of truth**: read the document that covers your task before changing t
 [docs/README.md]: docs/README.md
 [docs/architecture.md]: docs/architecture.md
 [docs/code-tour.md]: docs/code-tour.md
+[docs/flows/]: docs/flows/README.md
 [docs/code-tour.md, section 11]: docs/code-tour.md#11-things-to-know-before-changing-the-code
 [docs/invariants.md]: docs/invariants.md
 [docs/glossary.md]: docs/glossary.md

@@ -1,4 +1,10 @@
-import { defineLoader, notFound, type PageProps } from 'rasengan';
+import {
+  defineClientLoader,
+  defineLoader,
+  notFound,
+  type ClientLoaderArgs,
+  type PageProps,
+} from 'rasengan';
 import { RouteError } from '@/components/RouteError';
 import { Skeleton } from '@/components/Skeleton';
 import { Stamp } from '@/components/Stamp';
@@ -6,6 +12,7 @@ import { findMember } from '@/server/desk';
 import { trace } from '@/server/trace';
 
 export const loader = defineLoader(async (args) => {
+  console.log('run on server');
   const run = await trace('squad/[name]', args, 700);
   const member = findMember(args.params.name);
   if (!member) throw notFound(`Nobody here is called "${args.params.name}".`);
@@ -14,6 +21,28 @@ export const loader = defineLoader(async (args) => {
     meta: { title: member.name, description: member.bio },
   };
 });
+
+// A client loader (RFC-0020): a member file read once comes from this cache,
+// without a data request, until the page reloads. With `hydrate`, the file the
+// server rendered goes into the cache too, from the hydration data
+type MemberFile = Awaited<
+  ReturnType<ClientLoaderArgs<typeof loader>['serverLoader']>
+>;
+const files = new Map<string, MemberFile>();
+
+export const clientLoader = defineClientLoader<typeof loader>(
+  async ({ params, serverLoader }) => {
+    console.log('run on client');
+    const cached = files.get(params.name!);
+    console.log({ cached });
+    if (cached) return cached;
+    const file = await serverLoader();
+    files.set(params.name!, file);
+    console.log({ file });
+    return file;
+  }
+);
+clientLoader.hydrate = true;
 
 export const ErrorBoundary = RouteError;
 
@@ -37,7 +66,7 @@ export function Pending() {
 export default function MemberPage({
   member,
   trace,
-}: PageProps<typeof loader>) {
+}: PageProps<typeof clientLoader>) {
   return (
     <section className="file">
       <h2>{member.name}</h2>

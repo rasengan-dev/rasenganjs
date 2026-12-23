@@ -1,11 +1,11 @@
 # Decision 0029: Route modules keep Rasengan's conventions, and hooks keep their names
 
-|            |                                                      |
-| ---------- | ---------------------------------------------------- |
-| State      | Accepted                                             |
-| Date       | 2026-12-21                                           |
-| Replaces   | None                                                 |
-| Comes from | [RFC-0018](../proposals/RFC-0018-Rasengan-Router.md) |
+|            |                                                                                                                        |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------- |
+| State      | Accepted, what the next major version removes narrowed by [Decision 0037](0037-server-modules-carry-server-loaders.md) |
+| Date       | 2026-12-21                                                                                                             |
+| Replaces   | None                                                                                                                   |
+| Comes from | [RFC-0018](../proposals/RFC-0018-Rasengan-Router.md)                                                                   |
 
 ## Context
 

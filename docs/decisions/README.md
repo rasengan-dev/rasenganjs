@@ -53,12 +53,19 @@ Do not write one for a choice that is easy to undo and affects one file.
 - [Decision 0027]: Page data travels in turbo-stream, through one data request per navigation. Accepted,
   2026-12-21.
 - [Decision 0028]: The first version of the router has no fetchers and no actions. Accepted, 2026-12-21.
-- [Decision 0029]: Route modules keep Rasengan's conventions, and hooks keep their names. Accepted, 2026-12-21.
+- [Decision 0029]: Route modules keep Rasengan's conventions, and hooks keep their names. Accepted, 2026-12-21,
+  narrowed by [Decision 0037].
 - [Decision 0030]: `rasengan` records, `@rasenganjs/devtools` shows. Accepted, 2026-12-22.
 - [Decision 0031]: The devtools load on their own, in development only. Accepted, 2026-12-22.
 - [Decision 0032]: Only blocking errors open the popup. Accepted, 2026-12-22.
 - [Decision 0033]: The router reports what it does, without knowing who listens. Accepted, 2026-12-22.
 - [Decision 0034]: `main` holds the next major version, `v2` maintains the current one. Accepted, 2026-12-23.
+- [Decision 0035]: A client loader runs in the browser, and calls the server loader only when it asks. Accepted,
+  2026-12-23.
+- [Decision 0036]: A single-page application refuses server loaders at build time. Accepted, 2026-12-23.
+- [Decision 0037]: Server modules carry server loaders, in configuration-based routing too. Accepted, 2026-12-23.
+- [Decision 0038]: A generated `Register` types paths, links, params and loader data. Accepted, 2026-12-23.
+- [Decision 0039]: Loaders under React Server Components keep the same declarations. Accepted, 2026-12-23.
 
 [Decision 0001]: 0001-futon-stays-http-only.md
 [Decision 0002]: 0002-file-uploads-in-futon.md
@@ -94,6 +101,11 @@ Do not write one for a choice that is easy to undo and affects one file.
 [Decision 0032]: 0032-only-blocking-errors-open-the-popup.md
 [Decision 0033]: 0033-the-router-reports-what-it-does.md
 [Decision 0034]: 0034-main-is-the-next-major-version.md
+[Decision 0035]: 0035-client-loaders-run-in-the-browser.md
+[Decision 0036]: 0036-single-page-applications-refuse-server-loaders.md
+[Decision 0037]: 0037-server-modules-carry-server-loaders.md
+[Decision 0038]: 0038-a-generated-register-types-routes.md
+[Decision 0039]: 0039-loaders-under-react-server-components.md
 
 ## Template
 

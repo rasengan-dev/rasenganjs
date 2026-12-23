@@ -17,6 +17,7 @@ documentation site, in `apps/docs-v2`, published at https://rasengan.dev.
 | Understand a word                                                 | [glossary.md]                            |
 | Know where the project stands, what is left to build or to decide | [roadmap.md]                             |
 | Find my way in the code                                           | [code-tour.md]                           |
+| Know what really happens in an important flow, step by step       | The [flows], by package                  |
 | Know why a choice was made                                        | The [design steps], then the [decisions] |
 | Propose an important change                                       | A [proposal]                             |
 | See the measurements behind a decision                            | The [experiments]                        |
@@ -29,6 +30,7 @@ documentation site, in `apps/docs-v2`, published at https://rasengan.dev.
 [glossary.md]: glossary.md
 [roadmap.md]: roadmap.md
 [code-tour.md]: code-tour.md
+[flows]: flows/README.md
 [design steps]: design/README.md
 [decisions]: decisions/README.md
 [proposal]: proposals/README.md
@@ -38,8 +40,8 @@ documentation site, in `apps/docs-v2`, published at https://rasengan.dev.
 ## Three kinds of documents
 
 - **Living**: the current state. Documents: `architecture.md`, `invariants.md`, `glossary.md`, `roadmap.md`,
-  `code-tour.md`, `running/`. Updated **in the same commit** as the code that makes them wrong. Each one says when
-  it was last updated.
+  `code-tour.md`, `flows/`, `running/`. Updated **in the same commit** as the code that makes them wrong. Each one
+  says when it was last updated.
 - **Frozen**: the reasons. Documents: `design/` (once accepted), `decisions/`, `experiments/`. Never rewritten. A
   decision that changes gets a new decision record that replaces the old one. `experiments/` keeps the results of
   experiments made to decide.
@@ -54,6 +56,8 @@ tickets before any code is written.**
 ## When to update what
 
 - A package, a layer, a flow, the place where some data lives: `architecture.md`.
+- A step of a flow that has a flow document (what runs, where, in which order): that document in `flows/`, and its
+  line in `flows/README.md`.
 - The organization of the code, an important file, a weak point: `code-tour.md`.
 - A decision is made or changes: a new decision record, and the list in `decisions/README.md`.
 - An open question is answered: remove it from `roadmap.md`, write the decision record.

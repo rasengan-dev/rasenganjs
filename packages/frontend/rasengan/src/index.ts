@@ -14,6 +14,7 @@ export {
   // The former name of the router's `listPaths()`
   listPaths as getAllRoutesPath,
   defineLoader,
+  defineClientLoader,
   redirect,
   notFound,
   href,
@@ -30,6 +31,8 @@ export type {
   LoaderResponse,
   LoaderArgs,
   LoaderResult,
+  ClientLoader,
+  ClientLoaderArgs,
   PageProps,
   ReactComponentProps,
   Register,

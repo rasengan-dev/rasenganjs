@@ -66,3 +66,78 @@ export type PageProps<L extends (...args: any[]) => unknown = never> = ([
   : Serialize<PropsOf<L>>) & {
   params: Record<string, string | undefined>;
 };
+
+// Client loaders (RFC-0020, section 2, Decision 0035): `export const
+// clientLoader` in a page or layout module runs in the browser, in every
+// rendering mode. It may call the route's server loader through
+// `serverLoader()`.
+
+/** Any server loader, for `ClientLoaderArgs<typeof loader>`. */
+type AnyLoader = (args: LoaderArgs) => unknown;
+
+/** What a server loader gives in the browser: its result, through turbo-stream. */
+type ServerResultOf<L extends AnyLoader> = Serialize<Awaited<ReturnType<L>>>;
+
+/** What a client loader may return: with `L`, the shape of the server loader. */
+type ClientResultOf<L extends AnyLoader> = [L] extends [never]
+  ? LoaderResult
+  : ServerResultOf<L> & LoaderResult;
+
+/**
+ * What a client loader receives. With the type of the module's server loader,
+ * `ClientLoaderArgs<typeof loader>`, it also receives `serverLoader()`.
+ */
+export type ClientLoaderArgs<L extends AnyLoader = never> = {
+  /** The params of the matched path. */
+  params: Record<string, string | undefined>;
+  /** A request for the page URL, with the navigation's abort signal. */
+  request: Request;
+} & ([L] extends [never]
+  ? {}
+  : {
+      /**
+       * The data of the route's server loader: from the hydration data on the
+       * first load, from the server otherwise.
+       */
+      serverLoader: () => Promise<ServerResultOf<L>>;
+    });
+
+/**
+ * Any client loader, as the router reads it from a route module or a
+ * component, before it knows its types.
+ */
+export type AnyClientLoader = ((args: never) => unknown) & {
+  hydrate?: boolean;
+};
+
+/** A client loader of a page or a layout. */
+export type ClientLoader<
+  Result extends LoaderResult = LoaderResult,
+  L extends AnyLoader = never,
+> = ((args: ClientLoaderArgs<L>) => Promise<Result>) & {
+  /** Run right after hydration, even when the server gave data for the route. */
+  hydrate?: boolean;
+};
+
+/**
+ * Declares the client loader of a page or a layout, to export as
+ * `clientLoader`. It runs in the browser.
+ *
+ * Without a type argument, its result is inferred:
+ * `export const clientLoader = defineClientLoader(async ({ params }) => ({ props }))`.
+ *
+ * With the type of the module's server loader, it receives `serverLoader()`,
+ * and must return the shape the server loader returns, so that the page gets
+ * the same props on the first load and afterwards:
+ * `defineClientLoader<typeof loader>(async ({ serverLoader }) => serverLoader())`.
+ *
+ * The function is returned as it is: `defineClientLoader()` only gives its types.
+ */
+export function defineClientLoader<
+  L extends AnyLoader = never,
+  Result extends ClientResultOf<L> = ClientResultOf<L>,
+>(
+  loader: (args: ClientLoaderArgs<L>) => Result | Promise<Result>
+): ClientLoader<Result, L> {
+  return loader as ClientLoader<Result, L>;
+}

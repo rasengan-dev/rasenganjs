@@ -410,6 +410,8 @@ application). They depend on the workspace packages, so a change can be tried ri
   start with `\0`, as Vite expects. A bare import in a virtual module is resolved from the root of the application,
   where pnpm does not show the dependencies of `rasengan`: `devtoolsPlugin()` resolves `@rasenganjs/devtools` from a
   file of `rasengan`, and asks Vite to optimize it as `rasengan > @rasenganjs/devtools`.
+- **Vite keeps an old copy of `@rasenganjs/devtools`** in a playground's `.rasengan/deps/` after the package is
+  rebuilt: delete that folder ([running/developing.md](running/developing.md#try-a-change-in-a-playground)).
 - **The application never calls the bridge of the devtools directly.** It goes through `withBridge()`
   (`devtools/bridge.ts`), which does nothing in production and keeps a failure of the devtools in the console.
 - **The router can be loaded twice in one application.** The application bundle carries its own copy of

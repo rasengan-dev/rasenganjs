@@ -2,6 +2,7 @@ import { FunctionComponent } from 'react';
 import type { Context } from '@rasenganjs/futon';
 import { RouterComponent } from './router-component.js';
 import { RouteNode } from '../building/flat-routes.js';
+import type { AnyClientLoader } from './loader.js';
 
 export type MetadataLink = {
   rel: string;
@@ -213,6 +214,13 @@ export type LayoutComponent<T = ReactComponentProps> = FunctionComponent<T> & {
    * Loader function that loads data for the page from the server
    */
   loader?: RouteLoaderFunction;
+
+  /**
+   * The client loader of the route, in configuration-based routing: it runs in
+   * the browser (RFC-0020, section 5). File-based routing exports
+   * `clientLoader` from the module instead.
+   */
+  clientLoader?: AnyClientLoader;
 
   /**
    * HTTP headers of the document, merged from the root to the leaf of the

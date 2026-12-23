@@ -141,6 +141,17 @@ The `serve` script of each frontend playground runs `rasengan-serve` on the buil
 Restart the development server after rebuilding `rasengan` or `@rasenganjs/router`: Vite restarts by itself when their
 `dist/` changes, and pages may then wait 60 seconds and fail.
 
+After rebuilding `@rasenganjs/devtools`, delete the playground's `.rasengan/deps/` folder before starting the
+development server. `rasengan` asks Vite to bundle that package ahead of time (`optimizeDeps.include`), and Vite keeps
+the bundle in `.rasengan/deps/` until the lockfile or the configuration changes, never when the `dist/` of a workspace
+package changes. A stale copy shows an old interface, or none at all: a copy made while the package was still a
+placeholder gives a `mountDevtools()` that mounts nothing, without any error. An application that installs the
+package from npm is not affected, since a new version changes the lockfile.
+
+```bash
+rm -rf apps/playground/rasengan-router-demo/.rasengan/deps
+```
+
 Always check a rendering change in a production build, not only in development: the two go through different code
 (Vite's server module runner in development, a real bundle in production).
 

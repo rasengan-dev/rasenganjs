@@ -225,6 +225,12 @@ interface LoadedRoute {
   component?: LayoutComponent | PageComponent;
   loader?: RouteLoaderFunction;
   headers?: HeadersFunction;
+  /**
+   * A client loader and no loader (RFC-0020, ticket 04): the route has no data
+   * from the server. Its client loader runs after hydration, and the document
+   * shows its `Pending` meanwhile.
+   */
+  clientOnly?: boolean;
 }
 
 async function loadRoute(route: CompiledRoute): Promise<LoadedRoute> {
@@ -259,7 +265,12 @@ async function loadRoute(route: CompiledRoute): Promise<LoadedRoute> {
     );
   }
 
-  return { component, loader: parts.loader, headers: parts.headers };
+  return {
+    component,
+    loader: parts.loader,
+    headers: parts.headers,
+    clientOnly: Boolean(parts.clientLoader) && !parts.loader,
+  };
 }
 
 /**
@@ -290,6 +301,8 @@ async function runLoader(
 
   const component = loaded.component;
   if (!component) return { type: 'none' };
+  // No data: the browser runs the client loader
+  if (loaded.clientOnly) return { type: 'skipped' };
 
   try {
     const result = await loadRouteData(

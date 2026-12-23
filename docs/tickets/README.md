@@ -14,9 +14,11 @@ the living documents, the detail in the git history.
 | -------------------------------------- | ----------- |
 | [RFC-0018: a router of our own][r0018] | Done        |
 | [RFC-0019: developer tools][r0019]     | In progress |
+| [RFC-0020: loaders, one model][r0020]  | To do       |
 
 [r0018]: rfc-0018/README.md
 [r0019]: rfc-0019/README.md
+[r0020]: rfc-0020/README.md
 
 ## Template of a ticket
 

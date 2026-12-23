@@ -388,9 +388,15 @@ the source of a stack frame, and the files only they watch: for a file of the se
   error response with its status, and its text as data.
 - On a static site (a generated page, or a single-page application), the request asks for the whole `.data` file,
   without `_routes`, and accepts it without `X-Rasengan-Data` (section 3.2).
-- The other routes run their loader in the browser: an isomorphic `Page.loader`, every route of
+- The other routes run their loader in the browser: a client loader, an isomorphic `Page.loader`, every route of
   configuration-based routing, the not-found route. A navigation where no route loads from the server sends no
   request.
+- A route with a client loader ([Decision 0035](decisions/0035-client-loaders-run-in-the-browser.md)) is never
+  marked: its client loader runs in the browser, and calls the server only through `serverLoader()`. On the first
+  load it runs after hydration when it sets `hydrate`, or when the module has no server loader.
+
+Every step of loading data, on both sides and in each rendering mode, is in the flow document
+[flows/router/loaders.md](flows/router/loaders.md).
 
 `RouteErrorResponse` is recognized across copies of the router (a mark shared through `Symbol.for`): the
 development server loads route modules through Vite and `pages()` through Node, so a `notFound()` thrown by a page

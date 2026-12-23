@@ -1,7 +1,8 @@
 // What a page or layout module of file-based routing gives the router
 // (RFC-0018, section 2, Decision 0029): its component, its loader (the
 // `loader` export first, then the deprecated `Page.loader`), its headers, its
-// `generatePaths`, and whether its loader runs on the server.
+// `generatePaths`, whether its loader runs on the server, and its client loader
+// (RFC-0020, Decision 0035).
 
 import type {
   GenerateStaticPathsFunction,
@@ -10,6 +11,7 @@ import type {
   PageComponent,
   RouteLoaderFunction,
 } from '../model/types.js';
+import type { AnyClientLoader } from '../model/loader.js';
 
 /** A page or layout module, as `import()` gives it. */
 export type RouteModule = Record<string, unknown> & {
@@ -28,6 +30,11 @@ export interface RouteModuleParts {
    * its place says so (RFC-0018, ticket 09).
    */
   serverLoader: boolean;
+  /**
+   * The client loader: the `clientLoader` export, or `<Component>.clientLoader`.
+   * It runs in the browser.
+   */
+  clientLoader?: AnyClientLoader;
 }
 
 /**
@@ -91,5 +98,8 @@ export function readRouteModule(
       (module.generatePaths as GenerateStaticPathsFunction | undefined) ??
       (component as PageComponent | undefined)?.generatePaths,
     serverLoader: Boolean(exported) || module[SERVER_LOADER_EXPORT] === true,
+    clientLoader:
+      (module.clientLoader as AnyClientLoader | undefined) ??
+      component?.clientLoader,
   };
 }

@@ -62,6 +62,12 @@ import {
 export interface LoaderFunctionArgs {
   request: Request;
   params: Params;
+  /**
+   * The data of the route's server loader, given by the data strategy to a
+   * loader that runs in the browser (RFC-0020, ticket 03): a client loader
+   * calls it when it wants the server data.
+   */
+  serverLoader?: () => Promise<unknown>;
 }
 
 /**
@@ -1046,13 +1052,21 @@ export function createRouter<Route extends ClientRoute>(
       }
 
       if (forced !== null) {
+        // On hydration, a route the server gave data for keeps it at hand: a
+        // client loader that runs then (`hydrate`) reads it through
+        // `serverLoader()`, without a request (RFC-0020, ticket 04)
+        const hydrated =
+          hydrationLoads && Object.hasOwn(state.loaderData, route.id)
+            ? { data: state.loaderData[route.id] }
+            : null;
         return createEngineMatch(
           request,
           routeMatch,
           forced,
           null,
           timings,
-          modules
+          modules,
+          hydrated
         );
       }
 
@@ -1092,7 +1106,9 @@ export function createRouter<Route extends ClientRoute>(
     shouldLoad: boolean,
     shouldRevalidateArgs: ShouldRevalidateFunctionArgs | null,
     timings: LoaderTimings | null = null,
-    modules: ModuleSpan[] | null = null
+    modules: ModuleSpan[] | null = null,
+    /** The data the server gave the route, on hydration. */
+    hydrated: { data: unknown } | null = null
   ): EngineMatch<Route> {
     return {
       ...routeMatch,
@@ -1130,12 +1146,22 @@ export function createRouter<Route extends ClientRoute>(
         // data strategy asks the server for is never called here
         let time = 0;
         let begin: number | undefined;
-        const handler = () => {
+        // The data strategy may give the loader more arguments: the
+        // `serverLoader()` of a client loader (RFC-0020, ticket 03)
+        const handler = (extra?: unknown) => {
           if (timings) {
             time = Date.now();
             begin = performance.now();
           }
-          return loader({ request, params: routeMatch.params });
+          return loader({
+            ...(extra as Partial<LoaderFunctionArgs> | undefined),
+            // The hydration data wins over a request of the data strategy
+            ...(hydrated && {
+              serverLoader: () => Promise.resolve(hydrated.data),
+            }),
+            request,
+            params: routeMatch.params,
+          });
         };
         const measured = () => {
           if (timings && begin !== undefined) {

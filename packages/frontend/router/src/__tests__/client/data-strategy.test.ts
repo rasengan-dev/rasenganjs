@@ -23,8 +23,8 @@ interface FakeRoute {
   server?: boolean;
   /** Whether the engine asks this route to load. */
   load?: boolean;
-  /** What the browser loader gives. */
-  browser?: () => unknown;
+  /** What the browser loader gives, from what the data strategy passes it. */
+  browser?: (args: { serverLoader?: () => Promise<unknown> }) => unknown;
   /** Lazy parts that take this long to load, in milliseconds. */
   lazy?: number;
   /** Lazy parts that fail to load. */
@@ -57,7 +57,9 @@ function fakeMatches(routes: FakeRoute[]): DataStrategyMatch[] {
           await new Promise((r) => setTimeout(r, fake.lazy));
           install();
         }
-        const handler = () => (route.loader as () => unknown)();
+        // What the data strategy passes reaches the loader, as in the engine
+        const handler = (extra?: unknown) =>
+          (route.loader as (args: unknown) => unknown)(extra ?? {});
         try {
           return {
             type: 'data',
@@ -509,5 +511,109 @@ describe('createDataStrategy() on a static site', () => {
       matches: fakeMatches([{ id: 'page', server: true }]),
     });
     expect(results.page.type).toBe('error');
+  });
+});
+
+// RFC-0020, ticket 03 (Decision 0035): a loader that runs in the browser gets
+// the data of its route's server loader through serverLoader()
+describe('createDataStrategy(), serverLoader()', () => {
+  it('sends a request of its own, next to the shared one', async () => {
+    const fetch = vi.fn(async (input: unknown) =>
+      String(input).includes('_routes=root')
+        ? dataResponse({ root: { data: 'root' } })
+        : dataResponse({ page: { data: { props: { name: 'server' } } } })
+    );
+    const strategy = createDataStrategy({ fetch });
+
+    const results = await strategy({
+      request: request('/a'),
+      matches: fakeMatches([
+        { id: 'root', server: true },
+        {
+          id: 'page',
+          browser: async ({ serverLoader }) => ({
+            client: await serverLoader!(),
+          }),
+        },
+      ]),
+    });
+
+    expect(fetch.mock.calls.map((call) => String(call[0])).sort()).toEqual([
+      'https://app.test/a.data?_routes=page',
+      'https://app.test/a.data?_routes=root',
+    ]);
+    expect(results).toEqual({
+      root: { type: 'data', result: 'root' },
+      page: {
+        type: 'data',
+        result: { client: { props: { name: 'server' } } },
+      },
+    });
+  });
+
+  it('sends nothing until it is called', async () => {
+    const fetch = vi.fn();
+    const strategy = createDataStrategy({ fetch });
+
+    const results = await strategy({
+      request: request('/a'),
+      matches: fakeMatches([{ id: 'page', browser: () => 'cached' }]),
+    });
+
+    expect(fetch).not.toHaveBeenCalled();
+    expect(results.page).toEqual({ type: 'data', result: 'cached' });
+  });
+
+  it('reads the static file once for the navigation', async () => {
+    const fetch = vi.fn(
+      async () =>
+        new Response(encode({ root: { data: 'r' }, page: { data: 'p' } }))
+    );
+    const strategy = createDataStrategy({ fetch, static: true });
+    const fromServer = async ({ serverLoader }: any) => serverLoader();
+
+    const results = await strategy({
+      request: request('/a'),
+      matches: fakeMatches([
+        { id: 'root', browser: fromServer },
+        { id: 'page', browser: fromServer },
+      ]),
+    });
+
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(String((fetch.mock.calls[0] as unknown[])[0])).toBe(
+      'https://app.test/a.data'
+    );
+    expect(results).toEqual({
+      root: { type: 'data', result: 'r' },
+      page: { type: 'data', result: 'p' },
+    });
+  });
+
+  it('throws the redirect and the error the server answers', async () => {
+    const strategy = (answer: Response) =>
+      createDataStrategy({ fetch: async () => answer })({
+        request: request('/a'),
+        matches: fakeMatches([
+          { id: 'page', browser: async ({ serverLoader }) => serverLoader!() },
+        ]),
+      });
+
+    const redirected = await strategy(
+      dataResponse({ redirect: '/login', status: 302 }, 202)
+    );
+    expect(redirected.page.type).toBe('error');
+    const response = redirected.page.result as Response;
+    expect(response.status).toBe(302);
+    expect(response.headers.get('Location')).toBe('/login');
+
+    const failed = await strategy(
+      dataResponse(
+        { page: { error: new RouteErrorResponse(403, 'Forbidden') } },
+        403
+      )
+    );
+    expect(failed.page.type).toBe('error');
+    expect((failed.page.result as RouteErrorResponse).status).toBe(403);
   });
 });

@@ -21,6 +21,7 @@ import {
   type RouteModule,
 } from '../../loading/route-module.js';
 import { isDefaultLayout } from '../../model/default-layout.js';
+import type { AnyClientLoader } from '../../model/loader.js';
 import type {
   LayoutComponent,
   LoaderResponse,
@@ -71,6 +72,63 @@ function loaderOf(
   const loader: ClientLoaderFunction = ({ params, request }) =>
     loadRouteData(source, { params, request });
   return serverLoader ? markServerLoader(loader) : loader;
+}
+
+/** The message of a client loader that calls `serverLoader()` without a server loader. */
+export function missingServerLoaderMessage(source = 'A route module'): string {
+  return (
+    `[rasengan] ${source}: its clientLoader called serverLoader(), but the module has no server loader. ` +
+    `Export "loader" from the module, or stop calling serverLoader().`
+  );
+}
+
+/**
+ * The loader of a layout or a page with a client loader (RFC-0020, ticket 03):
+ * it runs in the browser, never marked as a server loader, so the data
+ * strategy calls it, with `serverLoader()` among its arguments. Its result
+ * becomes the route's data as a loader's does: props, and its metadata merged
+ * with the component's.
+ *
+ * @param clientLoader The client loader of the module.
+ * @param source The route: its metadata, whether it is a layout, its file.
+ * @param serverLoader Whether the module has a server loader.
+ */
+function clientLoaderOf(
+  clientLoader: AnyClientLoader,
+  source: Omit<RouteDataSource, 'loader'>,
+  serverLoader: boolean
+): ClientLoaderFunction {
+  const run = clientLoader as unknown as (args: object) => unknown;
+  const loader: ClientLoaderFunction = ({
+    params,
+    request,
+    serverLoader: fromServer,
+  }) =>
+    loadRouteData(
+      {
+        ...source,
+        loader: (args) =>
+          run({
+            params: args.params,
+            request: args.request,
+            serverLoader: () => {
+              if (!serverLoader) {
+                throw new Error(missingServerLoaderMessage(source.source));
+              }
+              if (!fromServer) {
+                throw new Error(
+                  `[rasengan] ${source.source ?? 'A route module'}: serverLoader() needs the data strategy of the browser engine.`
+                );
+              }
+              return fromServer();
+            },
+          }) as ReturnType<NonNullable<RouteDataSource['loader']>>,
+      },
+      { params, request }
+    );
+  // Run right after hydration, even with data from the server (ticket 04)
+  if (clientLoader.hydrate === true) loader.hydrate = true;
+  return loader;
 }
 
 /**
@@ -131,15 +189,25 @@ async function loadRoute(node: CompiledRoute): Promise<Partial<ReactRoute>> {
     Component: isLayout
       ? layoutView(component as LayoutComponent, node.routerRoot === true)
       : pageView(component as PageComponent),
-    loader: loaderOf(
-      {
-        loader: parts.loader,
-        metadata: { ...component.metadata } as Metadata,
-        isLayout,
-        source: node.source,
-      },
-      parts.serverLoader
-    ),
+    loader: parts.clientLoader
+      ? clientLoaderOf(
+          parts.clientLoader,
+          {
+            metadata: { ...component.metadata } as Metadata,
+            isLayout,
+            source: node.source,
+          },
+          parts.serverLoader
+        )
+      : loaderOf(
+          {
+            loader: parts.loader,
+            metadata: { ...component.metadata } as Metadata,
+            isLayout,
+            source: node.source,
+          },
+          parts.serverLoader
+        ),
   };
 }
 
