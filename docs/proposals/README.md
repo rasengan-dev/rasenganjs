@@ -62,6 +62,9 @@ proposal says the same thing.
 - [RFC-0019]: Developer tools in the browser (`@rasenganjs/devtools`).
   Accepted, not implemented (2026-12-22). Decisions: [Decision 0030], [Decision 0031], [Decision 0032],
   [Decision 0033].
+- [RFC-0020]: Loaders, one model across rendering modes: `clientLoader`, server modules, generated types.
+  Accepted, not implemented (2026-12-23). Decisions: [Decision 0035], [Decision 0036], [Decision 0037],
+  [Decision 0038], [Decision 0039].
 
 [RFC-0001]: RFC-0001-Runtime-Agnostic-WebSocket-Architecture.md
 [RFC-0002]: RFC-0002-File-Upload-Middleware.md
@@ -82,6 +85,7 @@ proposal says the same thing.
 [RFC-0017]: RFC-0017-Queue-Capacity-Gated-Reservation-And-Lease-Renewal.md
 [RFC-0018]: RFC-0018-Rasengan-Router.md
 [RFC-0019]: RFC-0019-Devtools.md
+[RFC-0020]: RFC-0020-Loaders-One-Model.md
 [Decision 0001]: ../decisions/0001-futon-stays-http-only.md
 [Decision 0002]: ../decisions/0002-file-uploads-in-futon.md
 [Decision 0003]: ../decisions/0003-modules-are-encapsulation-boundaries.md
@@ -109,6 +113,11 @@ proposal says the same thing.
 [Decision 0031]: ../decisions/0031-devtools-load-on-their-own-in-development.md
 [Decision 0032]: ../decisions/0032-only-blocking-errors-open-the-popup.md
 [Decision 0033]: ../decisions/0033-the-router-reports-what-it-does.md
+[Decision 0035]: ../decisions/0035-client-loaders-run-in-the-browser.md
+[Decision 0036]: ../decisions/0036-single-page-applications-refuse-server-loaders.md
+[Decision 0037]: ../decisions/0037-server-modules-carry-server-loaders.md
+[Decision 0038]: ../decisions/0038-a-generated-register-types-routes.md
+[Decision 0039]: ../decisions/0039-loaders-under-react-server-components.md
 
 ## Template
 
