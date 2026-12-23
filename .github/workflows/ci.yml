@@ -8,6 +8,8 @@ on:
   push:
     branches:
       - main
+      # Maintenance branch of rasengan 2.x, see docs/running/releasing.md.
+      - v2
 
 permissions:
   contents: read
